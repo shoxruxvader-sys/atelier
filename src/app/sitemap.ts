@@ -8,7 +8,7 @@ function getBaseUrl(): string {
   if (process.env.VERCEL_PROJECT_PRODUCTION_URL) {
     return `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`;
   }
-  return 'https://atelier-vader22.vercel.app';
+  return 'https://atelier-five-pearl.vercel.app';
 }
 
 const LOCALES = ['uz', 'en', 'ru'] as const;
