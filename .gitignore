@@ -1,0 +1,24 @@
+# Dependencies
+/node_modules
+/.pnp
+.pnp.*
+
+# Next.js build output
+/.next/
+/out/
+
+# Local SQLite dev database & uploaded media
+/data/
+
+# Environment variables (never commit secrets)
+.env
+.env*.local
+!.env.example
+
+# Debug & TypeScript
+npm-debug.log*
+*.tsbuildinfo
+next-env.d.ts
+
+# Vercel
+.vercel

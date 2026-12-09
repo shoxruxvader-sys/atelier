@@ -1,0 +1,498 @@
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
+import { createServiceRoleClient, isSupabaseConfigured } from '@/lib/supabase/server';
+import type { CreationConfig } from '@/lib/validation/creation';
+
+export interface CreationRecord {
+  id: string;
+  ownerId: string | null;
+  guestTokenHash: string | null;
+  type: 'letter';
+  occasionSlug: string;
+  locale: 'en' | 'uz' | 'ru';
+  title: string | null;
+  config: CreationConfig;
+  status: 'draft' | 'published' | 'unpublished';
+  version: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export function buildDefaultConfig(overrides?: {
+  occasion?: string;
+  locale?: 'en' | 'uz' | 'ru';
+  collectionId?: string | null;
+  templateId?: string | null;
+}): CreationConfig {
+  return {
+    schemaVersion: 1,
+    type: 'letter',
+    occasion: overrides?.occasion || 'love',
+    locale: overrides?.locale || 'uz',
+    design: {
+      collectionId: overrides?.collectionId ?? 'midnight-archive',
+      templateId: overrides?.templateId ?? 'midnight-classic',
+    },
+    stationery: {
+      paperId: 'classic',
+      envelopeId: 'classic',
+      paperColor: '#F4ECDD',
+      envelopeColor: '#1B2438',
+      sealId: 'seal0',
+      fontId: 'cormorant',
+    },
+    content: {
+      title: '',
+      recipient: '',
+      body: '',
+      signature: '',
+    },
+    decorations: [],
+    music: {
+      type: 'none',
+      mediaId: null,
+      externalUrl: null,
+    },
+    opening: {
+      preset: 'classic-envelope',
+      skipAllowed: true,
+    },
+  };
+}
+
+let devDb: DatabaseSync | null = null;
+export function getDevDb(): DatabaseSync {
+  if (devDb) return devDb;
+  const dataDir = path.join(process.cwd(), 'data');
+  fs.mkdirSync(dataDir, { recursive: true });
+  const db = new DatabaseSync(path.join(dataDir, 'atelier-dev.db'));
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS creations (
+      id TEXT PRIMARY KEY,
+      owner_id TEXT,
+      guest_token_hash TEXT,
+      type TEXT NOT NULL DEFAULT 'letter',
+      occasion_slug TEXT NOT NULL DEFAULT 'love',
+      locale TEXT NOT NULL DEFAULT 'uz',
+      title TEXT,
+      config TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'draft',
+      version INTEGER NOT NULL DEFAULT 1,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS creation_media (
+      id TEXT PRIMARY KEY,
+      creation_id TEXT NOT NULL,
+      storage_path TEXT NOT NULL,
+      media_type TEXT NOT NULL,
+      mime_type TEXT NOT NULL,
+      size_bytes INTEGER NOT NULL,
+      created_at TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS share_links (
+      id TEXT PRIMARY KEY,
+      creation_id TEXT NOT NULL UNIQUE,
+      slug TEXT NOT NULL UNIQUE,
+      password_hash TEXT,
+      expires_at TEXT,
+      revoked_at TEXT,
+      created_at TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS creation_events (
+      id TEXT PRIMARY KEY,
+      creation_id TEXT NOT NULL,
+      event_type TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    );
+  `);
+  devDb = db;
+  return db;
+}
+
+function mapDevRow(row: Record<string, unknown>): CreationRecord {
+  return {
+    id: String(row.id),
+    ownerId: row.owner_id ? String(row.owner_id) : null,
+    guestTokenHash: row.guest_token_hash ? String(row.guest_token_hash) : null,
+    type: 'letter',
+    occasionSlug: String(row.occasion_slug || 'love'),
+    locale: (row.locale as 'en' | 'uz' | 'ru') || 'uz',
+    title: row.title ? String(row.title) : null,
+    config: JSON.parse(String(row.config)) as CreationConfig,
+    status: (row.status as 'draft' | 'published' | 'unpublished') || 'draft',
+    version: Number(row.version),
+    createdAt: String(row.created_at),
+    updatedAt: String(row.updated_at),
+  };
+}
+
+export async function createCreation(params: {
+  guestTokenHash: string;
+  locale: 'en' | 'uz' | 'ru';
+  occasionSlug?: string;
+  collectionId?: string | null;
+  templateId?: string | null;
+}): Promise<{ creation: CreationRecord; storage: 'supabase' | 'local-dev-sqlite' }> {
+  const id = crypto.randomUUID();
+  const now = new Date().toISOString();
+  const config = buildDefaultConfig({
+    occasion: params.occasionSlug,
+    locale: params.locale,
+    collectionId: params.collectionId,
+    templateId: params.templateId,
+  });
+
+  if (!isSupabaseConfigured()) {
+    const db = getDevDb();
+    db.prepare(
+      `INSERT INTO creations (id, owner_id, guest_token_hash, type, occasion_slug, locale, title, config, status, version, created_at, updated_at)
+       VALUES (?, NULL, ?, 'letter', ?, ?, NULL, ?, 'draft', 1, ?, ?)`
+    ).run(id, params.guestTokenHash, config.occasion, params.locale, JSON.stringify(config), now, now);
+
+    const row = db.prepare('SELECT * FROM creations WHERE id = ?').get(id) as Record<string, unknown>;
+    return { creation: mapDevRow(row), storage: 'local-dev-sqlite' };
+  }
+
+  const supabase = createServiceRoleClient();
+  const { data, error } = await supabase
+    .from('creations')
+    .insert({
+      id,
+      guest_token_hash: params.guestTokenHash,
+      type: 'letter',
+      locale: params.locale,
+      config,
+      status: 'draft',
+      version: 1,
+    })
+    .select('*')
+    .single();
+
+  if (error || !data) {
+    throw new Error(error?.message || 'Failed to create draft');
+  }
+
+  return {
+    creation: {
+      id: data.id,
+      ownerId: data.owner_id,
+      guestTokenHash: data.guest_token_hash,
+      type: 'letter',
+      occasionSlug: (data.config as CreationConfig)?.occasion || 'love',
+      locale: data.locale,
+      title: data.title,
+      config: data.config as CreationConfig,
+      status: data.status,
+      version: data.version,
+      createdAt: data.created_at,
+      updatedAt: data.updated_at,
+    },
+    storage: 'supabase',
+  };
+}
+
+export async function getCreationById(id: string): Promise<CreationRecord | null> {
+  if (!isSupabaseConfigured()) {
+    const db = getDevDb();
+    const row = db.prepare('SELECT * FROM creations WHERE id = ?').get(id) as
+      | Record<string, unknown>
+      | undefined;
+    return row ? mapDevRow(row) : null;
+  }
+
+  const supabase = createServiceRoleClient();
+  const { data, error } = await supabase.from('creations').select('*').eq('id', id).maybeSingle();
+  if (error || !data) return null;
+
+  return {
+    id: data.id,
+    ownerId: data.owner_id,
+    guestTokenHash: data.guest_token_hash,
+    type: 'letter',
+    occasionSlug: (data.config as CreationConfig)?.occasion || 'love',
+    locale: data.locale,
+    title: data.title,
+    config: data.config as CreationConfig,
+    status: data.status,
+    version: data.version,
+    createdAt: data.created_at,
+    updatedAt: data.updated_at,
+  };
+}
+
+export type UpdateCreationResult =
+  | { ok: true; creation: CreationRecord }
+  | { ok: false; reason: 'NOT_FOUND' | 'FORBIDDEN' | 'VERSION_CONFLICT'; serverCreation?: CreationRecord };
+
+export async function updateCreationWithVersion(params: {
+  id: string;
+  guestTokenHash: string;
+  expectedVersion: number;
+  title?: string;
+  configPatch: Partial<CreationConfig>;
+}): Promise<UpdateCreationResult> {
+  const existing = await getCreationById(params.id);
+  if (!existing) return { ok: false, reason: 'NOT_FOUND' };
+  if (!existing.guestTokenHash || existing.guestTokenHash !== params.guestTokenHash) {
+    return { ok: false, reason: 'FORBIDDEN' };
+  }
+  if (existing.version !== params.expectedVersion) {
+    return { ok: false, reason: 'VERSION_CONFLICT', serverCreation: existing };
+  }
+
+  const mergedConfig: CreationConfig = {
+    ...existing.config,
+    ...params.configPatch,
+    design: { ...existing.config.design, ...params.configPatch.design },
+    stationery: { ...existing.config.stationery, ...params.configPatch.stationery },
+    content: { ...existing.config.content, ...params.configPatch.content },
+    music: { ...existing.config.music, ...params.configPatch.music },
+    opening: { ...existing.config.opening, ...params.configPatch.opening },
+    decorations: params.configPatch.decorations ?? existing.config.decorations,
+  };
+
+  const nextVersion = existing.version + 1;
+  const now = new Date().toISOString();
+  const nextTitle = params.title ?? mergedConfig.content.title ?? existing.title;
+
+  if (!isSupabaseConfigured()) {
+    const db = getDevDb();
+    const info = db
+      .prepare(
+        `UPDATE creations
+         SET config = ?, title = ?, occasion_slug = ?, locale = ?, version = ?, updated_at = ?
+         WHERE id = ? AND version = ? AND guest_token_hash = ?`
+      )
+      .run(
+        JSON.stringify(mergedConfig),
+        nextTitle || null,
+        mergedConfig.occasion,
+        mergedConfig.locale,
+        nextVersion,
+        now,
+        params.id,
+        params.expectedVersion,
+        params.guestTokenHash
+      );
+
+    if (info.changes === 0) {
+      const latest = await getCreationById(params.id);
+      return { ok: false, reason: 'VERSION_CONFLICT', serverCreation: latest ?? undefined };
+    }
+    const updated = await getCreationById(params.id);
+    return { ok: true, creation: updated! };
+  }
+
+  const supabase = createServiceRoleClient();
+  const { data, error } = await supabase
+    .from('creations')
+    .update({
+      config: mergedConfig,
+      title: nextTitle || null,
+      locale: mergedConfig.locale,
+      version: nextVersion,
+    })
+    .eq('id', params.id)
+    .eq('version', params.expectedVersion)
+    .eq('guest_token_hash', params.guestTokenHash)
+    .select('*')
+    .maybeSingle();
+
+  if (error || !data) {
+    const latest = await getCreationById(params.id);
+    return { ok: false, reason: 'VERSION_CONFLICT', serverCreation: latest ?? undefined };
+  }
+
+  return {
+    ok: true,
+    creation: {
+      ...existing,
+      title: data.title,
+      locale: data.locale,
+      config: data.config as CreationConfig,
+      version: data.version,
+      updatedAt: data.updated_at,
+    },
+  };
+}
+
+export async function deleteCreationForGuest(id: string, guestTokenHash: string): Promise<'OK' | 'NOT_FOUND' | 'FORBIDDEN'> {
+  const existing = await getCreationById(id);
+  if (!existing) return 'NOT_FOUND';
+  if (!existing.guestTokenHash || existing.guestTokenHash !== guestTokenHash) return 'FORBIDDEN';
+
+  if (!isSupabaseConfigured()) {
+    getDevDb().prepare('DELETE FROM creations WHERE id = ? AND guest_token_hash = ?').run(id, guestTokenHash);
+    return 'OK';
+  }
+
+  const supabase = createServiceRoleClient();
+  await supabase.from('creations').delete().eq('id', id).eq('guest_token_hash', guestTokenHash);
+  return 'OK';
+}
+
+export interface CreationSummaryItem extends CreationRecord {
+  shareSlug: string | null;
+  hasPassword: boolean;
+  revokedAt: string | null;
+}
+
+export async function listCreationsForActor(params: {
+  guestTokenHash: string | null;
+  ownerId: string | null;
+}): Promise<CreationSummaryItem[]> {
+  if (!params.guestTokenHash && !params.ownerId) return [];
+
+  if (!isSupabaseConfigured()) {
+    const db = getDevDb();
+    const rows = params.guestTokenHash
+      ? (db
+          .prepare(
+            `SELECT c.*, s.slug AS share_slug, s.password_hash AS share_password_hash, s.revoked_at AS share_revoked_at
+             FROM creations c
+             LEFT JOIN share_links s ON s.creation_id = c.id
+             WHERE c.guest_token_hash = ?
+             ORDER BY c.updated_at DESC`,
+          )
+          .all(params.guestTokenHash) as Record<string, unknown>[])
+      : [];
+
+    return rows.map((row) => ({
+      ...mapDevRow(row),
+      shareSlug: row.share_slug ? String(row.share_slug) : null,
+      hasPassword: Boolean(row.share_password_hash),
+      revokedAt: row.share_revoked_at ? String(row.share_revoked_at) : null,
+    }));
+  }
+
+  const supabase = createServiceRoleClient();
+  let query = supabase
+    .from('creations')
+    .select('*, share_links(slug, password_hash, revoked_at)')
+    .order('updated_at', { ascending: false });
+
+  if (params.ownerId && params.guestTokenHash) {
+    query = query.or(`owner_id.eq.${params.ownerId},guest_token_hash.eq.${params.guestTokenHash}`);
+  } else if (params.ownerId) {
+    query = query.eq('owner_id', params.ownerId);
+  } else if (params.guestTokenHash) {
+    query = query.eq('guest_token_hash', params.guestTokenHash);
+  }
+
+  const { data, error } = await query;
+  if (error || !data) return [];
+
+  return data.map((row) => {
+    const share = Array.isArray(row.share_links) ? row.share_links[0] : row.share_links;
+    return {
+      id: row.id,
+      ownerId: row.owner_id,
+      guestTokenHash: row.guest_token_hash,
+      type: 'letter',
+      occasionSlug: (row.config as CreationConfig)?.occasion || 'love',
+      locale: row.locale,
+      title: row.title,
+      config: row.config as CreationConfig,
+      status: row.status,
+      version: row.version,
+      createdAt: row.created_at,
+      updatedAt: row.updated_at,
+      shareSlug: share?.slug ?? null,
+      hasPassword: Boolean(share?.password_hash),
+      revokedAt: share?.revoked_at ?? null,
+    };
+  });
+}
+
+export async function duplicateCreationForActor(params: {
+  creationId: string;
+  guestTokenHash: string | null;
+  ownerId: string | null;
+}): Promise<{ ok: true; creation: CreationRecord } | { ok: false; reason: 'NOT_FOUND' | 'FORBIDDEN' }> {
+  const existing = await getCreationById(params.creationId);
+  if (!existing) return { ok: false, reason: 'NOT_FOUND' };
+
+  const ownsByOwner = Boolean(params.ownerId && existing.ownerId === params.ownerId);
+  const ownsByGuest = Boolean(
+    params.guestTokenHash && existing.guestTokenHash === params.guestTokenHash,
+  );
+  if (!ownsByOwner && !ownsByGuest) {
+    return { ok: false, reason: 'FORBIDDEN' };
+  }
+
+  const id = crypto.randomUUID();
+  const now = new Date().toISOString();
+  const clonedTitle = existing.title ? `${existing.title} (Copy)` : null;
+  const clonedConfig: CreationConfig = {
+    ...existing.config,
+    content: {
+      ...existing.config.content,
+      title: existing.config.content.title
+        ? `${existing.config.content.title} (Copy)`
+        : '',
+    },
+  };
+
+  if (!isSupabaseConfigured()) {
+    const db = getDevDb();
+    db.prepare(
+      `INSERT INTO creations (id, owner_id, guest_token_hash, type, occasion_slug, locale, title, config, status, version, created_at, updated_at)
+       VALUES (?, NULL, ?, 'letter', ?, ?, ?, ?, 'draft', 1, ?, ?)`,
+    ).run(
+      id,
+      params.guestTokenHash,
+      clonedConfig.occasion,
+      existing.locale,
+      clonedTitle,
+      JSON.stringify(clonedConfig),
+      now,
+      now,
+    );
+    const created = await getCreationById(id);
+    return { ok: true, creation: created! };
+  }
+
+  const supabase = createServiceRoleClient();
+  const { data, error } = await supabase
+    .from('creations')
+    .insert({
+      id,
+      owner_id: ownsByOwner ? params.ownerId : null,
+      guest_token_hash: ownsByOwner ? null : params.guestTokenHash,
+      type: 'letter',
+      locale: existing.locale,
+      title: clonedTitle,
+      config: clonedConfig,
+      status: 'draft',
+      version: 1,
+    })
+    .select('*')
+    .single();
+
+  if (error || !data) {
+    throw new Error(error?.message || 'Failed to duplicate creation');
+  }
+
+  const created = await getCreationById(data.id);
+  return { ok: true, creation: created! };
+}
+
+export async function claimGuestCreationsForUser(params: {
+  guestTokenHash: string;
+  userId: string;
+}): Promise<number> {
+  if (!isSupabaseConfigured()) return 0;
+  const supabase = createServiceRoleClient();
+  const { data, error } = await supabase
+    .from('creations')
+    .update({ owner_id: params.userId, guest_token_hash: null })
+    .eq('guest_token_hash', params.guestTokenHash)
+    .is('owner_id', null)
+    .select('id');
+
+  if (error || !data) return 0;
+  return data.length;
+}

@@ -1,0 +1,152 @@
+'use client';
+
+import React, { useEffect, useState } from 'react';
+import { useTranslations } from 'next-intl';
+import { Link, useRouter } from '@/i18n/navigation';
+import { createBrowserSupabaseClient } from '@/lib/supabase/client';
+
+export default function SignInPage() {
+  const t = useTranslations('auth');
+  const router = useRouter();
+  const [loading, setLoading] = useState(true);
+  const [authConfigured, setAuthConfigured] = useState(false);
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [mode, setMode] = useState<'signin' | 'signup'>('signin');
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function check() {
+      try {
+        const res = await fetch('/api/v1/auth/session');
+        const json = (await res.json()) as {
+          authConfigured?: boolean;
+          user?: { id: string } | null;
+        };
+        if (!cancelled) {
+          setAuthConfigured(Boolean(json.authConfigured));
+          if (json.user) {
+            router.replace('/my-creations');
+          }
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+    void check();
+    return () => {
+      cancelled = true;
+    };
+  }, [router]);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setMessage(null);
+    setSubmitting(true);
+
+    try {
+      const supabase = createBrowserSupabaseClient();
+      if (mode === 'signin') {
+        const { error: authErr } = await supabase.auth.signInWithPassword({
+          email: email.trim(),
+          password,
+        });
+        if (authErr) throw authErr;
+        await fetch('/api/v1/auth/claim-guest', { method: 'POST' });
+        router.push('/my-creations');
+      } else {
+        const { error: signUpErr } = await supabase.auth.signUp({
+          email: email.trim(),
+          password,
+        });
+        if (signUpErr) throw signUpErr;
+        setMessage(t('signUpCheckEmail'));
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t('authError'));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <main className="mx-auto max-w-md px-4 py-14 sm:px-6">
+      <div className="rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface)] p-8 shadow-[var(--shadow-card)]">
+        <p className="text-xs uppercase tracking-[0.2em] text-[var(--color-accent-gold)]">
+          Atelier
+        </p>
+        <h1 className="mt-1 font-[family-name:var(--font-display)] text-3xl font-semibold">
+          {mode === 'signin' ? t('signInTitle') : t('signUpTitle')}
+        </h1>
+        <p className="mt-1.5 text-sm text-[var(--color-text-secondary)]">{t('subtitle')}</p>
+
+        {loading ? (
+          <p className="mt-6 text-sm text-[var(--color-text-secondary)]">…</p>
+        ) : !authConfigured ? (
+          <div className="mt-6 space-y-3 rounded-[var(--radius-control)] border border-[var(--color-border)] bg-[var(--color-surface-muted)]/45 p-4 text-xs text-[var(--color-text-secondary)]">
+            <p className="font-medium text-[var(--color-text-primary)]">{t('unconfiguredTitle')}</p>
+            <p>{t('unconfiguredBody')}</p>
+            <Link
+              href="/my-creations"
+              className="inline-block pt-1 text-[var(--color-accent)] underline"
+            >
+              {t('backToCreations')}
+            </Link>
+          </div>
+        ) : (
+          <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+            <div>
+              <label className="block text-xs uppercase tracking-wider text-[var(--color-text-secondary)]">
+                {t('emailLabel')}
+              </label>
+              <input
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="mt-1 w-full rounded-[var(--radius-control)] border border-[var(--color-border)] bg-transparent px-3 py-2 text-sm"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs uppercase tracking-wider text-[var(--color-text-secondary)]">
+                {t('passwordLabel')}
+              </label>
+              <input
+                type="password"
+                required
+                minLength={6}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="mt-1 w-full rounded-[var(--radius-control)] border border-[var(--color-border)] bg-transparent px-3 py-2 text-sm"
+              />
+            </div>
+
+            {error && <p className="text-xs text-[var(--color-danger)]">{error}</p>}
+            {message && <p className="text-xs text-[var(--color-success)]">{message}</p>}
+
+            <button
+              type="submit"
+              disabled={submitting}
+              className="w-full rounded-[var(--radius-control)] bg-[var(--color-accent)] px-4 py-2.5 text-sm font-medium text-white disabled:opacity-40 cursor-pointer"
+            >
+              {submitting ? '…' : mode === 'signin' ? t('signInBtn') : t('signUpBtn')}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setMode(mode === 'signin' ? 'signup' : 'signin')}
+              className="w-full text-center text-xs text-[var(--color-text-secondary)] underline cursor-pointer"
+            >
+              {mode === 'signin' ? t('switchToSignUp') : t('switchToSignIn')}
+            </button>
+          </form>
+        )}
+      </div>
+    </main>
+  );
+}

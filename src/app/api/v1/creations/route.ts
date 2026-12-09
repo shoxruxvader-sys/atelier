@@ -1,0 +1,99 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
+import { apiError } from '@/lib/api/errors';
+import { createCreation, listCreationsForActor } from '@/lib/creations/repository';
+import { getAuthenticatedUser } from '@/lib/security/auth-server';
+import {
+  GUEST_COOKIE_NAME,
+  generateGuestToken,
+  getGuestCookieOptions,
+  getGuestTokenHashFromRequest,
+  hashGuestToken,
+} from '@/lib/security/guest-session';
+import { isSupabaseConfigured } from '@/lib/supabase/server';
+import { localeSchema } from '@/lib/validation/creation';
+
+export async function GET(req: NextRequest) {
+  const guestTokenHash = getGuestTokenHashFromRequest(req);
+  const user = await getAuthenticatedUser();
+  const items = await listCreationsForActor({
+    guestTokenHash,
+    ownerId: user?.id ?? null,
+  });
+
+  return NextResponse.json({
+    creations: items.map((item) => ({
+      id: item.id,
+      title: item.title || item.config.content.title || null,
+      occasion: item.occasionSlug,
+      locale: item.locale,
+      status: item.status,
+      version: item.version,
+      shareSlug: item.shareSlug,
+      hasPassword: item.hasPassword,
+      revokedAt: item.revokedAt,
+      updatedAt: item.updatedAt,
+    })),
+    authConfigured: isSupabaseConfigured(),
+    user,
+  });
+}
+
+const postBodySchema = z.object({
+  type: z.literal('letter').default('letter'),
+  occasion: z.string().min(1).max(64).optional(),
+  collectionId: z.string().max(128).nullable().optional(),
+  templateId: z.string().max(128).nullable().optional(),
+  locale: localeSchema.default('uz'),
+});
+
+export async function POST(req: NextRequest) {
+  let body: unknown = {};
+  try {
+    body = await req.json();
+  } catch {
+    return apiError('VALIDATION_ERROR', 'Invalid JSON body.');
+  }
+
+  const parsed = postBodySchema.safeParse(body);
+  if (!parsed.success) {
+    return apiError('VALIDATION_ERROR', 'Invalid creation parameters.', {
+      issues: parsed.error.flatten(),
+    });
+  }
+
+  let rawToken = req.cookies.get(GUEST_COOKIE_NAME)?.value;
+  let isNewCookie = false;
+  if (!rawToken || rawToken.length < 32) {
+    rawToken = generateGuestToken();
+    isNewCookie = true;
+  }
+
+  const guestTokenHash = hashGuestToken(rawToken);
+  const { creation, storage } = await createCreation({
+    guestTokenHash,
+    locale: parsed.data.locale,
+    occasionSlug: parsed.data.occasion,
+    collectionId: parsed.data.collectionId,
+    templateId: parsed.data.templateId,
+  });
+
+  const res = NextResponse.json(
+    {
+      id: creation.id,
+      status: creation.status,
+      version: creation.version,
+      config: creation.config,
+      createdAt: creation.createdAt,
+      updatedAt: creation.updatedAt,
+      storage,
+    },
+    { status: 201 }
+  );
+
+  if (isNewCookie) {
+    res.cookies.set(GUEST_COOKIE_NAME, rawToken, getGuestCookieOptions());
+  }
+
+  return res;
+}

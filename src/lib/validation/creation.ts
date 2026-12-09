@@ -1,0 +1,67 @@
+import { z } from 'zod';
+
+export const localeSchema = z.enum(['en', 'uz', 'ru']);
+
+export const decorationElementSchema = z.object({
+  id: z.string().min(1).max(64),
+  assetId: z.string().min(1).max(128),
+  type: z.enum(['flower', 'decoration', 'stamp']),
+  x: z.number().min(0).max(1),
+  y: z.number().min(0).max(1),
+  width: z.number().gt(0).max(1),
+  height: z.number().gt(0).max(1),
+  rotation: z.number().min(-180).max(180),
+  zIndex: z.number().int().min(0).max(100),
+});
+
+export const creationConfigSchema = z.object({
+  schemaVersion: z.literal(1),
+  type: z.literal('letter'),
+  occasion: z.string().min(1).max(64),
+  locale: localeSchema,
+  design: z.object({
+    collectionId: z.string().max(128).nullable().default(null),
+    templateId: z.string().max(128).nullable().default(null),
+  }),
+  stationery: z.object({
+    paperId: z.string().max(128).nullable().default(null),
+    envelopeId: z.string().max(128).nullable().default(null),
+    paperColor: z.string().regex(/^#[0-9A-Fa-f]{6}$/).optional(),
+    envelopeColor: z.string().regex(/^#[0-9A-Fa-f]{6}$/).optional(),
+    sealId: z.string().max(64).optional(),
+    fontId: z.string().max(64).optional(),
+  }),
+  content: z.object({
+    title: z.string().max(160).default(''),
+    recipient: z.string().max(120).default(''),
+    body: z.string().max(10000).default(''),
+    signature: z.string().max(120).default(''),
+  }),
+  decorations: z.array(decorationElementSchema).max(24).default([]),
+  music: z.object({
+    type: z.enum(['none', 'uploaded', 'external']).default('none'),
+    mediaId: z.string().max(128).nullable().default(null),
+    externalUrl: z.string().url().nullable().default(null),
+  }),
+  opening: z.object({
+    preset: z.enum(['classic-envelope', 'unfolding-stationery', 'minimal-reveal']).default('classic-envelope'),
+    skipAllowed: z.literal(true).default(true),
+  }),
+});
+
+export const createCreationSchema = z.object({
+  type: z.literal('letter').default('letter'),
+  occasionId: z.string().uuid().optional(),
+  templateId: z.string().uuid().optional(),
+  locale: localeSchema.default('uz'),
+});
+
+export const updateCreationSchema = z.object({
+  expectedVersion: z.number().int().min(1),
+  title: z.string().max(160).optional(),
+  config: creationConfigSchema.partial(),
+});
+
+export type CreationConfig = z.infer<typeof creationConfigSchema>;
+export type CreateCreationInput = z.infer<typeof createCreationSchema>;
+export type UpdateCreationInput = z.infer<typeof updateCreationSchema>;

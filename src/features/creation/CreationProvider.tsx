@@ -1,0 +1,283 @@
+'use client';
+
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
+import { useLocale } from 'next-intl';
+import { useSearchParams } from 'next/navigation';
+import type { CreationConfig } from '@/lib/validation/creation';
+import type { AppLocale } from '@/i18n/routing';
+
+export type SaveState = 'idle' | 'unsaved' | 'saving' | 'saved' | 'offline' | 'conflict';
+
+interface ConflictInfo {
+  serverVersion: number;
+  serverConfig: CreationConfig;
+}
+
+interface CreationContextValue {
+  creationId: string | null;
+  version: number;
+  config: CreationConfig | null;
+  saveState: SaveState;
+  isLoading: boolean;
+  error: string | null;
+  conflict: ConflictInfo | null;
+  updateConfig: (patch: Partial<CreationConfig>) => void;
+  saveNow: () => Promise<void>;
+  resolveConflict: (choice: 'keep-mine' | 'load-server') => Promise<void>;
+  startNewDraft: () => Promise<void>;
+}
+
+const CreationContext = createContext<CreationContextValue | null>(null);
+
+const ACTIVE_ID_KEY = 'atelier_active_creation_id';
+const offlineKey = (id: string) => `atelier_offline_draft_${id}`;
+
+export function CreationProvider({ children }: { children: React.ReactNode }) {
+  const locale = useLocale() as AppLocale;
+  const searchParams = useSearchParams();
+
+  const [creationId, setCreationId] = useState<string | null>(null);
+  const [version, setVersion] = useState<number>(1);
+  const [config, setConfig] = useState<CreationConfig | null>(null);
+  const [saveState, setSaveState] = useState<SaveState>('idle');
+  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [error, setError] = useState<string | null>(null);
+  const [conflict, setConflict] = useState<ConflictInfo | null>(null);
+
+  const debounceRef = useRef<number | null>(null);
+  const latestConfigRef = useRef<CreationConfig | null>(null);
+  const latestVersionRef = useRef<number>(1);
+  const creationIdRef = useRef<string | null>(null);
+
+  latestConfigRef.current = config;
+  latestVersionRef.current = version;
+  creationIdRef.current = creationId;
+
+  const createFreshDraft = useCallback(async () => {
+    setIsLoading(true);
+    setError(null);
+    try {
+      const res = await fetch('/api/v1/creations', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          type: 'letter',
+          locale,
+          occasion: searchParams.get('occasion') || undefined,
+          collectionId: searchParams.get('collection') || undefined,
+          templateId: searchParams.get('template') || undefined,
+        }),
+      });
+      if (!res.ok) throw new Error('Could not initialize draft');
+      const data = await res.json();
+      setCreationId(data.id);
+      setVersion(data.version);
+      setConfig(data.config);
+      setSaveState('saved');
+      setConflict(null);
+      sessionStorage.setItem(ACTIVE_ID_KEY, data.id);
+    } catch {
+      setError('Could not start a new draft. Please check your connection.');
+    } finally {
+      setIsLoading(false);
+    }
+  }, [locale, searchParams]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const init = async () => {
+      const requestedId = searchParams.get('id') || sessionStorage.getItem(ACTIVE_ID_KEY);
+      if (requestedId && !searchParams.get('collection') && !searchParams.get('occasion')) {
+        try {
+          const res = await fetch(`/api/v1/creations/${encodeURIComponent(requestedId)}`);
+          if (res.ok) {
+            const data = await res.json();
+            if (cancelled) return;
+            setCreationId(data.id);
+            setVersion(data.version);
+            setConfig(data.config);
+            setSaveState('saved');
+            sessionStorage.setItem(ACTIVE_ID_KEY, data.id);
+            setIsLoading(false);
+            return;
+          }
+        } catch {
+          // Fall through to create a new draft if recovery fails
+        }
+      }
+      if (!cancelled) {
+        await createFreshDraft();
+      }
+    };
+    init();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const persistToServer = useCallback(
+    async (targetVersion?: number) => {
+      const id = creationIdRef.current;
+      const currentConfig = latestConfigRef.current;
+      if (!id || !currentConfig) return;
+
+      if (typeof navigator !== 'undefined' && !navigator.onLine) {
+        setSaveState('offline');
+        return;
+      }
+
+      setSaveState('saving');
+      setError(null);
+      try {
+        const res = await fetch(`/api/v1/creations/${encodeURIComponent(id)}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            expectedVersion: targetVersion ?? latestVersionRef.current,
+            title: currentConfig.content.title,
+            config: currentConfig,
+          }),
+        });
+
+        if (res.status === 409) {
+          const errBody = await res.json();
+          const details = errBody?.error?.details;
+          setConflict({
+            serverVersion: details?.serverVersion ?? latestVersionRef.current + 1,
+            serverConfig: details?.serverConfig ?? currentConfig,
+          });
+          setSaveState('conflict');
+          return;
+        }
+
+        if (!res.ok) {
+          throw new Error('Save failed');
+        }
+
+        const data = await res.json();
+        setVersion(data.version);
+        setSaveState('saved');
+        setConflict(null);
+        try {
+          localStorage.removeItem(offlineKey(id));
+        } catch {
+          // ignore
+        }
+      } catch {
+        setSaveState('offline');
+      }
+    },
+    []
+  );
+
+  const updateConfig = useCallback(
+    (patch: Partial<CreationConfig>) => {
+      setConfig((prev) => {
+        if (!prev) return prev;
+        const next: CreationConfig = {
+          ...prev,
+          ...patch,
+          design: { ...prev.design, ...patch.design },
+          stationery: { ...prev.stationery, ...patch.stationery },
+          content: { ...prev.content, ...patch.content },
+          music: { ...prev.music, ...patch.music },
+          opening: { ...prev.opening, ...patch.opening },
+          decorations: patch.decorations ?? prev.decorations,
+        };
+        if (creationIdRef.current) {
+          try {
+            localStorage.setItem(offlineKey(creationIdRef.current), JSON.stringify(next));
+          } catch {
+            // ignore
+          }
+        }
+        return next;
+      });
+
+      setSaveState((prev) => (prev === 'conflict' ? 'conflict' : 'unsaved'));
+      if (debounceRef.current) window.clearTimeout(debounceRef.current);
+      debounceRef.current = window.setTimeout(() => {
+        persistToServer();
+      }, 800);
+    },
+    [persistToServer]
+  );
+
+  const saveNow = useCallback(async () => {
+    if (debounceRef.current) window.clearTimeout(debounceRef.current);
+    await persistToServer();
+  }, [persistToServer]);
+
+  const resolveConflict = useCallback(
+    async (choice: 'keep-mine' | 'load-server') => {
+      if (!conflict) return;
+      if (choice === 'load-server') {
+        setConfig(conflict.serverConfig);
+        setVersion(conflict.serverVersion);
+        setConflict(null);
+        setSaveState('saved');
+      } else {
+        setVersion(conflict.serverVersion);
+        setConflict(null);
+        await persistToServer(conflict.serverVersion);
+      }
+    },
+    [conflict, persistToServer]
+  );
+
+  useEffect(() => {
+    const onOnline = () => {
+      if (saveState === 'offline' || saveState === 'unsaved') {
+        persistToServer();
+      }
+    };
+    window.addEventListener('online', onOnline);
+    return () => window.removeEventListener('online', onOnline);
+  }, [saveState, persistToServer]);
+
+  useEffect(() => {
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (saveState === 'unsaved' || saveState === 'saving') {
+        e.preventDefault();
+      }
+    };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => window.removeEventListener('beforeunload', onBeforeUnload);
+  }, [saveState]);
+
+  return (
+    <CreationContext.Provider
+      value={{
+        creationId,
+        version,
+        config,
+        saveState,
+        isLoading,
+        error,
+        conflict,
+        updateConfig,
+        saveNow,
+        resolveConflict,
+        startNewDraft: createFreshDraft,
+      }}
+    >
+      {children}
+    </CreationContext.Provider>
+  );
+}
+
+export function useCreation() {
+  const ctx = useContext(CreationContext);
+  if (!ctx) {
+    throw new Error('useCreation must be used inside CreationProvider');
+  }
+  return ctx;
+}

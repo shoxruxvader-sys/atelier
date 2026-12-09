@@ -1,0 +1,40 @@
+'use client';
+
+import React from 'react';
+import { useTranslations } from 'next-intl';
+import { useRouter } from '@/i18n/navigation';
+import { useCreation } from '@/features/creation/CreationProvider';
+import { WizardNavigation } from '@/components/creation/WizardChrome';
+import { LetterCanvasEditor } from '@/components/editor/LetterCanvasEditor';
+
+export default function EditorStepPage() {
+  const t = useTranslations('wizard');
+  const router = useRouter();
+  const { config, creationId, isLoading, updateConfig } = useCreation();
+
+  if (isLoading || !config) {
+    return <p className="text-sm text-[var(--color-text-secondary)]">Loading…</p>;
+  }
+
+  const query = creationId ? `?draftId=${creationId}` : '';
+
+  return (
+    <div>
+      <h1 className="font-[family-name:var(--font-display)] text-3xl font-semibold">
+        {t('editorTitle')}
+      </h1>
+      <p className="mt-1 text-sm text-[var(--color-text-secondary)]">{t('editorSub')}</p>
+
+      <div className="mt-6">
+        <LetterCanvasEditor
+          config={config}
+          onChangeDecorations={(decorations) => updateConfig({ decorations })}
+          onGoToDecorate={() => router.push(`/create/decorate${query}`)}
+          onGoToPreview={() => router.push(`/create/preview${query}`)}
+        />
+      </div>
+
+      <WizardNavigation currentStep="editor" />
+    </div>
+  );
+}

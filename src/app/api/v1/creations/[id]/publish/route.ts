@@ -1,0 +1,77 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
+import { apiError } from '@/lib/api/errors';
+import {
+  publishCreationForGuest,
+  unpublishCreationForGuest,
+} from '@/lib/creations/share-repository';
+import { getGuestTokenHashFromRequest } from '@/lib/security/guest-session';
+
+const publishBodySchema = z.object({
+  password: z.string().max(72).optional().nullable(),
+  customSlug: z.string().max(40).optional(),
+});
+
+export async function POST(
+  req: NextRequest,
+  context: { params: Promise<{ id: string }> },
+) {
+  const { id } = await context.params;
+  const guestTokenHash = getGuestTokenHashFromRequest(req);
+  if (!guestTokenHash) {
+    return apiError('UNAUTHORIZED', 'Guest session required');
+  }
+
+  const rawBody = await req.json().catch(() => ({}));
+  const parsed = publishBodySchema.safeParse(rawBody);
+  if (!parsed.success) {
+    return apiError('VALIDATION_ERROR', 'Invalid publish options');
+  }
+
+  const result = await publishCreationForGuest({
+    creationId: id,
+    guestTokenHash,
+    password: parsed.data.password,
+    customSlug: parsed.data.customSlug,
+  });
+
+  if (!result.ok) {
+    if (result.reason === 'NOT_FOUND') {
+      return apiError('NOT_FOUND', 'Creation not found');
+    }
+    if (result.reason === 'FORBIDDEN') {
+      return apiError('FORBIDDEN', 'You do not own this creation');
+    }
+    if (result.reason === 'EMPTY_BODY') {
+      return apiError('VALIDATION_ERROR', 'Add your letter message before publishing');
+    }
+    return apiError('VALIDATION_ERROR', 'Password must be at least 4 characters');
+  }
+
+  return NextResponse.json({
+    slug: result.slug,
+    hasPassword: result.hasPassword,
+    status: 'published',
+  });
+}
+
+export async function DELETE(
+  req: NextRequest,
+  context: { params: Promise<{ id: string }> },
+) {
+  const { id } = await context.params;
+  const guestTokenHash = getGuestTokenHashFromRequest(req);
+  if (!guestTokenHash) {
+    return apiError('UNAUTHORIZED', 'Guest session required');
+  }
+
+  const res = await unpublishCreationForGuest({ creationId: id, guestTokenHash });
+  if (res === 'NOT_FOUND') {
+    return apiError('NOT_FOUND', 'Creation not found');
+  }
+  if (res === 'FORBIDDEN') {
+    return apiError('FORBIDDEN', 'You do not own this creation');
+  }
+
+  return NextResponse.json({ status: 'unpublished' });
+}

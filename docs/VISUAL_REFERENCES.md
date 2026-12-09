@@ -1,0 +1,10 @@
+# Atelier — Visual Reference Library (Phase 0)
+
+Per Blueprint Section 7.3, every visual reference is documented with what is being adapted and its licensing status.
+
+| ID | Reference | Type | What Is Referenced | What We Adapt for Atelier | License / Commercial-Use Note |
+|---|---|---|---|---|---|
+| REF-01 | `Invitation Atelier.html` | Local HTML prototype | 3D envelope flap + card slide-out animation, 8 wax seal WebPs, 3 paper textures (`texNavy`, `texRed`, `texGreen`), EN/UZ/RU calligraphy | Core Classic Envelope Opening physics, wax seal aesthetic, and trilingual font pairing | User-provided prototype; verify/replace any external assets before commercial launch |
+| REF-02 | `a letter (2).html` + screenshot | Local HTML prototype + JPG | Warm ivory (`#F4ECDD`), deep navy (`#1B2438`), antique gold (`#B08D57`), ruled stationery sheet, navy vinyl `SongCard` player | Ruled stationery style, dark navy `MusicPlayer` card with equalizer & manual Play button | User-provided prototype; original CSS/SVG components |
+| REF-03 | `media_1796821197768_baae5cea.mp4` | Mobile video reference | Olive-green wax-sealed envelope on warm ivory, corner white floral clusters, `"Click to open..."` cue, smooth transition to vertical editorial view with pill navigation | Olive/ivory/gold palette option, corner botanical placement pattern, mobile-first envelope-to-letter reveal pacing (RSVP/Our Story deferred to Phase 2 Invitations) | Discovery reference only (Canva/Etsy demo video); do **not** copy third-party photos or floral PNGs — source licensed/original botanicals |
+| REF-04 | `media_1796821264171_3cadcc17.mp4` | Mobile video reference | Illustrated hero with warm light/night transition, etched/scalloped card frames, fine botanical line-art dividers, floating music toggle | Framed stationery borders, delicate line-art dividers, restrained floating audio control on recipient view (Wedding timeline/dress code/RSVP deferred to Phase 2) | Discovery reference only; do **not** copy third-party illustrations — source licensed/original artwork |

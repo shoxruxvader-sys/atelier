@@ -1,0 +1,37 @@
+:root {
+  /* Phase 0 temporary neutral editorial tokens grounded in HTML references */
+  --color-background: #f4ecdd;
+  --color-surface: #fffdf7;
+  --color-surface-muted: #ece1cc;
+  --color-text-primary: #221d17;
+  --color-text-secondary: #4a4136;
+  --color-border: rgba(34, 29, 23, 0.14);
+  --color-accent: #1b2438;
+  --color-accent-contrast: #f4ecdd;
+  --color-accent-gold: #7c5c34;
+  --color-success: #2f5c3c;
+  --color-warning: #8f6420;
+  --color-danger: #8b2635;
+
+  /* Typography */
+  --font-display: var(--font-cormorant), Georgia, serif;
+  --font-body: var(--font-eb-garamond), Georgia, serif;
+  --font-handwriting: var(--font-marck), cursive;
+
+  /* Shape */
+  --radius-card: 6px;
+  --radius-control: 4px;
+  --radius-pill: 999px;
+
+  /* Spacing */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 36px;
+
+  /* Elevation */
+  --shadow-soft: 0 8px 24px rgba(20, 16, 10, 0.08);
+  --shadow-card: 0 20px 50px rgba(20, 16, 10, 0.14);
+}
