@@ -5,6 +5,7 @@ import { getCollections, getOccasions } from '@/lib/catalog/repository';
 import type { AppLocale } from '@/i18n/routing';
 import { OccasionCard } from '@/components/occasions/OccasionCard';
 import { CollectionCard } from '@/components/collections/CollectionCard';
+import { HeroEnvelopeDemo } from '@/components/home/HeroEnvelopeDemo';
 
 export default async function HomePage({
   params,
@@ -29,34 +30,61 @@ export default async function HomePage({
 
   return (
     <div className="space-y-20 pb-20">
-      {/* 1. Hero */}
-      <section className="mx-auto max-w-5xl px-4 pt-14 sm:px-6 sm:pt-20">
-        <div className="rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface)] p-8 text-center shadow-[var(--shadow-card)] sm:p-16">
-          <p className="text-xs uppercase tracking-[0.28em] text-[var(--color-accent-gold)]">
-            {t('eyebrow')}
-          </p>
-          <h1 className="mt-4 font-[family-name:var(--font-display)] text-4xl font-semibold tracking-tight text-[var(--color-text-primary)] sm:text-6xl">
-            {t('title')}
-          </h1>
-          <p className="mx-auto mt-5 max-w-xl text-lg leading-relaxed text-[var(--color-text-secondary)]">
-            {t('subtitle')}
-          </p>
+      {/* 1. Hero — Split Editorial Desk with Interactive 3D Envelope */}
+      <section className="mx-auto max-w-6xl px-4 pt-10 sm:px-6 sm:pt-16">
+        <div className="relative overflow-hidden rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface)] px-6 py-10 shadow-[var(--shadow-card)] sm:px-12 sm:py-14">
+          <img
+            src="/assets/flowers/gold-filigree.svg"
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none absolute left-3 top-3 h-16 w-16 opacity-60"
+          />
+          <img
+            src="/assets/flowers/olive-sprig.svg"
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none absolute -bottom-6 -right-4 h-36 w-36 opacity-20"
+          />
 
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
-            <Link
-              href="/create"
-              className="rounded-[var(--radius-control)] bg-[var(--color-accent)] px-7 py-3 text-sm uppercase tracking-wider text-[var(--color-accent-contrast)] shadow-[var(--shadow-soft)] hover:opacity-90 transition-opacity"
-            >
-              {t('ctaPrimary')}
-            </Link>
-            <Link
-              href="/collections"
-              className="rounded-[var(--radius-control)] border border-[var(--color-border)] px-6 py-3 text-sm uppercase tracking-wider text-[var(--color-text-primary)] hover:bg-[var(--color-surface-muted)] transition-colors"
-            >
-              {t('ctaSecondary')}
-            </Link>
+          <div className="relative z-10 grid items-center gap-10 lg:grid-cols-[1.05fr_0.95fr]">
+            <div className="text-center lg:text-left">
+              <p className="text-xs uppercase tracking-[0.28em] text-[var(--color-accent-gold)]">
+                {t('eyebrow')}
+              </p>
+              <h1 className="mt-4 font-[family-name:var(--font-display)] text-4xl font-semibold tracking-tight text-[var(--color-text-primary)] sm:text-6xl">
+                {t('title')}
+              </h1>
+              <p className="mx-auto mt-5 max-w-xl text-lg leading-relaxed text-[var(--color-text-secondary)] lg:mx-0">
+                {t('subtitle')}
+              </p>
+
+              <div className="mt-8 flex flex-wrap items-center justify-center gap-4 lg:justify-start">
+                <Link
+                  href="/create"
+                  className="rounded-[var(--radius-control)] bg-[var(--color-accent)] px-7 py-3 text-sm uppercase tracking-wider text-[var(--color-accent-contrast)] shadow-[var(--shadow-soft)] hover:opacity-90 transition-opacity"
+                >
+                  {t('ctaPrimary')}
+                </Link>
+                <Link
+                  href="/collections"
+                  className="rounded-[var(--radius-control)] border border-[var(--color-border)] px-6 py-3 text-sm uppercase tracking-wider text-[var(--color-text-primary)] hover:bg-[var(--color-surface-muted)] transition-colors"
+                >
+                  {t('ctaSecondary')}
+                </Link>
+              </div>
+              <p className="mt-5 text-xs text-[var(--color-text-secondary)]">{t('guestReady')}</p>
+            </div>
+
+            <div className="flex justify-center">
+              <HeroEnvelopeDemo
+                badgeText={t('phaseBadge')}
+                titleText={t('title')}
+                sampleBody={t('previewBody')}
+                tapPrompt={t('previewTitle')}
+                replayLabel={t('previewEyebrow')}
+              />
+            </div>
           </div>
-          <p className="mt-5 text-xs text-[var(--color-text-secondary)]">{t('guestReady')}</p>
         </div>
       </section>
 

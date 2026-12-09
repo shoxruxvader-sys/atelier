@@ -1,6 +1,27 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none" stroke="#7C5C34" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-  <rect x="14" y="10" width="92" height="100" rx="3" stroke-dasharray="4 3" fill="#FFFDF7" fill-opacity="0.6"/>
-  <circle cx="60" cy="52" r="22" stroke="#B08D57"/>
-  <path d="M48 52L60 40L72 52L60 64Z" fill="#B08D57" fill-opacity="0.25"/>
-  <text x="60" y="92" text-anchor="middle" font-family="Georgia, serif" font-size="11" letter-spacing="3" fill="#7C5C34">ATELIER</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 260" fill="none">
+  <defs>
+    <filter id="stampShadow" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="1" dy="2" stdDeviation="2" flood-color="#221D17" flood-opacity="0.16"/>
+    </filter>
+  </defs>
+  <g filter="url(#stampShadow)">
+    <!-- Perforated paper stamp -->
+    <path d="M22 18 H198 V242 H22 Z" fill="#FBF7EE" stroke="#C5B69B" stroke-width="1.5" stroke-dasharray="4 4"/>
+    <rect x="30" y="26" width="160" height="208" fill="#F4ECDD" stroke="#8C6D3F" stroke-width="1.2"/>
+    <rect x="36" y="32" width="148" height="196" fill="none" stroke="#8C6D3F" stroke-width="0.6" stroke-dasharray="2 2"/>
+    <!-- Botanical crest inside stamp -->
+    <path d="M110 176 C110 144 110 112 110 82" stroke="#475836" stroke-width="1.8" stroke-linecap="round"/>
+    <path d="M110 140 C90 132 82 118 88 106 C100 114 106 126 110 140 Z" fill="#6F8359"/>
+    <path d="M110 128 C130 120 138 106 132 94 C120 102 114 114 110 128 Z" fill="#536642"/>
+    <circle cx="110" cy="76" r="14" fill="#C97380" opacity="0.88"/>
+    <circle cx="110" cy="76" r="7" fill="#7D2D3D" opacity="0.85"/>
+    <!-- Stamp typography -->
+    <text x="110" y="50" text-anchor="middle" font-family="Georgia, serif" font-size="11" letter-spacing="3" fill="#5D482A">ATELIER POST</text>
+    <text x="110" y="216" text-anchor="middle" font-family="Georgia, serif" font-size="10" letter-spacing="2.2" fill="#5D482A">PAR AVION · NO. 01</text>
+    <!-- Circular postmark cancellation -->
+    <circle cx="164" cy="184" r="32" stroke="#1B2438" stroke-width="1.1" opacity="0.55" stroke-dasharray="4 2"/>
+    <circle cx="164" cy="184" r="24" stroke="#1B2438" stroke-width="0.8" opacity="0.45"/>
+    <path d="M138 176 Q152 170 166 176 T194 176" stroke="#1B2438" stroke-width="1" opacity="0.45"/>
+    <path d="M138 186 Q152 180 166 186 T194 186" stroke="#1B2438" stroke-width="1" opacity="0.45"/>
+  </g>
 </svg>

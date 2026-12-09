@@ -2,6 +2,7 @@
 
 import React from 'react';
 import type { CreationConfig } from '@/lib/validation/creation';
+import { resolveAssetUrl } from '@/lib/catalog/assets';
 
 export const PAPER_COLORS = [
   { hex: '#F4ECDD', label: 'Warm Ivory', ink: '#221D17', muted: '#5D5245' },
@@ -105,6 +106,30 @@ export function StationeryPreview({
             aria-hidden="true"
           />
         )}
+
+        {[...config.decorations]
+          .sort((a, b) => a.zIndex - b.zIndex)
+          .map((item) => {
+            const src = resolveAssetUrl(item.assetId);
+            if (!src) return null;
+            return (
+              <img
+                key={item.id}
+                src={src}
+                alt=""
+                aria-hidden="true"
+                className="pointer-events-none absolute object-contain opacity-90"
+                style={{
+                  left: `${item.x * 100}%`,
+                  top: `${item.y * 100}%`,
+                  width: `${item.width * 100}%`,
+                  height: `${item.height * 100}%`,
+                  zIndex: 5 + item.zIndex,
+                  transform: `translate(-50%, -50%) rotate(${item.rotation}deg)`,
+                }}
+              />
+            );
+          })}
 
         <div className="relative z-10 space-y-3">
           {config.content.title.trim() && (

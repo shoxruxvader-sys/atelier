@@ -1,8 +1,54 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none" stroke="#5A4A6A" stroke-width="1.8" stroke-linecap="round">
-  <path d="M60 108V32" stroke="#4A553B"/>
-  <ellipse cx="52" cy="40" rx="5" ry="9" transform="rotate(-25 52 40)" fill="#8B7BA8" fill-opacity="0.4"/>
-  <ellipse cx="68" cy="40" rx="5" ry="9" transform="rotate(25 68 40)" fill="#8B7BA8" fill-opacity="0.4"/>
-  <ellipse cx="51" cy="58" rx="5" ry="9" transform="rotate(-25 51 58)" fill="#8B7BA8" fill-opacity="0.4"/>
-  <ellipse cx="69" cy="58" rx="5" ry="9" transform="rotate(25 69 58)" fill="#8B7BA8" fill-opacity="0.4"/>
-  <ellipse cx="60" cy="24" rx="5" ry="9" fill="#8B7BA8" fill-opacity="0.5"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 280" fill="none">
+  <defs>
+    <linearGradient id="lavGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#B7A2D6"/>
+      <stop offset="100%" stop-color="#5B447D"/>
+    </linearGradient>
+    <filter id="lavShadow" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="1" dy="2.5" stdDeviation="2" flood-color="#221D17" flood-opacity="0.15"/>
+    </filter>
+  </defs>
+  <g filter="url(#lavShadow)">
+    <!-- Three slender stems -->
+    <path d="M100 258 C98 188 96 118 96 36" stroke="#5A6B4A" stroke-width="2.2" stroke-linecap="round"/>
+    <path d="M102 258 C110 198 122 142 138 66" stroke="#647753" stroke-width="1.8" stroke-linecap="round"/>
+    <path d="M98 258 C88 202 74 148 58 76" stroke="#647753" stroke-width="1.8" stroke-linecap="round"/>
+    <!-- Narrow leaves -->
+    <path d="M98 214 C78 192 66 174 68 158 C82 174 92 192 98 214 Z" fill="#6F825C"/>
+    <path d="M102 218 C122 198 134 180 132 164 C118 180 108 198 102 218 Z" fill="#5A6B4A"/>
+    <!-- Center lavender spike -->
+    <g fill="url(#lavGrad)">
+      <ellipse cx="96" cy="36" rx="5.5" ry="9"/>
+      <ellipse cx="87" cy="48" rx="5.5" ry="8" transform="rotate(-28 87 48)"/>
+      <ellipse cx="105" cy="48" rx="5.5" ry="8" transform="rotate(28 105 48)"/>
+      <ellipse cx="86" cy="64" rx="6" ry="8.5" transform="rotate(-30 86 64)"/>
+      <ellipse cx="106" cy="64" rx="6" ry="8.5" transform="rotate(30 106 64)"/>
+      <ellipse cx="87" cy="80" rx="6" ry="8.5" transform="rotate(-26 87 80)"/>
+      <ellipse cx="105" cy="80" rx="6" ry="8.5" transform="rotate(26 105 80)"/>
+      <ellipse cx="88" cy="96" rx="5.5" ry="8" transform="rotate(-22 88 96)"/>
+      <ellipse cx="104" cy="96" rx="5.5" ry="8" transform="rotate(22 104 96)"/>
+      <ellipse cx="96" cy="110" rx="5.5" ry="7.5"/>
+    </g>
+    <!-- Right spike -->
+    <g fill="#8D75B3" opacity="0.92">
+      <ellipse cx="138" cy="66" rx="4.8" ry="7.5" transform="rotate(12 138 66)"/>
+      <ellipse cx="128" cy="78" rx="5" ry="7.5" transform="rotate(-14 128 78)"/>
+      <ellipse cx="143" cy="82" rx="5" ry="7.5" transform="rotate(32 143 82)"/>
+      <ellipse cx="124" cy="94" rx="5" ry="7.5" transform="rotate(-12 124 94)"/>
+      <ellipse cx="139" cy="98" rx="5" ry="7.5" transform="rotate(28 139 98)"/>
+      <ellipse cx="128" cy="112" rx="4.5" ry="7" transform="rotate(10 128 112)"/>
+    </g>
+    <!-- Left spike -->
+    <g fill="#9F87C4" opacity="0.9">
+      <ellipse cx="58" cy="76" rx="4.8" ry="7.5" transform="rotate(-14 58 76)"/>
+      <ellipse cx="52" cy="90" rx="5" ry="7.5" transform="rotate(-32 52 90)"/>
+      <ellipse cx="67" cy="90" rx="5" ry="7.5" transform="rotate(14 67 90)"/>
+      <ellipse cx="56" cy="106" rx="5" ry="7.5" transform="rotate(-26 56 106)"/>
+      <ellipse cx="70" cy="108" rx="4.5" ry="7" transform="rotate(12 70 108)"/>
+    </g>
+    <!-- Twine ribbon tie -->
+    <path d="M90 226 Q100 232 110 226" stroke="#B08D57" stroke-width="2.4" stroke-linecap="round"/>
+    <path d="M99 229 C88 238 82 246 86 250 C92 246 96 238 99 229 Z" stroke="#B08D57" stroke-width="1.4" fill="none"/>
+    <path d="M101 229 C112 238 118 246 114 250 C108 246 104 238 101 229 Z" stroke="#B08D57" stroke-width="1.4" fill="none"/>
+  </g>
 </svg>

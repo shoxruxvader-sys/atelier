@@ -1,7 +1,37 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none" stroke="#4A553B" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-  <path d="M60 108C58 78 59 50 62 20"/>
-  <path d="M60 86C44 82 36 70 40 60C50 64 56 74 60 86Z" fill="#7D8F5D" fill-opacity="0.28"/>
-  <path d="M60 70C76 66 84 54 80 44C70 48 64 58 60 70Z" fill="#7D8F5D" fill-opacity="0.28"/>
-  <path d="M61 52C48 48 42 38 45 30C53 34 58 42 61 52Z" fill="#7D8F5D" fill-opacity="0.28"/>
-  <path d="M62 36C74 33 78 24 75 18C68 21 64 28 62 36Z" fill="#7D8F5D" fill-opacity="0.28"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 260" fill="none">
+  <defs>
+    <linearGradient id="oliveLeafA" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#8FA17B"/>
+      <stop offset="100%" stop-color="#4A5B3C"/>
+    </linearGradient>
+    <linearGradient id="oliveLeafB" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#A8B898"/>
+      <stop offset="100%" stop-color="#5C6F4B"/>
+    </linearGradient>
+    <filter id="oliveShadow" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="1" dy="2.5" stdDeviation="2" flood-color="#221D17" flood-opacity="0.14"/>
+    </filter>
+  </defs>
+  <g filter="url(#oliveShadow)">
+    <!-- Sweeping main & secondary stems -->
+    <path d="M44 234 C82 186 128 122 198 34" stroke="#536243" stroke-width="2.6" stroke-linecap="round"/>
+    <path d="M98 164 C118 178 148 184 182 178" stroke="#536243" stroke-width="1.8" stroke-linecap="round"/>
+    <path d="M132 118 C118 90 116 62 124 34" stroke="#536243" stroke-width="1.7" stroke-linecap="round"/>
+    <!-- Silver-sage olive leaves along main stem -->
+    <path d="M76 194 C54 176 42 150 52 132 C72 142 84 168 76 194 Z" fill="url(#oliveLeafB)"/>
+    <path d="M94 172 C116 154 142 154 154 166 C138 184 114 186 94 172 Z" fill="url(#oliveLeafA)"/>
+    <path d="M114 146 C90 130 78 106 86 88 C108 98 120 122 114 146 Z" fill="url(#oliveLeafB)"/>
+    <path d="M134 120 C158 104 184 106 198 118 C180 136 154 136 134 120 Z" fill="url(#oliveLeafA)"/>
+    <path d="M156 90 C138 72 136 46 150 32 C168 46 170 70 156 90 Z" fill="url(#oliveLeafB)"/>
+    <path d="M174 66 C192 52 214 54 222 68 C206 82 188 80 174 66 Z" fill="url(#oliveLeafA)"/>
+    <path d="M188 46 C188 26 202 14 216 16 C214 34 202 44 188 46 Z" fill="url(#oliveLeafB)"/>
+    <!-- Secondary branch leaves -->
+    <path d="M148 178 C162 194 184 198 198 188 C186 172 164 170 148 178 Z" fill="url(#oliveLeafB)"/>
+    <path d="M120 72 C100 58 94 36 106 24 C122 36 126 56 120 72 Z" fill="url(#oliveLeafA)"/>
+    <!-- Olives -->
+    <ellipse cx="110" cy="148" rx="7.5" ry="10.5" transform="rotate(-24 110 148)" fill="#344028"/>
+    <ellipse cx="108" cy="145" rx="2.2" ry="3.8" transform="rotate(-24 108 145)" fill="#8FA17B" opacity="0.5"/>
+    <ellipse cx="152" cy="96" rx="7" ry="10" transform="rotate(20 152 96)" fill="#4A5B3C"/>
+    <ellipse cx="150" cy="93" rx="2" ry="3.5" transform="rotate(20 150 93)" fill="#B6C6A4" opacity="0.5"/>
+  </g>
 </svg>

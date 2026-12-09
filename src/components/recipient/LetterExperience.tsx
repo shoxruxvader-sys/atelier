@@ -6,6 +6,13 @@ import type { CreationConfig } from '@/lib/validation/creation';
 import { resolveAssetUrl } from '@/lib/catalog/assets';
 import { getFontFamily, getPaperPalette } from '@/components/stationery/StationeryPreview';
 
+function getEnvelopeTexture(hex?: string): string {
+  const lower = (hex ?? '#1B2438').toLowerCase();
+  if (lower === '#4a553b' || lower === '#25422f') return '/assets/textures/texGreen.png';
+  if (lower === '#6a2230') return '/assets/textures/texRed.png';
+  return '/assets/textures/texNavy.png';
+}
+
 interface LetterExperienceProps {
   config: CreationConfig;
   isPreview?: boolean;
@@ -24,6 +31,7 @@ export function LetterExperience({ config, isPreview = false }: LetterExperience
   const paperId = config.stationery.paperId || 'classic';
   const fontFamily = getFontFamily(config.stationery.fontId);
   const envelopeColor = config.stationery.envelopeColor || '#1B2438';
+  const envelopeTexture = getEnvelopeTexture(envelopeColor);
   const sealId = config.stationery.sealId || 'seal0';
 
   useEffect(() => {
@@ -43,7 +51,7 @@ export function LetterExperience({ config, isPreview = false }: LetterExperience
     setStage('opening');
     window.setTimeout(() => {
       setStage('opened');
-    }, 750);
+    }, 1050);
   };
 
   const handleSkip = () => {
@@ -79,7 +87,6 @@ export function LetterExperience({ config, isPreview = false }: LetterExperience
 
   return (
     <div className="relative mx-auto w-full max-w-2xl py-4">
-      {/* Hidden audio element (manual playback only, never autoplays) */}
       {config.music.type === 'uploaded' && config.music.mediaId && (
         <audio
           ref={audioRef}
@@ -90,86 +97,161 @@ export function LetterExperience({ config, isPreview = false }: LetterExperience
         />
       )}
 
-      {/* Sealed / Opening Stage */}
       {stage !== 'opened' ? (
-        <div className="flex flex-col items-center justify-center py-8 text-center">
+        <div className="flex flex-col items-center justify-center py-10 text-center">
+          {/* 1. Classic 3D Flap + Card Slide-Out Envelope */}
           {preset === 'classic-envelope' && (
-            <button
-              type="button"
-              onClick={handleOpen}
-              className={`group relative flex h-64 w-full max-w-md flex-col items-center justify-center overflow-hidden rounded-[var(--radius-card)] border border-black/15 shadow-[var(--shadow-card)] transition-transform duration-700 cursor-pointer ${
-                stage === 'opening' ? 'scale-105 opacity-0' : 'hover:-translate-y-0.5'
-              }`}
-              style={{ backgroundColor: envelopeColor }}
-              aria-label={t('breakSeal')}
-            >
-              <svg
-                viewBox="0 0 400 256"
-                className="pointer-events-none absolute inset-0 h-full w-full opacity-25"
-                preserveAspectRatio="none"
-                aria-hidden="true"
+            <div className="atelier-perspective relative mx-auto w-full max-w-[420px] pt-16">
+              <div
+                onClick={handleOpen}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') handleOpen();
+                }}
+                aria-label={t('breakSeal')}
+                className="group relative h-[250px] w-full cursor-pointer select-none rounded-[6px] shadow-[0_24px_60px_rgba(20,16,10,0.28)]"
+                style={{ backgroundColor: envelopeColor }}
               >
-                <path d="M0 0 L200 140 L400 0" fill="none" stroke="#F4ECDD" strokeWidth="1.4" />
-                <path d="M0 256 L150 112 M400 256 L250 112" fill="none" stroke="#F4ECDD" strokeWidth="1" />
-              </svg>
+                {/* Paper texture overlay */}
+                <div
+                  className="pointer-events-none absolute inset-0 rounded-[6px] bg-cover bg-center opacity-35 mix-blend-soft-light"
+                  style={{ backgroundImage: `url(${envelopeTexture})` }}
+                />
 
-              <img
-                src={`/assets/seals/${sealId}.webp`}
-                alt={sealId}
-                className="relative z-10 h-20 w-20 object-contain drop-shadow-lg transition-transform duration-500 group-hover:scale-105"
-              />
-              <span className="relative z-10 mt-4 text-xs uppercase tracking-[0.2em] text-[#F4ECDD]/90">
-                {config.content.recipient || t('sealedForYou')}
-              </span>
-            </button>
-          )}
+                {/* Rising letter card inside envelope */}
+                <div
+                  className={`atelier-card-pocket pointer-events-none absolute inset-x-5 top-3 z-10 h-44 rounded-[4px] border border-[#B08D57]/40 p-5 text-left shadow-md ${
+                    stage === 'opening' ? 'atelier-card-pocket--risen' : ''
+                  }`}
+                  style={{ backgroundColor: palette.hex, color: palette.ink, fontFamily }}
+                >
+                  <p className="text-[10px] uppercase tracking-[0.22em] text-[#7C5C34]">
+                    {config.occasion}
+                  </p>
+                  <p className="mt-2 truncate text-lg italic" style={{ color: palette.muted }}>
+                    {config.content.recipient || t('sealedForYou')}
+                  </p>
+                  <p className="mt-1 line-clamp-2 text-sm opacity-80">
+                    {config.content.body || '…'}
+                  </p>
+                </div>
 
-          {preset === 'unfolding-stationery' && (
-            <button
-              type="button"
-              onClick={handleOpen}
-              className={`relative flex h-64 w-full max-w-md flex-col items-center justify-center rounded-[var(--radius-card)] border border-[var(--color-border)] p-8 shadow-[var(--shadow-card)] transition-all duration-700 cursor-pointer ${
-                stage === 'opening' ? 'scale-y-110 opacity-0' : 'hover:-translate-y-0.5'
-              }`}
-              style={{ backgroundColor: palette.hex, color: palette.ink, fontFamily }}
-              aria-label={t('unfoldLetter')}
-            >
-              <div className="mb-4 h-px w-24 opacity-30" style={{ backgroundColor: palette.ink }} />
-              <img
-                src={`/assets/seals/${sealId}.webp`}
-                alt={sealId}
-                className="h-14 w-14 object-contain"
-              />
-              <p className="mt-4 text-lg italic" style={{ color: palette.muted }}>
+                {/* Envelope front pocket */}
+                <svg
+                  viewBox="0 0 420 250"
+                  className="pointer-events-none absolute inset-0 z-20 h-full w-full rounded-[6px]"
+                  preserveAspectRatio="none"
+                  aria-hidden="true"
+                >
+                  <polygon points="0,0 210,136 0,250" fill="rgba(0,0,0,0.12)" />
+                  <polygon points="420,0 210,136 420,250" fill="rgba(0,0,0,0.16)" />
+                  <polygon
+                    points="0,250 210,122 420,250"
+                    fill={envelopeColor}
+                    stroke="rgba(244,236,221,0.22)"
+                    strokeWidth="1"
+                  />
+                </svg>
+
+                {/* 3D Animated Top Flap */}
+                <div
+                  className={`atelier-flap pointer-events-none absolute inset-x-0 top-0 z-30 h-[142px] ${
+                    stage === 'opening' ? 'atelier-flap--open' : ''
+                  }`}
+                >
+                  <svg
+                    viewBox="0 0 420 142"
+                    className="h-full w-full drop-shadow-md"
+                    preserveAspectRatio="none"
+                    aria-hidden="true"
+                  >
+                    <polygon
+                      points="0,0 420,0 210,142"
+                      fill={envelopeColor}
+                      stroke="rgba(244,236,221,0.28)"
+                      strokeWidth="1"
+                    />
+                  </svg>
+                </div>
+
+                {/* Wax Seal */}
+                <div
+                  className={`absolute left-1/2 top-[122px] z-40 -translate-x-1/2 -translate-y-1/2 transition-all duration-500 ${
+                    stage === 'opening' ? 'scale-125 opacity-0' : ''
+                  }`}
+                >
+                  <img
+                    src={`/assets/seals/${sealId}.webp`}
+                    alt={sealId}
+                    className="atelier-seal-pulse h-20 w-20 object-contain"
+                  />
+                </div>
+              </div>
+
+              <p className="mt-5 text-xs uppercase tracking-[0.22em] text-[var(--color-text-secondary)]">
                 {config.content.recipient || t('sealedForYou')}
               </p>
-              <div className="mt-4 h-px w-24 opacity-30" style={{ backgroundColor: palette.ink }} />
-            </button>
+            </div>
           )}
 
+          {/* 2. 3D Unfolding Stationery */}
+          {preset === 'unfolding-stationery' && (
+            <div className="atelier-perspective mx-auto w-full max-w-[400px]">
+              <button
+                type="button"
+                onClick={handleOpen}
+                aria-label={t('unfoldLetter')}
+                className="relative w-full overflow-hidden rounded-[var(--radius-card)] border border-[var(--color-border)] shadow-[var(--shadow-card)] cursor-pointer"
+                style={{ backgroundColor: palette.hex, color: palette.ink, fontFamily }}
+              >
+                <div
+                  className={`atelier-unfold-panel border-b border-black/10 p-8 ${
+                    stage === 'opening' ? '[transform:rotateX(165deg)] opacity-25' : ''
+                  }`}
+                  style={{ backgroundColor: palette.hex }}
+                >
+                  <img
+                    src={`/assets/seals/${sealId}.webp`}
+                    alt={sealId}
+                    className="atelier-seal-pulse mx-auto h-16 w-16 object-contain"
+                  />
+                  <p className="mt-4 text-lg italic" style={{ color: palette.muted }}>
+                    {config.content.recipient || t('sealedForYou')}
+                  </p>
+                </div>
+                <div className="p-6 text-xs uppercase tracking-[0.22em] opacity-70">
+                  {t('unfoldLetter')}
+                </div>
+              </button>
+            </div>
+          )}
+
+          {/* 3. Minimal Editorial Reveal */}
           {preset === 'minimal-reveal' && (
             <button
               type="button"
               onClick={handleOpen}
-              className="rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface)] px-10 py-12 text-center shadow-sm transition-colors hover:bg-[var(--color-surface-muted)]/40 cursor-pointer"
+              className="rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface)] px-12 py-14 text-center shadow-[var(--shadow-card)] transition-transform duration-300 hover:-translate-y-0.5 cursor-pointer"
             >
-              <p className="text-xs uppercase tracking-[0.2em] text-[var(--color-accent-gold)]">
+              <p className="text-xs uppercase tracking-[0.24em] text-[var(--color-accent-gold)]">
                 {config.occasion}
               </p>
-              <p className="mt-3 font-[family-name:var(--font-display)] text-2xl">
+              <p className="mt-3 font-[family-name:var(--font-display)] text-3xl">
                 {config.content.recipient || t('sealedForYou')}
               </p>
-              <p className="mt-4 text-xs uppercase tracking-wider text-[var(--color-text-secondary)]">
+              <div className="mx-auto my-5 h-px w-16 bg-[var(--color-accent-gold)]/50" />
+              <p className="text-xs uppercase tracking-widest text-[var(--color-text-secondary)]">
                 {t('openLetter')}
               </p>
             </button>
           )}
 
-          <div className="mt-5 flex items-center gap-4">
+          <div className="mt-7 flex items-center gap-4">
             <button
               type="button"
               onClick={handleOpen}
-              className="rounded-[var(--radius-control)] bg-[var(--color-accent)] px-5 py-2 text-xs font-medium uppercase tracking-wider text-white cursor-pointer"
+              className="rounded-[var(--radius-control)] bg-[var(--color-accent)] px-6 py-2.5 text-xs font-medium uppercase tracking-wider text-white shadow-sm hover:opacity-90 cursor-pointer"
             >
               {t('openLetter')}
             </button>
@@ -183,32 +265,36 @@ export function LetterExperience({ config, isPreview = false }: LetterExperience
           </div>
         </div>
       ) : (
-        /* Opened Stationery View */
-        <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
+        /* Opened Letter Paper + Vinyl Player */
+        <div className="atelier-letter-reveal space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <button
               type="button"
               onClick={handleReplay}
               className="text-xs text-[var(--color-text-secondary)] underline cursor-pointer"
             >
-              {t('replayOpening')}
+              ↺ {t('replayOpening')}
             </button>
 
-            {/* Manual Music Control */}
             {config.music.type === 'uploaded' && config.music.mediaId && (
-              <div className="inline-flex items-center gap-2 rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-1 text-xs shadow-sm">
+              <div className="inline-flex items-center gap-3 rounded-full border border-[#B08D57]/40 bg-[#1B2438] px-3.5 py-1.5 text-xs text-[#F4ECDD] shadow-md">
+                <span
+                  className={`inline-block h-5 w-5 rounded-full border border-[#B08D57] bg-gradient-to-tr from-[#101728] via-[#2C3854] to-[#B08D57]/60 ${
+                    isPlaying ? 'atelier-vinyl-spin' : ''
+                  }`}
+                />
                 <button
                   type="button"
                   onClick={togglePlay}
-                  className="font-medium text-[var(--color-accent)] cursor-pointer"
+                  className="font-medium tracking-wide cursor-pointer"
                 >
                   {isPlaying ? t('pauseMusic') : t('playMusic')}
                 </button>
-                <span className="text-[var(--color-border)]">|</span>
+                <span className="opacity-30">|</span>
                 <button
                   type="button"
                   onClick={toggleMute}
-                  className="text-[var(--color-text-secondary)] cursor-pointer"
+                  className="opacity-80 hover:opacity-100 cursor-pointer"
                 >
                   {isMuted ? t('unmuteMusic') : t('muteMusic')}
                 </button>
@@ -220,15 +306,16 @@ export function LetterExperience({ config, isPreview = false }: LetterExperience
                 href={config.music.externalUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-1 text-xs text-[var(--color-accent)] hover:underline"
+                className="inline-flex items-center gap-2 rounded-full border border-[#B08D57]/40 bg-[#1B2438] px-4 py-1.5 text-xs text-[#F4ECDD] shadow-sm hover:opacity-90"
               >
-                ♪ {t('openExternalMusic')}
+                <span>♪</span>
+                <span>{t('openExternalMusic')}</span>
               </a>
             )}
           </div>
 
           <article
-            className="relative mx-auto min-h-[460px] w-full overflow-hidden rounded-[var(--radius-card)] border border-[var(--color-border)] px-8 py-14 shadow-[var(--shadow-card)] sm:px-14"
+            className="relative mx-auto min-h-[500px] w-full overflow-hidden rounded-[var(--radius-card)] border border-[var(--color-border)] px-8 py-14 shadow-[var(--shadow-card)] sm:px-14"
             style={{
               backgroundColor: palette.hex,
               color: palette.ink,
@@ -254,7 +341,7 @@ export function LetterExperience({ config, isPreview = false }: LetterExperience
               />
             )}
 
-            {/* Placed Decorations (normalized 0..1 coordinates) */}
+            {/* Placed Decorations with subtle botanical sway */}
             {[...config.decorations]
               .sort((a, b) => a.zIndex - b.zIndex)
               .map((item) => {
@@ -266,7 +353,7 @@ export function LetterExperience({ config, isPreview = false }: LetterExperience
                     src={src}
                     alt=""
                     aria-hidden="true"
-                    className="pointer-events-none absolute object-contain"
+                    className="pointer-events-none absolute object-contain transition-transform duration-700"
                     style={{
                       left: `${item.x * 100}%`,
                       top: `${item.y * 100}%`,
@@ -279,7 +366,6 @@ export function LetterExperience({ config, isPreview = false }: LetterExperience
                 );
               })}
 
-            {/* Letter Content */}
             <div className="relative z-20 mx-auto max-w-prose space-y-5">
               {config.content.recipient && (
                 <p className="text-lg italic" style={{ color: palette.muted }}>

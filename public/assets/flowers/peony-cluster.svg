@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 260" fill="none">
+  <defs>
+    <radialGradient id="peonyCream" cx="45%" cy="40%" r="60%">
+      <stop offset="0%" stop-color="#FFFDF9"/>
+      <stop offset="65%" stop-color="#F1DDD4"/>
+      <stop offset="100%" stop-color="#D2A7A2"/>
+    </radialGradient>
+    <linearGradient id="sageSprig" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#90A37E"/>
+      <stop offset="100%" stop-color="#4A5B3E"/>
+    </linearGradient>
+    <filter id="peonyShadow" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="1.5" dy="3" stdDeviation="2.5" flood-color="#221D17" flood-opacity="0.16"/>
+    </filter>
+  </defs>
+  <g filter="url(#peonyShadow)">
+    <!-- Corner eucalyptus & sage sprays -->
+    <path d="M44 226 C72 184 114 142 186 92" stroke="#536345" stroke-width="2" stroke-linecap="round"/>
+    <path d="M44 226 C56 170 72 114 96 42" stroke="#536345" stroke-width="2" stroke-linecap="round"/>
+    <path d="M84 110 C62 96 58 72 72 60 C88 72 90 92 84 110 Z" fill="url(#sageSprig)"/>
+    <path d="M90 78 C110 64 128 66 136 80 C120 94 102 92 90 78 Z" fill="url(#sageSprig)"/>
+    <path d="M148 118 C166 100 190 98 202 110 C186 128 164 130 148 118 Z" fill="url(#sageSprig)"/>
+    <path d="M168 104 C186 84 210 78 224 88 C210 106 188 112 168 104 Z" fill="url(#sageSprig)" opacity="0.9"/>
+    <path d="M56 184 C34 176 22 154 32 138 C50 148 58 166 56 184 Z" fill="url(#sageSprig)"/>
+    <!-- Delicate white waxflower buds -->
+    <circle cx="152" cy="64" r="5" fill="#FFFDF7" stroke="#D2BFA7" stroke-width="0.8"/>
+    <circle cx="168" cy="54" r="4" fill="#FFFDF7" stroke="#D2BFA7" stroke-width="0.8"/>
+    <circle cx="204" cy="134" r="4.5" fill="#FFFDF7" stroke="#D2BFA7" stroke-width="0.8"/>
+    <circle cx="64" cy="112" r="4" fill="#FFFDF7" stroke="#D2BFA7" stroke-width="0.8"/>
+    <!-- Lush main peony blossom -->
+    <circle cx="110" cy="154" r="46" fill="url(#peonyCream)"/>
+    <path d="M74 146 C64 126 84 104 108 110 C130 102 152 124 144 148 C154 172 132 196 108 190 C84 196 64 172 74 146 Z" fill="#F8ECE7"/>
+    <path d="M84 148 C82 126 102 116 116 124 C134 120 142 140 132 156 C134 174 112 184 98 174 C84 176 76 160 84 148 Z" fill="#E8C6C1" opacity="0.72"/>
+    <circle cx="110" cy="148" r="16" fill="#FAF0EA"/>
+    <circle cx="110" cy="148" r="7" fill="#D4A656" opacity="0.8"/>
+    <!-- Secondary small rosebud -->
+    <circle cx="68" cy="196" r="18" fill="#E5B7BA"/>
+    <circle cx="68" cy="196" r="10" fill="#BA6D77"/>
+  </g>
+</svg>

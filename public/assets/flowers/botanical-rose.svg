@@ -1,9 +1,49 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none" stroke="#4A553B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-  <path d="M60 105V45"/>
-  <path d="M60 85C45 80 38 68 42 58C52 60 58 70 60 85Z" fill="#7D8F5D" fill-opacity="0.25"/>
-  <path d="M60 72C75 67 82 55 78 45C68 47 62 57 60 72Z" fill="#7D8F5D" fill-opacity="0.25"/>
-  <circle cx="60" cy="34" r="14" fill="#C69C86" fill-opacity="0.35"/>
-  <circle cx="52" cy="30" r="8" fill="#C69C86" fill-opacity="0.35"/>
-  <circle cx="68" cy="30" r="8" fill="#C69C86" fill-opacity="0.35"/>
-  <circle cx="60" cy="24" r="7" fill="#B08D57" fill-opacity="0.4"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 280" fill="none">
+  <defs>
+    <radialGradient id="petalOuter" cx="50%" cy="40%" r="60%">
+      <stop offset="0%" stop-color="#F6D6D9"/>
+      <stop offset="55%" stop-color="#D98B96"/>
+      <stop offset="100%" stop-color="#9E4858"/>
+    </radialGradient>
+    <radialGradient id="petalInner" cx="45%" cy="35%" r="55%">
+      <stop offset="0%" stop-color="#FCEAED"/>
+      <stop offset="60%" stop-color="#C96D7C"/>
+      <stop offset="100%" stop-color="#7D2D3D"/>
+    </radialGradient>
+    <linearGradient id="leafGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#6F8359"/>
+      <stop offset="100%" stop-color="#3B4B2D"/>
+    </linearGradient>
+    <filter id="softShadow" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="1" dy="3" stdDeviation="2.5" flood-color="#221D17" flood-opacity="0.16"/>
+    </filter>
+  </defs>
+  <g filter="url(#softShadow)">
+    <!-- Curved botanical stem -->
+    <path d="M124 128 C120 175 114 218 102 268" stroke="#475836" stroke-width="3.2" stroke-linecap="round"/>
+    <path d="M122 162 L114 157 M117 196 L124 191 M110 230 L103 226" stroke="#475836" stroke-width="2" stroke-linecap="round"/>
+    <!-- Left compound leaves -->
+    <path d="M118 178 C92 166 64 174 52 194 C72 204 98 198 118 178 Z" fill="url(#leafGrad)"/>
+    <path d="M118 178 C96 182 74 188 55 193" stroke="#C8D3B8" stroke-width="0.9" opacity="0.65"/>
+    <path d="M112 214 C86 210 66 224 58 242 C78 246 98 234 112 214 Z" fill="url(#leafGrad)" opacity="0.9"/>
+    <!-- Right leaves -->
+    <path d="M120 156 C148 142 178 150 190 170 C168 180 142 174 120 156 Z" fill="url(#leafGrad)"/>
+    <path d="M120 156 C142 158 164 162 186 169" stroke="#C8D3B8" stroke-width="0.9" opacity="0.65"/>
+    <path d="M115 204 C144 196 170 208 178 228 C154 232 132 222 115 204 Z" fill="url(#leafGrad)" opacity="0.88"/>
+    <!-- Sepals -->
+    <path d="M104 124 C96 138 106 146 118 134 Z" fill="#475836"/>
+    <path d="M142 124 C150 138 138 146 128 134 Z" fill="#475836"/>
+    <!-- Outer petals -->
+    <path d="M124 38 C90 36 66 62 72 96 C78 122 104 134 124 130 C146 134 172 122 178 96 C184 62 158 36 124 38 Z" fill="url(#petalOuter)"/>
+    <path d="M76 74 C60 88 68 118 96 126 C112 114 110 86 76 74 Z" fill="url(#petalOuter)" opacity="0.92"/>
+    <path d="M172 74 C188 88 180 118 152 126 C136 114 138 86 172 74 Z" fill="url(#petalOuter)" opacity="0.92"/>
+    <!-- Mid & inner layered petals -->
+    <path d="M124 46 C100 46 86 68 92 92 C98 112 114 118 124 116 C136 118 152 112 156 92 C162 68 148 46 124 46 Z" fill="url(#petalInner)"/>
+    <path d="M104 64 C112 50 138 50 144 68 C148 84 134 98 122 96 C108 94 98 78 104 64 Z" fill="#E8A4AF" opacity="0.85"/>
+    <path d="M114 68 C122 58 136 62 134 74 C132 84 118 86 114 78 C111 73 112 70 114 68 Z" fill="#7D2D3D"/>
+    <path d="M118 71 C124 66 130 70 126 76 C122 80 116 75 118 71 Z" fill="#FCEAED" opacity="0.9"/>
+    <!-- Delicate petal vein highlights -->
+    <path d="M84 94 C94 88 102 90 108 98" stroke="#FCEAED" stroke-width="0.8" opacity="0.5" stroke-linecap="round"/>
+    <path d="M164 94 C154 88 146 90 140 98" stroke="#FCEAED" stroke-width="0.8" opacity="0.5" stroke-linecap="round"/>
+  </g>
 </svg>

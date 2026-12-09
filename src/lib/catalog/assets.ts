@@ -37,6 +37,22 @@ const FALLBACK_ASSETS: CatalogAsset[] = [
     isPremium: false,
   },
   {
+    id: 'peony-cluster',
+    name: 'Ivory Peony Cluster',
+    category: 'flower',
+    url: '/assets/flowers/peony-cluster.svg',
+    licenseSource: 'Atelier Original (CC0)',
+    isPremium: false,
+  },
+  {
+    id: 'gold-filigree',
+    name: 'Antique Gold Filigree',
+    category: 'decoration',
+    url: '/assets/flowers/gold-filigree.svg',
+    licenseSource: 'Atelier Original (CC0)',
+    isPremium: false,
+  },
+  {
     id: 'postage-stamp',
     name: 'Atelier Postage Stamp',
     category: 'stamp',

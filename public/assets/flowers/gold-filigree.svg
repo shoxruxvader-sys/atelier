@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" fill="none">
+  <defs>
+    <linearGradient id="foilGold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#DFC07C"/>
+      <stop offset="50%" stop-color="#B08D57"/>
+      <stop offset="100%" stop-color="#7C5C34"/>
+    </linearGradient>
+  </defs>
+  <path d="M18 18 H156 M18 18 V156" stroke="url(#foilGold)" stroke-width="2" stroke-linecap="round"/>
+  <path d="M26 26 H112 M26 26 V112" stroke="url(#foilGold)" stroke-width="1" opacity="0.8"/>
+  <path d="M18 18 C46 18 58 34 58 58 C34 58 18 46 18 18 Z" stroke="url(#foilGold)" stroke-width="1.4" fill="none"/>
+  <path d="M58 26 C84 26 98 42 94 58 C78 62 66 50 66 36" stroke="url(#foilGold)" stroke-width="1.2" stroke-linecap="round"/>
+  <path d="M26 58 C26 84 42 98 58 94 C62 78 50 66 36 66" stroke="url(#foilGold)" stroke-width="1.2" stroke-linecap="round"/>
+  <circle cx="38" cy="38" r="3" fill="url(#foilGold)"/>
+  <circle cx="156" cy="18" r="2.5" fill="url(#foilGold)"/>
+  <circle cx="18" cy="156" r="2.5" fill="url(#foilGold)"/>
+</svg>
