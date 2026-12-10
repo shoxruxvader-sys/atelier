@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import { useCreation } from '@/features/creation/CreationProvider';
@@ -19,6 +19,24 @@ export default function PublishStepPage() {
   const [publishedSlug, setPublishedSlug] = useState<string | null>(null);
   const [hasPassword, setHasPassword] = useState(false);
   const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    if (!creationId) return;
+    let cancelled = false;
+    fetch(`/api/v1/creations/${creationId}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((json: { status?: string; shareMeta?: { slug: string; hasPassword: boolean; revokedAt: string | null } | null } | null) => {
+        if (cancelled || !json) return;
+        if (json.status === 'published' && json.shareMeta && !json.shareMeta.revokedAt) {
+          setPublishedSlug(json.shareMeta.slug);
+          setHasPassword(json.shareMeta.hasPassword);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [creationId]);
 
   if (isLoading || !config) {
     return <p className="text-sm text-[var(--color-text-secondary)]">Loading…</p>;

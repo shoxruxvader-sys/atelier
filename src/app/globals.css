@@ -6,8 +6,8 @@
   body {
     background-color: var(--color-background);
     background-image:
-      radial-gradient(circle at 20% 15%, rgba(176, 141, 87, 0.08), transparent 45%),
-      radial-gradient(circle at 80% 80%, rgba(27, 36, 56, 0.05), transparent 50%);
+      radial-gradient(circle at 20% 15%, rgba(176, 141, 87, 0.09), transparent 45%),
+      radial-gradient(circle at 80% 80%, rgba(27, 36, 56, 0.06), transparent 50%);
     color: var(--color-text-primary);
     font-family: var(--font-body);
     -webkit-font-smoothing: antialiased;
@@ -19,6 +19,23 @@
   h4 {
     font-family: var(--font-display);
   }
+
+  :where(button, [role="button"]) {
+    transition:
+      box-shadow 160ms ease-out,
+      transform 140ms ease-out,
+      background-color 160ms ease-out,
+      border-color 160ms ease-out;
+  }
+
+  :where(button, [role="button"]):active:not(:disabled) {
+    transform: scale(0.98);
+  }
+
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 3px;
+  }
 }
 
 @keyframes atelierSealPulse {
@@ -29,24 +46,14 @@
   }
   50% {
     transform: scale(1.045);
-    filter: drop-shadow(0 12px 22px rgba(176, 141, 87, 0.45));
-  }
-}
-
-@keyframes atelierBotanicalSway {
-  0%,
-  100% {
-    transform: translate(-50%, -50%) rotate(var(--dec-rot, 0deg));
-  }
-  50% {
-    transform: translate(-50%, -50%) rotate(calc(var(--dec-rot, 0deg) + 1.8deg));
+    filter: drop-shadow(0 12px 22px rgba(176, 141, 87, 0.48));
   }
 }
 
 @keyframes atelierLetterReveal {
   0% {
     opacity: 0;
-    transform: translateY(22px) scale(0.97);
+    transform: translateY(18px) scale(0.98);
   }
   100% {
     opacity: 1;
@@ -64,18 +71,24 @@
 }
 
 .atelier-seal-pulse {
-  animation: atelierSealPulse 3s ease-in-out infinite;
+  filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.35));
 }
 
-.atelier-letter-reveal {
-  animation: atelierLetterReveal 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+@media (prefers-reduced-motion: no-preference) {
+  .atelier-seal-pulse {
+    animation: atelierSealPulse 3s ease-in-out infinite;
+  }
+
+  .atelier-letter-reveal {
+    animation: atelierLetterReveal 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .atelier-vinyl-spin {
+    animation: atelierVinylSpin 6s linear infinite;
+  }
 }
 
-.atelier-vinyl-spin {
-  animation: atelierVinylSpin 6s linear infinite;
-}
-
-/* 3D Envelope Mechanics */
+/* 3D Envelope Mechanics (two-sided flap + spring card pocket) */
 .atelier-perspective {
   perspective: 1200px;
 }
@@ -83,37 +96,45 @@
 .atelier-flap {
   transform-origin: top center;
   transform-style: preserve-3d;
-  transition: transform 0.78s cubic-bezier(0.32, 0.72, 0, 1);
+  transition: transform 0.72s cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 .atelier-flap--open {
-  transform: rotateX(175deg);
+  transform: rotateX(172deg);
+}
+
+.atelier-flap-face {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.atelier-flap-back {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  transform: rotateX(180deg);
 }
 
 .atelier-card-pocket {
   transition:
-    transform 0.75s cubic-bezier(0.22, 1, 0.36, 1) 0.24s,
-    opacity 0.55s ease 0.2s;
+    transform 0.78s cubic-bezier(0.22, 1, 0.36, 1) 0.22s,
+    opacity 0.45s ease 0.18s;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .atelier-card-pocket {
+    transition:
+      transform 0.85s linear(0, 0.42 18%, 1.04 48%, 0.99 72%, 1) 0.22s,
+      opacity 0.45s ease 0.18s;
+  }
 }
 
 .atelier-card-pocket--risen {
-  transform: translateY(-78px);
+  transform: translateY(-86px);
 }
 
 .atelier-unfold-panel {
   transform-origin: top center;
   transition:
-    transform 0.75s cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 0.5s ease;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
+    transform 0.7s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.45s ease;
 }

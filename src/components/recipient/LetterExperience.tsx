@@ -16,14 +16,20 @@ function getEnvelopeTexture(hex?: string): string {
 interface LetterExperienceProps {
   config: CreationConfig;
   isPreview?: boolean;
+  slug?: string;
 }
 
-export function LetterExperience({ config, isPreview = false }: LetterExperienceProps) {
+export function LetterExperience({
+  config,
+  isPreview = false,
+  slug,
+}: LetterExperienceProps) {
   const t = useTranslations('recipient');
   const preset = config.opening.preset ?? 'classic-envelope';
   const [stage, setStage] = useState<'sealed' | 'opening' | 'opened'>('sealed');
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const timerRef = useRef<number | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
 
@@ -36,29 +42,58 @@ export function LetterExperience({ config, isPreview = false }: LetterExperience
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
+    if (!isPreview && slug && sessionStorage.getItem(`atelier_opened_${slug}`) === '1') {
+      setStage('opened');
+      return;
+    }
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     if (reduced && preset === 'minimal-reveal') {
       setStage('opened');
     }
-  }, [preset]);
+  }, [isPreview, preset, slug]);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) window.clearTimeout(timerRef.current);
+    };
+  }, []);
+
+  const markOpened = () => {
+    if (!isPreview && slug && typeof window !== 'undefined') {
+      sessionStorage.setItem(`atelier_opened_${slug}`, '1');
+    }
+    setStage('opened');
+  };
 
   const handleOpen = () => {
     if (stage !== 'sealed') return;
+    if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
+      navigator.vibrate?.(15);
+    }
     if (preset === 'minimal-reveal') {
-      setStage('opened');
+      markOpened();
+      return;
+    }
+    const reduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (reduced) {
+      markOpened();
       return;
     }
     setStage('opening');
-    window.setTimeout(() => {
-      setStage('opened');
+    timerRef.current = window.setTimeout(() => {
+      markOpened();
     }, 1050);
   };
 
   const handleSkip = () => {
-    setStage('opened');
+    if (timerRef.current) window.clearTimeout(timerRef.current);
+    markOpened();
   };
 
   const handleReplay = () => {
+    if (timerRef.current) window.clearTimeout(timerRef.current);
     setStage('sealed');
   };
 
@@ -99,31 +134,33 @@ export function LetterExperience({ config, isPreview = false }: LetterExperience
 
       {stage !== 'opened' ? (
         <div className="flex flex-col items-center justify-center py-10 text-center">
-          {/* 1. Classic 3D Flap + Card Slide-Out Envelope */}
+          {/* 1. Classic 3D Flap + Inner Liner + Card Slide-Out */}
           {preset === 'classic-envelope' && (
-            <div className="atelier-perspective relative mx-auto w-full max-w-[420px] pt-16">
+            <div className="atelier-perspective relative mx-auto w-full max-w-[420px] pt-20">
               <div
                 onClick={handleOpen}
                 role="button"
                 tabIndex={0}
                 onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') handleOpen();
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    handleOpen();
+                  }
                 }}
                 aria-label={t('breakSeal')}
                 className="group relative h-[250px] w-full cursor-pointer select-none rounded-[6px] shadow-[0_24px_60px_rgba(20,16,10,0.28)]"
                 style={{ backgroundColor: envelopeColor }}
               >
-                {/* Paper texture overlay */}
                 <div
                   className="pointer-events-none absolute inset-0 rounded-[6px] bg-cover bg-center opacity-35 mix-blend-soft-light"
                   style={{ backgroundImage: `url(${envelopeTexture})` }}
                 />
 
-                {/* Rising letter card inside envelope */}
+                {/* Rising letter card inside envelope (z-25 when opening so it glides in front of open liner) */}
                 <div
-                  className={`atelier-card-pocket pointer-events-none absolute inset-x-5 top-3 z-10 h-44 rounded-[4px] border border-[#B08D57]/40 p-5 text-left shadow-md ${
-                    stage === 'opening' ? 'atelier-card-pocket--risen' : ''
-                  }`}
+                  className={`atelier-card-pocket pointer-events-none absolute inset-x-5 top-3 rounded-[4px] border border-[#B08D57]/45 p-5 text-left shadow-md ${
+                    stage === 'opening' ? 'atelier-card-pocket--risen z-25' : 'z-10'
+                  } h-44`}
                   style={{ backgroundColor: palette.hex, color: palette.ink, fontFamily }}
                 >
                   <p className="text-[10px] uppercase tracking-[0.22em] text-[#7C5C34]">
@@ -140,12 +177,12 @@ export function LetterExperience({ config, isPreview = false }: LetterExperience
                 {/* Envelope front pocket */}
                 <svg
                   viewBox="0 0 420 250"
-                  className="pointer-events-none absolute inset-0 z-20 h-full w-full rounded-[6px]"
+                  className="pointer-events-none absolute inset-0 z-30 h-full w-full rounded-[6px]"
                   preserveAspectRatio="none"
                   aria-hidden="true"
                 >
-                  <polygon points="0,0 210,136 0,250" fill="rgba(0,0,0,0.12)" />
-                  <polygon points="420,0 210,136 420,250" fill="rgba(0,0,0,0.16)" />
+                  <polygon points="0,0 210,136 0,250" fill="rgba(0,0,0,0.14)" />
+                  <polygon points="420,0 210,136 420,250" fill="rgba(0,0,0,0.18)" />
                   <polygon
                     points="0,250 210,122 420,250"
                     fill={envelopeColor}
@@ -154,15 +191,16 @@ export function LetterExperience({ config, isPreview = false }: LetterExperience
                   />
                 </svg>
 
-                {/* 3D Animated Top Flap */}
+                {/* Two-sided 3D Animated Top Flap (drops to z-15 once open) */}
                 <div
-                  className={`atelier-flap pointer-events-none absolute inset-x-0 top-0 z-30 h-[142px] ${
-                    stage === 'opening' ? 'atelier-flap--open' : ''
+                  className={`atelier-flap pointer-events-none absolute inset-x-0 top-0 h-[142px] ${
+                    stage === 'opening' ? 'atelier-flap--open z-15' : 'z-35'
                   }`}
                 >
+                  {/* Outer flap */}
                   <svg
                     viewBox="0 0 420 142"
-                    className="h-full w-full drop-shadow-md"
+                    className="atelier-flap-face absolute inset-0 h-full w-full drop-shadow-md"
                     preserveAspectRatio="none"
                     aria-hidden="true"
                   >
@@ -173,11 +211,26 @@ export function LetterExperience({ config, isPreview = false }: LetterExperience
                       strokeWidth="1"
                     />
                   </svg>
+                  {/* Inner gold-bordered ivory liner */}
+                  <svg
+                    viewBox="0 0 420 142"
+                    className="atelier-flap-back absolute inset-0 h-full w-full"
+                    preserveAspectRatio="none"
+                    aria-hidden="true"
+                  >
+                    <polygon points="0,0 420,0 210,142" fill={envelopeColor} />
+                    <polygon
+                      points="18,4 402,4 210,132"
+                      fill="#F4ECDD"
+                      stroke="#B08D57"
+                      strokeWidth="1"
+                    />
+                  </svg>
                 </div>
 
                 {/* Wax Seal */}
                 <div
-                  className={`absolute left-1/2 top-[122px] z-40 -translate-x-1/2 -translate-y-1/2 transition-all duration-500 ${
+                  className={`absolute left-1/2 top-[122px] z-40 -translate-x-1/2 -translate-y-1/2 transition-all duration-400 ${
                     stage === 'opening' ? 'scale-125 opacity-0' : ''
                   }`}
                 >
@@ -207,7 +260,7 @@ export function LetterExperience({ config, isPreview = false }: LetterExperience
               >
                 <div
                   className={`atelier-unfold-panel border-b border-black/10 p-8 ${
-                    stage === 'opening' ? '[transform:rotateX(165deg)] opacity-25' : ''
+                    stage === 'opening' ? '[transform:rotateX(165deg)] opacity-20' : ''
                   }`}
                   style={{ backgroundColor: palette.hex }}
                 >
@@ -265,7 +318,6 @@ export function LetterExperience({ config, isPreview = false }: LetterExperience
           </div>
         </div>
       ) : (
-        /* Opened Letter Paper + Vinyl Player */
         <div className="atelier-letter-reveal space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <button
@@ -341,7 +393,6 @@ export function LetterExperience({ config, isPreview = false }: LetterExperience
               />
             )}
 
-            {/* Placed Decorations with subtle botanical sway */}
             {[...config.decorations]
               .sort((a, b) => a.zIndex - b.zIndex)
               .map((item) => {

@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import React from 'react';
 import { NextIntlClientProvider } from 'next-intl';
 import { getMessages, setRequestLocale } from 'next-intl/server';
@@ -7,6 +8,15 @@ import { routing, type AppLocale } from '@/i18n/routing';
 import { AppHeader } from '@/components/layout/AppHeader';
 import { AppFooter } from '@/components/layout/AppFooter';
 import '../globals.css';
+
+export const metadata: Metadata = {
+  title: {
+    default: 'Letters Atelier — Digital Stationery & Keepsake Invitations',
+    template: '%s | Letters Atelier',
+  },
+  description:
+    'Craft tactile, wax-sealed digital letters and invitations with bespoke stationery, botanicals, and music.',
+};
 
 const cormorant = Cormorant_Garamond({
   subsets: ['latin', 'cyrillic'],

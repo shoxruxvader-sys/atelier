@@ -1,6 +1,6 @@
 'use client';
 
-import React, { Suspense } from 'react';
+import React, { Suspense, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { usePathname } from '@/i18n/navigation';
 import { CreationProvider, useCreation } from '@/features/creation/CreationProvider';
@@ -15,6 +15,7 @@ function StudioBody({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const t = useTranslations('wizard');
   const { config } = useCreation();
+  const [showMobilePreview, setShowMobilePreview] = useState(false);
 
   const isWideStep =
     pathname.endsWith('/create/stationery') ||
@@ -25,9 +26,32 @@ function StudioBody({ children }: { children: React.ReactNode }) {
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <WizardProgress />
-        <AutosaveIndicator />
+        <div className="flex items-center gap-3">
+          {!isWideStep && config && (
+            <button
+              type="button"
+              onClick={() => setShowMobilePreview((v) => !v)}
+              aria-expanded={showMobilePreview}
+              className="lg:hidden rounded-[var(--radius-control)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-1 text-xs font-medium cursor-pointer"
+            >
+              {showMobilePreview ? '✕' : t('livePreviewLabel')}
+            </button>
+          )}
+          <AutosaveIndicator />
+        </div>
       </div>
       <ConflictBanner />
+
+      {!isWideStep && config && showMobilePreview && (
+        <div className="mb-6 lg:hidden rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface-muted)]/45 p-4">
+          <StationeryPreview
+            config={config}
+            sampleGreeting={t('sampleGreeting')}
+            sampleBody={t('sampleBody')}
+            sampleSignature={t('sampleSignature')}
+          />
+        </div>
+      )}
 
       {isWideStep || !config ? (
         <div className="rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface)] p-6 shadow-[var(--shadow-soft)] sm:p-10">

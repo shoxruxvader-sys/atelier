@@ -27,17 +27,27 @@ export function HeroEnvelopeDemo({
   const [themeIdx, setThemeIdx] = useState(0);
   const theme = DEMO_THEMES[themeIdx];
 
+  const handleToggle = () => {
+    if (!opened && typeof navigator !== 'undefined' && 'vibrate' in navigator) {
+      navigator.vibrate?.(12);
+    }
+    setOpened((v) => !v);
+  };
+
   return (
     <div className="flex flex-col items-center">
-      {/* Interactive 3D Envelope */}
-      <div className="atelier-perspective relative w-full max-w-[360px] pt-14">
+      <div className="atelier-perspective relative w-full max-w-[360px] pt-20">
         <div
           role="button"
           tabIndex={0}
-          onClick={() => setOpened((v) => !v)}
+          onClick={handleToggle}
           onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') setOpened((v) => !v);
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              handleToggle();
+            }
           }}
+          aria-expanded={opened}
           className="relative h-[220px] w-full cursor-pointer select-none rounded-[6px] shadow-[0_24px_60px_rgba(20,16,10,0.28)] transition-colors duration-500"
           style={{ backgroundColor: theme.hex }}
         >
@@ -48,8 +58,8 @@ export function HeroEnvelopeDemo({
 
           {/* Rising letter card */}
           <div
-            className={`atelier-card-pocket pointer-events-none absolute inset-x-4 top-3 z-10 h-44 rounded-[4px] border border-[#B08D57]/45 bg-[#FFFDF7] p-5 text-left shadow-md ${
-              opened ? 'atelier-card-pocket--risen' : ''
+            className={`atelier-card-pocket pointer-events-none absolute inset-x-4 top-3 h-44 rounded-[4px] border border-[#B08D57]/45 bg-[#FFFDF7] p-5 text-left shadow-md ${
+              opened ? 'atelier-card-pocket--risen z-25' : 'z-10'
             }`}
           >
             <img
@@ -70,12 +80,12 @@ export function HeroEnvelopeDemo({
           {/* Front pocket */}
           <svg
             viewBox="0 0 360 220"
-            className="pointer-events-none absolute inset-0 z-20 h-full w-full rounded-[6px]"
+            className="pointer-events-none absolute inset-0 z-30 h-full w-full rounded-[6px]"
             preserveAspectRatio="none"
             aria-hidden="true"
           >
-            <polygon points="0,0 180,120 0,220" fill="rgba(0,0,0,0.12)" />
-            <polygon points="360,0 180,120 360,220" fill="rgba(0,0,0,0.16)" />
+            <polygon points="0,0 180,120 0,220" fill="rgba(0,0,0,0.14)" />
+            <polygon points="360,0 180,120 360,220" fill="rgba(0,0,0,0.18)" />
             <polygon
               points="0,220 180,108 360,220"
               fill={theme.hex}
@@ -84,15 +94,15 @@ export function HeroEnvelopeDemo({
             />
           </svg>
 
-          {/* 3D Top Flap */}
+          {/* Two-sided 3D Top Flap */}
           <div
-            className={`atelier-flap pointer-events-none absolute inset-x-0 top-0 z-30 h-[126px] ${
-              opened ? 'atelier-flap--open' : ''
+            className={`atelier-flap pointer-events-none absolute inset-x-0 top-0 h-[126px] ${
+              opened ? 'atelier-flap--open z-15' : 'z-35'
             }`}
           >
             <svg
               viewBox="0 0 360 126"
-              className="h-full w-full drop-shadow-md"
+              className="atelier-flap-face absolute inset-0 h-full w-full drop-shadow-md"
               preserveAspectRatio="none"
               aria-hidden="true"
             >
@@ -103,11 +113,25 @@ export function HeroEnvelopeDemo({
                 strokeWidth="1"
               />
             </svg>
+            <svg
+              viewBox="0 0 360 126"
+              className="atelier-flap-back absolute inset-0 h-full w-full"
+              preserveAspectRatio="none"
+              aria-hidden="true"
+            >
+              <polygon points="0,0 360,0 180,126" fill={theme.hex} />
+              <polygon
+                points="16,4 344,4 180,116"
+                fill="#F4ECDD"
+                stroke="#B08D57"
+                strokeWidth="1"
+              />
+            </svg>
           </div>
 
           {/* Wax Seal */}
           <div
-            className={`absolute left-1/2 top-[108px] z-40 -translate-x-1/2 -translate-y-1/2 transition-all duration-500 ${
+            className={`absolute left-1/2 top-[108px] z-40 -translate-x-1/2 -translate-y-1/2 transition-all duration-400 ${
               opened ? 'scale-125 opacity-0' : ''
             }`}
           >
@@ -120,7 +144,6 @@ export function HeroEnvelopeDemo({
         </div>
       </div>
 
-      {/* Interactive Theme Switcher & Prompt */}
       <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
         <div className="flex items-center gap-2">
           {DEMO_THEMES.map((item, idx) => (
@@ -140,7 +163,7 @@ export function HeroEnvelopeDemo({
         </div>
         <button
           type="button"
-          onClick={() => setOpened((v) => !v)}
+          onClick={handleToggle}
           className="text-xs text-[var(--color-text-secondary)] underline cursor-pointer"
         >
           {opened ? replayLabel : tapPrompt}

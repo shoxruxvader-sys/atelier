@@ -171,7 +171,7 @@ export default function RecipientLetterPage() {
         )}
 
         {!loading && data && !data.protected && (
-          <LetterExperience config={data.config} />
+          <LetterExperience config={data.config} slug={data.slug} />
         )}
       </div>
     </main>

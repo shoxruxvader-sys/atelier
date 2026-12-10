@@ -5,6 +5,7 @@ import {
   getCreationById,
   updateCreationWithVersion,
 } from '@/lib/creations/repository';
+import { getShareMetaForCreation } from '@/lib/creations/share-repository';
 import { GUEST_COOKIE_NAME, hashGuestToken } from '@/lib/security/guest-session';
 import { updateCreationSchema } from '@/lib/validation/creation';
 
@@ -32,11 +33,14 @@ export async function GET(
     return apiError('FORBIDDEN', 'You do not have access to this creation.');
   }
 
+  const shareMeta = await getShareMetaForCreation(id);
+
   return NextResponse.json({
     id: creation.id,
     status: creation.status,
     version: creation.version,
     config: creation.config,
+    shareMeta,
     updatedAt: creation.updatedAt,
   });
 }

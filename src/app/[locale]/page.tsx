@@ -89,7 +89,7 @@ export default async function HomePage({
       </section>
 
       {/* 2. Experience preview */}
-      <section className="mx-auto max-w-5xl px-4 sm:px-6">
+      <section className="atelier-scroll-reveal mx-auto max-w-5xl px-4 sm:px-6">
         <div className="grid items-center gap-10 rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface-muted)]/55 p-8 md:grid-cols-2 sm:p-12">
           <div>
             <p className="text-xs uppercase tracking-[0.26em] text-[var(--color-accent-gold)]">
@@ -123,7 +123,7 @@ export default async function HomePage({
       </section>
 
       {/* 3. How it works */}
-      <section className="mx-auto max-w-6xl px-4 sm:px-6">
+      <section className="atelier-scroll-reveal mx-auto max-w-6xl px-4 sm:px-6">
         <div className="text-center">
           <p className="text-xs uppercase tracking-[0.26em] text-[var(--color-accent-gold)]">
             {t('howEyebrow')}

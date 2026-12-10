@@ -67,19 +67,22 @@ export function ConflictBanner() {
 export function WizardProgress() {
   const t = useTranslations('wizard.steps');
   const pathname = usePathname();
+  const { creationId } = useCreation();
+  const query = creationId ? `?draftId=${creationId}` : '';
 
   return (
-    <nav aria-label="Creation steps" className="overflow-x-auto pb-2">
+    <nav aria-label="Creation steps" className="overflow-x-auto pb-2 snap-x">
       <ol className="flex min-w-max items-center gap-2">
         {WIZARD_STEPS.map((step, idx) => {
           const active = pathname.endsWith(`/create/${step.key}`);
           return (
-            <li key={step.key}>
+            <li key={step.key} className="snap-start">
               <Link
-                href={`/create/${step.key}`}
-                className={`inline-flex items-center gap-1.5 rounded-[var(--radius-pill)] border px-3 py-1 text-xs transition-colors ${
+                href={`/create/${step.key}${query}`}
+                aria-current={active ? 'step' : undefined}
+                className={`inline-flex items-center gap-1.5 rounded-[var(--radius-pill)] border px-3 py-1.5 text-xs transition-all ${
                   active
-                    ? 'border-[var(--color-accent)] bg-[var(--color-accent)] text-[var(--color-accent-contrast)]'
+                    ? 'border-[var(--color-accent)] bg-[var(--color-accent)] text-[var(--color-accent-contrast)] shadow-sm'
                     : 'border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]'
                 }`}
               >
@@ -102,14 +105,16 @@ export function WizardNavigation({
   disableContinue?: boolean;
 }) {
   const t = useTranslations('wizard');
+  const { creationId } = useCreation();
   const { prev, next, optional } = getStepNeighbors(currentStep);
+  const query = creationId ? `?draftId=${creationId}` : '';
 
   return (
     <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-[var(--color-border)] pt-6">
       <div>
         {prev && (
           <Link
-            href={`/create/${prev}`}
+            href={`/create/${prev}${query}`}
             className="inline-block rounded-[var(--radius-control)] border border-[var(--color-border)] px-5 py-2 text-xs uppercase tracking-wider text-[var(--color-text-primary)] hover:bg-[var(--color-surface-muted)]"
           >
             ← {t('back')}
@@ -120,7 +125,7 @@ export function WizardNavigation({
       <div className="flex flex-wrap items-center gap-3">
         {optional && next && (
           <Link
-            href={`/create/${next}`}
+            href={`/create/${next}${query}`}
             className="rounded-[var(--radius-control)] border border-[var(--color-border)] px-4 py-2 text-xs uppercase tracking-wider text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
           >
             {t('skip')}
@@ -128,7 +133,7 @@ export function WizardNavigation({
         )}
         {next && (
           <Link
-            href={`/create/${next}`}
+            href={`/create/${next}${query}`}
             aria-disabled={disableContinue}
             className={`rounded-[var(--radius-control)] bg-[var(--color-accent)] px-6 py-2 text-xs uppercase tracking-wider text-[var(--color-accent-contrast)] transition-opacity ${
               disableContinue ? 'pointer-events-none opacity-45' : 'hover:opacity-90'
