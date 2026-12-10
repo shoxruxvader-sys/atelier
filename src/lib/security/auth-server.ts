@@ -1,11 +1,31 @@
 import { cookies } from 'next/headers';
 import { createServerClient } from '@supabase/ssr';
 import { createServiceRoleClient, isSupabaseConfigured } from '@/lib/supabase/server';
+import { resolveUserRole, type AppRole, type StaffRole } from '@/lib/security/roles';
 
 export interface AuthenticatedUser {
   id: string;
   email: string | null;
-  role: 'customer' | 'admin';
+  role: AppRole;
+  staffRole: StaffRole | null;
+}
+
+export type AdminAuthResult =
+  | { ok: true; user: AuthenticatedUser }
+  | { ok: false; reason: 'SUPABASE_UNCONFIGURED' | 'UNAUTHORIZED' | 'FORBIDDEN' };
+
+export type AdminGateDecision =
+  | { action: 'allow'; user: AuthenticatedUser }
+  | { action: 'redirect'; destination: '/auth/sign-in?next=/admin' | '/my-creations' };
+
+export function getAdminGateDecision(auth: AdminAuthResult): AdminGateDecision {
+  if (auth.ok) {
+    return { action: 'allow', user: auth.user };
+  }
+  if (auth.reason === 'FORBIDDEN') {
+    return { action: 'redirect', destination: '/my-creations' };
+  }
+  return { action: 'redirect', destination: '/auth/sign-in?next=/admin' };
 }
 
 export async function getAuthenticatedUser(): Promise<AuthenticatedUser | null> {
@@ -33,7 +53,7 @@ export async function getAuthenticatedUser(): Promise<AuthenticatedUser | null> 
 
   if (error || !user) return null;
 
-  let role: 'customer' | 'admin' = 'customer';
+  let resolved = resolveUserRole(null);
   try {
     const adminClient = createServiceRoleClient();
     const { data: profile } = await adminClient
@@ -41,24 +61,20 @@ export async function getAuthenticatedUser(): Promise<AuthenticatedUser | null> 
       .select('role')
       .eq('id', user.id)
       .maybeSingle();
-    if (profile?.role === 'admin') {
-      role = 'admin';
-    }
+    resolved = resolveUserRole(profile?.role);
   } catch {
-    role = 'customer';
+    resolved = resolveUserRole(null);
   }
 
   return {
     id: user.id,
     email: user.email ?? null,
-    role,
+    role: resolved.role,
+    staffRole: resolved.staffRole,
   };
 }
 
-export async function requireAdminUser(): Promise<
-  | { ok: true; user: AuthenticatedUser }
-  | { ok: false; reason: 'SUPABASE_UNCONFIGURED' | 'UNAUTHORIZED' | 'FORBIDDEN' }
-> {
+export async function requireAdminUser(): Promise<AdminAuthResult> {
   if (!isSupabaseConfigured()) {
     return { ok: false, reason: 'SUPABASE_UNCONFIGURED' };
   }
@@ -66,7 +82,7 @@ export async function requireAdminUser(): Promise<
   if (!user) {
     return { ok: false, reason: 'UNAUTHORIZED' };
   }
-  if (user.role !== 'admin') {
+  if (user.role !== 'admin' || !user.staffRole) {
     return { ok: false, reason: 'FORBIDDEN' };
   }
   return { ok: true, user };

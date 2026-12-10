@@ -1,11 +1,18 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { useTranslations } from 'next-intl';
-import { Link } from '@/i18n/navigation';
+import { useLocale, useTranslations } from 'next-intl';
+import type { AppLocale } from '@/i18n/routing';
+
+interface I18nMap {
+  en?: string;
+  uz?: string;
+  ru?: string;
+}
 
 interface AdminOverview {
   adminEmail: string | null;
+  staffRole: string | null;
   stats: {
     occasions: number;
     collections: number;
@@ -16,15 +23,15 @@ interface AdminOverview {
   occasions: Array<{
     id: string;
     slug: string;
-    name_en: string;
-    name_uz: string;
-    name_ru: string;
+    title_i18n: I18nMap;
+    description_i18n: I18nMap;
     is_active: boolean;
+    sort_order: number;
   }>;
   collections: Array<{
     id: string;
     slug: string;
-    title_en: string;
+    title_i18n: I18nMap;
     is_published: boolean;
     is_premium: boolean;
   }>;
@@ -33,53 +40,49 @@ interface AdminOverview {
     name: string;
     category: string;
     is_active: boolean;
+    is_premium: boolean;
   }>;
+}
+
+function pickLocalized(map: I18nMap | null | undefined, locale: AppLocale, fallback: string) {
+  if (!map) return fallback;
+  return map[locale] || map.en || map.uz || map.ru || fallback;
 }
 
 export default function AdminPage() {
   const t = useTranslations('admin');
+  const locale = useLocale() as AppLocale;
+
   const [loading, setLoading] = useState(true);
   const [overview, setOverview] = useState<AdminOverview | null>(null);
-  const [gateReason, setGateReason] = useState<
-    'SUPABASE_UNCONFIGURED' | 'UNAUTHORIZED' | 'FORBIDDEN' | null
-  >(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const [slug, setSlug] = useState('');
-  const [nameEn, setNameEn] = useState('');
-  const [nameUz, setNameUz] = useState('');
-  const [nameRu, setNameRu] = useState('');
+  const [titleEn, setTitleEn] = useState('');
+  const [titleUz, setTitleUz] = useState('');
+  const [titleRu, setTitleRu] = useState('');
   const [savingOccasion, setSavingOccasion] = useState(false);
-  const [formMsg, setFormMsg] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [formSuccess, setFormSuccess] = useState<string | null>(null);
 
   const loadOverview = useCallback(async () => {
     setLoading(true);
-    setGateReason(null);
+    setLoadError(null);
     try {
-      const res = await fetch('/api/v1/admin/overview');
-      if (res.status === 401) {
-        const json = (await res.json()) as {
-          error?: { details?: { reason?: string } };
-        };
-        setGateReason(
-          json.error?.details?.reason === 'SUPABASE_UNCONFIGURED'
-            ? 'SUPABASE_UNCONFIGURED'
-            : 'UNAUTHORIZED',
-        );
-        return;
+      const res = await fetch('/api/v1/admin/overview', { cache: 'no-store' });
+      const json = (await res.json()) as AdminOverview & {
+        error?: { message?: string };
+      };
+      if (!res.ok) {
+        throw new Error(json.error?.message || t('loadFailed'));
       }
-      if (res.status === 403) {
-        setGateReason('FORBIDDEN');
-        return;
-      }
-      if (!res.ok) throw new Error('Failed to load admin overview');
-      const json = (await res.json()) as AdminOverview;
       setOverview(json);
-    } catch {
-      setGateReason('UNAUTHORIZED');
+    } catch (err) {
+      setLoadError(err instanceof Error ? err.message : t('loadFailed'));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     void loadOverview();
@@ -87,85 +90,78 @@ export default function AdminPage() {
 
   const handleCreateOccasion = async (e: React.FormEvent) => {
     e.preventDefault();
+    setFormError(null);
+    setFormSuccess(null);
+
+    const cleanSlug = slug.trim().toLowerCase();
+    if (!/^[a-z0-9-]{2,48}$/.test(cleanSlug)) {
+      setFormError(t('slugValidationError'));
+      return;
+    }
+
     setSavingOccasion(true);
-    setFormMsg(null);
     try {
       const res = await fetch('/api/v1/admin/occasions', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          slug: slug.trim().toLowerCase(),
-          name_en: nameEn.trim(),
-          name_uz: nameUz.trim(),
-          name_ru: nameRu.trim(),
+          slug: cleanSlug,
+          title_i18n: {
+            en: titleEn.trim(),
+            uz: titleUz.trim(),
+            ru: titleRu.trim(),
+          },
+          description_i18n: {},
+          is_active: true,
         }),
       });
+      const json = (await res.json()) as { error?: { message?: string } };
       if (!res.ok) {
-        const err = (await res.json()) as { error?: { message?: string } };
-        throw new Error(err.error?.message || 'Failed');
+        throw new Error(json.error?.message || t('occasionCreateFailed'));
       }
       setSlug('');
-      setNameEn('');
-      setNameUz('');
-      setNameRu('');
-      setFormMsg(t('occasionAdded'));
+      setTitleEn('');
+      setTitleUz('');
+      setTitleRu('');
+      setFormSuccess(t('occasionAdded'));
       await loadOverview();
     } catch (err) {
-      setFormMsg(err instanceof Error ? err.message : 'Error');
+      setFormError(err instanceof Error ? err.message : t('occasionCreateFailed'));
     } finally {
       setSavingOccasion(false);
     }
   };
 
   return (
-    <main className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
-      <div className="border-b border-[var(--color-border)] pb-5">
-        <p className="text-xs uppercase tracking-[0.2em] text-[var(--color-accent-gold)]">
-          Atelier Admin
-        </p>
-        <h1 className="mt-1 font-[family-name:var(--font-display)] text-3xl font-semibold">
+    <div className="space-y-8">
+      <div id="overview" className="border-b border-[var(--color-border)] pb-4">
+        <h1 className="font-[family-name:var(--font-display)] text-3xl font-semibold">
           {t('title')}
         </h1>
         <p className="mt-1 text-sm text-[var(--color-text-secondary)]">{t('subtitle')}</p>
       </div>
 
-      {loading && <p className="mt-6 text-sm text-[var(--color-text-secondary)]">…</p>}
+      {loading && (
+        <p className="text-sm text-[var(--color-text-secondary)]">{t('loading')}</p>
+      )}
 
-      {!loading && gateReason && (
-        <div className="mt-6 max-w-xl rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface)] p-6 space-y-3">
-          <h2 className="font-[family-name:var(--font-display)] text-xl font-semibold">
-            {gateReason === 'FORBIDDEN' ? t('forbiddenTitle') : t('authRequiredTitle')}
-          </h2>
-          <p className="text-sm text-[var(--color-text-secondary)]">
-            {gateReason === 'SUPABASE_UNCONFIGURED'
-              ? t('unconfiguredBody')
-              : gateReason === 'FORBIDDEN'
-                ? t('forbiddenBody')
-                : t('authRequiredBody')}
-          </p>
-          <div className="pt-2 flex gap-3">
-            {gateReason === 'UNAUTHORIZED' && (
-              <Link
-                href="/auth/sign-in"
-                className="rounded-[var(--radius-control)] bg-[var(--color-accent)] px-4 py-2 text-xs uppercase tracking-wider text-white"
-              >
-                {t('signInBtn')}
-              </Link>
-            )}
-            <Link
-              href="/"
-              className="rounded-[var(--radius-control)] border border-[var(--color-border)] px-4 py-2 text-xs uppercase tracking-wider"
-            >
-              {t('backHome')}
-            </Link>
-          </div>
+      {!loading && loadError && (
+        <div className="rounded-[var(--radius-card)] border border-[var(--color-danger)]/40 bg-[var(--color-danger)]/10 p-5 text-sm text-[var(--color-danger)] space-y-3">
+          <p>{loadError}</p>
+          <button
+            type="button"
+            onClick={() => void loadOverview()}
+            className="rounded-[var(--radius-control)] border border-[var(--color-danger)]/40 px-3 py-1.5 text-xs uppercase tracking-wider cursor-pointer"
+          >
+            {t('retryBtn')}
+          </button>
         </div>
       )}
 
       {!loading && overview && (
-        <div className="mt-6 space-y-8">
+        <>
           {/* Summary Metrics */}
-          <div className="grid gap-4 sm:grid-cols-5">
+          <section aria-label={t('navOverview')} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
             {(
               [
                 ['occasions', overview.stats.occasions],
@@ -187,18 +183,27 @@ export default function AdminPage() {
                 </p>
               </div>
             ))}
-          </div>
+          </section>
 
-          {/* Add Occasion Form */}
-          <section className="rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface)] p-6">
-            <h2 className="font-[family-name:var(--font-display)] text-xl font-semibold">
-              {t('addOccasionTitle')}
-            </h2>
-            <form onSubmit={handleCreateOccasion} className="mt-4 grid gap-3 sm:grid-cols-4">
+          {/* Occasions Section */}
+          <section
+            id="occasions"
+            className="rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface)] p-6 space-y-5"
+          >
+            <div>
+              <h2 className="font-[family-name:var(--font-display)] text-xl font-semibold">
+                {t('navOccasions')}
+              </h2>
+              <p className="mt-0.5 text-xs text-[var(--color-text-secondary)]">
+                {t('addOccasionTitle')}
+              </p>
+            </div>
+
+            <form onSubmit={handleCreateOccasion} className="grid gap-3 sm:grid-cols-4">
               <input
                 type="text"
                 required
-                placeholder="slug (e.g. gratitude)"
+                placeholder={t('slugPlaceholder')}
                 value={slug}
                 onChange={(e) => setSlug(e.target.value)}
                 className="rounded-[var(--radius-control)] border border-[var(--color-border)] bg-transparent px-3 py-2 text-sm"
@@ -206,76 +211,129 @@ export default function AdminPage() {
               <input
                 type="text"
                 required
-                placeholder="English name"
-                value={nameEn}
-                onChange={(e) => setNameEn(e.target.value)}
+                placeholder={t('titleEnPlaceholder')}
+                value={titleEn}
+                onChange={(e) => setTitleEn(e.target.value)}
                 className="rounded-[var(--radius-control)] border border-[var(--color-border)] bg-transparent px-3 py-2 text-sm"
               />
               <input
                 type="text"
                 required
-                placeholder="O‘zbekcha nomi"
-                value={nameUz}
-                onChange={(e) => setNameUz(e.target.value)}
+                placeholder={t('titleUzPlaceholder')}
+                value={titleUz}
+                onChange={(e) => setTitleUz(e.target.value)}
                 className="rounded-[var(--radius-control)] border border-[var(--color-border)] bg-transparent px-3 py-2 text-sm"
               />
               <input
                 type="text"
                 required
-                placeholder="Русское название"
-                value={nameRu}
-                onChange={(e) => setNameRu(e.target.value)}
+                placeholder={t('titleRuPlaceholder')}
+                value={titleRu}
+                onChange={(e) => setTitleRu(e.target.value)}
                 className="rounded-[var(--radius-control)] border border-[var(--color-border)] bg-transparent px-3 py-2 text-sm"
               />
-              <div className="sm:col-span-4 flex items-center gap-3">
+              <div className="sm:col-span-4 flex flex-wrap items-center gap-3">
                 <button
                   type="submit"
                   disabled={savingOccasion}
-                  className="rounded-[var(--radius-control)] bg-[var(--color-accent)] px-4 py-2 text-xs uppercase tracking-wider text-white cursor-pointer"
+                  className="rounded-[var(--radius-control)] bg-[var(--color-accent)] px-4 py-2 text-xs uppercase tracking-wider text-white disabled:opacity-40 cursor-pointer"
                 >
-                  {savingOccasion ? '…' : t('addBtn')}
+                  {savingOccasion ? t('saving') : t('addBtn')}
                 </button>
-                {formMsg && (
-                  <span className="text-xs text-[var(--color-text-secondary)]">{formMsg}</span>
+                {formError && (
+                  <span role="alert" className="text-xs text-[var(--color-danger)]">
+                    {formError}
+                  </span>
+                )}
+                {formSuccess && (
+                  <span role="status" className="text-xs text-[var(--color-success)]">
+                    {formSuccess}
+                  </span>
                 )}
               </div>
             </form>
+
+            {overview.occasions.length === 0 ? (
+              <p className="text-sm text-[var(--color-text-secondary)]">{t('emptyOccasions')}</p>
+            ) : (
+              <ul className="divide-y divide-[var(--color-border)] text-sm">
+                {overview.occasions.map((o) => (
+                  <li key={o.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
+                    <div>
+                      <span className="font-medium">
+                        {pickLocalized(o.title_i18n, locale, o.slug)}
+                      </span>
+                      <span className="ml-2 text-xs text-[var(--color-text-secondary)]">
+                        #{o.sort_order}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2 text-xs">
+                      <code className="text-[var(--color-text-secondary)]">{o.slug}</code>
+                      <span className="rounded-full border border-[var(--color-border)] px-2 py-0.5">
+                        {o.is_active ? t('statusActive') : t('statusInactive')}
+                      </span>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
           </section>
 
-          {/* Occasions & Collections */}
+          {/* Collections & Assets */}
           <div className="grid gap-6 md:grid-cols-2">
-            <section className="rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5">
-              <h3 className="font-[family-name:var(--font-display)] text-lg font-semibold">
-                {t('stat_occasions')}
-              </h3>
-              <ul className="mt-3 divide-y divide-[var(--color-border)] text-sm">
-                {overview.occasions.map((o) => (
-                  <li key={o.id} className="flex items-center justify-between py-2">
-                    <span>{o.name_en}</span>
-                    <code className="text-xs text-[var(--color-text-secondary)]">{o.slug}</code>
-                  </li>
-                ))}
-              </ul>
+            <section
+              id="collections"
+              className="rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5"
+            >
+              <h2 className="font-[family-name:var(--font-display)] text-lg font-semibold">
+                {t('navCollections')}
+              </h2>
+              {overview.collections.length === 0 ? (
+                <p className="mt-3 text-sm text-[var(--color-text-secondary)]">
+                  {t('emptyCollections')}
+                </p>
+              ) : (
+                <ul className="mt-3 divide-y divide-[var(--color-border)] text-sm">
+                  {overview.collections.map((c) => (
+                    <li key={c.id} className="flex items-center justify-between gap-2 py-2.5">
+                      <span>{pickLocalized(c.title_i18n, locale, c.slug)}</span>
+                      <span className="text-xs text-[var(--color-text-secondary)]">
+                        {c.is_published ? t('statusPublished') : t('statusDraft')}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </section>
 
-            <section className="rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5">
-              <h3 className="font-[family-name:var(--font-display)] text-lg font-semibold">
-                {t('stat_collections')}
-              </h3>
-              <ul className="mt-3 divide-y divide-[var(--color-border)] text-sm">
-                {overview.collections.map((c) => (
-                  <li key={c.id} className="flex items-center justify-between py-2">
-                    <span>{c.title_en}</span>
-                    <span className="text-xs text-[var(--color-text-secondary)]">
-                      {c.is_published ? 'Published' : 'Draft'}
-                    </span>
-                  </li>
-                ))}
-              </ul>
+            <section
+              id="assets"
+              className="rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5"
+            >
+              <h2 className="font-[family-name:var(--font-display)] text-lg font-semibold">
+                {t('navAssets')}
+              </h2>
+              {overview.assets.length === 0 ? (
+                <p className="mt-3 text-sm text-[var(--color-text-secondary)]">
+                  {t('emptyAssets')}
+                </p>
+              ) : (
+                <ul className="mt-3 divide-y divide-[var(--color-border)] text-sm">
+                  {overview.assets.map((a) => (
+                    <li key={a.id} className="flex items-center justify-between gap-2 py-2.5">
+                      <span>{a.name}</span>
+                      <div className="flex items-center gap-2 text-xs text-[var(--color-text-secondary)]">
+                        <code>{a.category}</code>
+                        <span>{a.is_active ? t('statusActive') : t('statusInactive')}</span>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </section>
           </div>
-        </div>
+        </>
       )}
-    </main>
+    </div>
   );
 }

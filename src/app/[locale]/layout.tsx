@@ -5,8 +5,7 @@ import { getMessages, setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import { Cormorant_Garamond, EB_Garamond, Marck_Script } from 'next/font/google';
 import { routing, type AppLocale } from '@/i18n/routing';
-import { AppHeader } from '@/components/layout/AppHeader';
-import { AppFooter } from '@/components/layout/AppFooter';
+import { SiteChrome } from '@/components/layout/SiteChrome';
 import '../globals.css';
 
 export const metadata: Metadata = {
@@ -62,9 +61,7 @@ export default async function LocaleLayout({
     >
       <body className="min-h-screen flex flex-col">
         <NextIntlClientProvider messages={messages}>
-          <AppHeader />
-          <main className="flex-1">{children}</main>
-          <AppFooter />
+          <SiteChrome>{children}</SiteChrome>
         </NextIntlClientProvider>
       </body>
     </html>
