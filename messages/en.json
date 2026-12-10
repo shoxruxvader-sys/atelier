@@ -271,6 +271,25 @@
     "addBtn": "Add occasion",
     "occasionAdded": "Occasion added."
   },
+  "musicPlayer": {
+    "cardLabel": "Song player",
+    "miniPlayerLabel": "Mini song player",
+    "defaultTitle": "A song for you",
+    "tapToPlay": "Tap to play",
+    "playLabel": "Play song",
+    "pauseLabel": "Pause song",
+    "seekLabel": "Seek audio",
+    "seekValueText": "{current} of {total}",
+    "uploadSong": "Upload a song",
+    "songTitleLabel": "Song title",
+    "songTitlePlaceholder": "Optional (defaults to file name)",
+    "artistLabel": "Artist",
+    "artistPlaceholder": "Optional",
+    "removeSong": "Remove song",
+    "rightsNote": "Upload only music you have the right to use.",
+    "loadError": "The song could not be loaded",
+    "openExternal": "Listen to attached music"
+  },
   "status": {
     "loading": "Loading…",
     "error": "Something went wrong. Please try again.",

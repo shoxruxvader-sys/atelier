@@ -271,6 +271,25 @@
     "addBtn": "Qo‘shish",
     "occasionAdded": "Sabab qo‘shildi."
   },
+  "musicPlayer": {
+    "cardLabel": "Qo‘shiq pleyeri",
+    "miniPlayerLabel": "Kichik qo‘shiq pleyeri",
+    "defaultTitle": "Siz uchun qo‘shiq",
+    "tapToPlay": "Ijro etish uchun bosing",
+    "playLabel": "Qo‘shiqni ijro etish",
+    "pauseLabel": "Qo‘shiqni to‘xtatish",
+    "seekLabel": "Qo‘shiq vaqtini tanlash",
+    "seekValueText": "{current} / {total}",
+    "uploadSong": "Qo‘shiq yuklash",
+    "songTitleLabel": "Qo‘shiq nomi",
+    "songTitlePlaceholder": "Ixtiyoriy (fayl nomi olinadi)",
+    "artistLabel": "Ijrochi",
+    "artistPlaceholder": "Ixtiyoriy",
+    "removeSong": "Qo‘shiqni o‘chirish",
+    "rightsNote": "Faqat foydalanish huquqingiz bor musiqani yuklang.",
+    "loadError": "Qo‘shiq yuklanmadi",
+    "openExternal": "Biriktirilgan musiqani tinglash"
+  },
   "status": {
     "loading": "Yuklanmoqda…",
     "error": "Xatolik yuz berdi. Qayta urinib ko‘ring.",
