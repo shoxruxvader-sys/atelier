@@ -1,15 +1,20 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { Suspense, useEffect, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { Link, useRouter } from '@/i18n/navigation';
 import { createBrowserSupabaseClient } from '@/lib/supabase/client';
+import { useSession } from '@/features/auth/SessionProvider';
+import { getPostSignInRedirect } from '@/lib/security/safe-redirect';
 
-export default function SignInPage() {
+function SignInInner() {
   const t = useTranslations('auth');
   const router = useRouter();
-  const [loading, setLoading] = useState(true);
-  const [authConfigured, setAuthConfigured] = useState(false);
+  const searchParams = useSearchParams();
+  const nextParam = searchParams.get('next');
+  const { user, authConfigured, isLoading, refreshSession } = useSession();
+
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [mode, setMode] = useState<'signin' | 'signup'>('signin');
@@ -18,29 +23,10 @@ export default function SignInPage() {
   const [message, setMessage] = useState<string | null>(null);
 
   useEffect(() => {
-    let cancelled = false;
-    async function check() {
-      try {
-        const res = await fetch('/api/v1/auth/session');
-        const json = (await res.json()) as {
-          authConfigured?: boolean;
-          user?: { id: string } | null;
-        };
-        if (!cancelled) {
-          setAuthConfigured(Boolean(json.authConfigured));
-          if (json.user) {
-            router.replace('/my-creations');
-          }
-        }
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
+    if (!isLoading && user) {
+      router.replace(getPostSignInRedirect(user.role, nextParam));
     }
-    void check();
-    return () => {
-      cancelled = true;
-    };
-  }, [router]);
+  }, [isLoading, nextParam, router, user]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -57,7 +43,9 @@ export default function SignInPage() {
         });
         if (authErr) throw authErr;
         await fetch('/api/v1/auth/claim-guest', { method: 'POST' });
-        router.push('/my-creations');
+        const signedInUser = await refreshSession();
+        const dest = getPostSignInRedirect(signedInUser?.role ?? 'customer', nextParam);
+        router.push(dest);
       } else {
         const { error: signUpErr } = await supabase.auth.signUp({
           email: email.trim(),
@@ -84,7 +72,7 @@ export default function SignInPage() {
         </h1>
         <p className="mt-1.5 text-sm text-[var(--color-text-secondary)]">{t('subtitle')}</p>
 
-        {loading ? (
+        {isLoading ? (
           <p className="mt-6 text-sm text-[var(--color-text-secondary)]">…</p>
         ) : !authConfigured ? (
           <div className="mt-6 space-y-3 rounded-[var(--radius-control)] border border-[var(--color-border)] bg-[var(--color-surface-muted)]/45 p-4 text-xs text-[var(--color-text-secondary)]">
@@ -148,5 +136,13 @@ export default function SignInPage() {
         )}
       </div>
     </main>
+  );
+}
+
+export default function SignInPage() {
+  return (
+    <Suspense fallback={<div className="mx-auto max-w-md px-4 py-14 text-sm">…</div>}>
+      <SignInInner />
+    </Suspense>
   );
 }
