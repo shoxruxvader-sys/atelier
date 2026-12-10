@@ -109,17 +109,18 @@ export async function saveAudioMedia(params: {
 
 export async function getAudioMediaBinary(
   mediaId: string,
-): Promise<{ buffer: Buffer; mimeType: string } | null> {
+): Promise<{ creationId: string; buffer: Buffer; mimeType: string } | null> {
   if (!isSupabaseConfigured()) {
     const db = getDevDb();
     const row = db
-      .prepare('SELECT storage_path, mime_type FROM creation_media WHERE id = ?')
-      .get(mediaId) as { storage_path: string; mime_type: string } | undefined;
+      .prepare('SELECT creation_id, storage_path, mime_type FROM creation_media WHERE id = ?')
+      .get(mediaId) as { creation_id: string; storage_path: string; mime_type: string } | undefined;
     if (!row) return null;
 
     const filePath = path.join(process.cwd(), 'data', 'media', row.storage_path);
     if (!fs.existsSync(filePath)) return null;
     return {
+      creationId: row.creation_id,
       buffer: fs.readFileSync(filePath),
       mimeType: row.mime_type,
     };
@@ -128,7 +129,7 @@ export async function getAudioMediaBinary(
   const supabase = createServiceRoleClient();
   const { data: row, error } = await supabase
     .from('creation_media')
-    .select('storage_path, mime_type')
+    .select('creation_id, storage_path, mime_type')
     .eq('id', mediaId)
     .maybeSingle();
 
@@ -141,6 +142,7 @@ export async function getAudioMediaBinary(
   if (dlError || !blob) return null;
   const arrayBuffer = await blob.arrayBuffer();
   return {
+    creationId: row.creation_id,
     buffer: Buffer.from(arrayBuffer),
     mimeType: row.mime_type,
   };

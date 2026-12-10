@@ -42,6 +42,9 @@ export const creationConfigSchema = z.object({
     type: z.enum(['none', 'uploaded', 'external']).default('none'),
     mediaId: z.string().max(128).nullable().default(null),
     externalUrl: z.string().url().nullable().default(null),
+    title: z.string().max(120).nullable().optional(),
+    artist: z.string().max(120).nullable().optional(),
+    fileName: z.string().max(160).nullable().optional(),
   }),
   opening: z.object({
     preset: z.enum(['classic-envelope', 'unfolding-stationery', 'minimal-reveal']).default('classic-envelope'),

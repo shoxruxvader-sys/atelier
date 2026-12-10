@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import type { CreationConfig } from '@/lib/validation/creation';
 import { resolveAssetUrl } from '@/lib/catalog/assets';
 import { getFontFamily, getPaperPalette } from '@/components/stationery/StationeryPreview';
+import { SongPlayer, type SongPlayerHandle } from '@/components/recipient/SongPlayer';
 
 function getEnvelopeTexture(hex?: string): string {
   const lower = (hex ?? '#1B2438').toLowerCase();
@@ -28,10 +29,8 @@ export function LetterExperience({
   const preset = config.opening.preset ?? 'classic-envelope';
   const [stage, setStage] = useState<'sealed' | 'opening' | 'opened'>('sealed');
 
-  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const songPlayerRef = useRef<SongPlayerHandle | null>(null);
   const timerRef = useRef<number | null>(null);
-  const [isPlaying, setIsPlaying] = useState(false);
-  const [isMuted, setIsMuted] = useState(false);
 
   const palette = getPaperPalette(config.stationery.paperColor);
   const paperId = config.stationery.paperId || 'classic';
@@ -70,6 +69,10 @@ export function LetterExperience({
     if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
       navigator.vibrate?.(15);
     }
+    // Attempt starting attached song inside the user's envelope-open tap gesture
+    if (config.music.type === 'uploaded' && config.music.mediaId) {
+      void songPlayerRef.current?.tryPlayFromGesture();
+    }
     if (preset === 'minimal-reveal') {
       markOpened();
       return;
@@ -97,41 +100,8 @@ export function LetterExperience({
     setStage('sealed');
   };
 
-  const togglePlay = async () => {
-    const audio = audioRef.current;
-    if (!audio) return;
-    if (isPlaying) {
-      audio.pause();
-      setIsPlaying(false);
-    } else {
-      try {
-        await audio.play();
-        setIsPlaying(true);
-      } catch {
-        setIsPlaying(false);
-      }
-    }
-  };
-
-  const toggleMute = () => {
-    const audio = audioRef.current;
-    if (!audio) return;
-    audio.muted = !isMuted;
-    setIsMuted(!isMuted);
-  };
-
   return (
     <div className="relative mx-auto w-full max-w-2xl py-4">
-      {config.music.type === 'uploaded' && config.music.mediaId && (
-        <audio
-          ref={audioRef}
-          src={`/api/v1/media/${config.music.mediaId}`}
-          loop
-          preload="metadata"
-          onEnded={() => setIsPlaying(false)}
-        />
-      )}
-
       {stage !== 'opened' ? (
         <div className="flex flex-col items-center justify-center py-10 text-center">
           {/* 1. Classic 3D Flap + Inner Liner + Card Slide-Out */}
@@ -156,7 +126,6 @@ export function LetterExperience({
                   style={{ backgroundImage: `url(${envelopeTexture})` }}
                 />
 
-                {/* Rising letter card inside envelope (z-25 when opening so it glides in front of open liner) */}
                 <div
                   className={`atelier-card-pocket pointer-events-none absolute inset-x-5 top-3 rounded-[4px] border border-[#B08D57]/45 p-5 text-left shadow-md ${
                     stage === 'opening' ? 'atelier-card-pocket--risen z-25' : 'z-10'
@@ -174,7 +143,6 @@ export function LetterExperience({
                   </p>
                 </div>
 
-                {/* Envelope front pocket */}
                 <svg
                   viewBox="0 0 420 250"
                   className="pointer-events-none absolute inset-0 z-30 h-full w-full rounded-[6px]"
@@ -191,13 +159,11 @@ export function LetterExperience({
                   />
                 </svg>
 
-                {/* Two-sided 3D Animated Top Flap (drops to z-15 once open) */}
                 <div
                   className={`atelier-flap pointer-events-none absolute inset-x-0 top-0 h-[142px] ${
                     stage === 'opening' ? 'atelier-flap--open z-15' : 'z-35'
                   }`}
                 >
-                  {/* Outer flap */}
                   <svg
                     viewBox="0 0 420 142"
                     className="atelier-flap-face absolute inset-0 h-full w-full drop-shadow-md"
@@ -211,7 +177,6 @@ export function LetterExperience({
                       strokeWidth="1"
                     />
                   </svg>
-                  {/* Inner gold-bordered ivory liner */}
                   <svg
                     viewBox="0 0 420 142"
                     className="atelier-flap-back absolute inset-0 h-full w-full"
@@ -228,7 +193,6 @@ export function LetterExperience({
                   </svg>
                 </div>
 
-                {/* Wax Seal */}
                 <div
                   className={`absolute left-1/2 top-[122px] z-40 -translate-x-1/2 -translate-y-1/2 transition-all duration-400 ${
                     stage === 'opening' ? 'scale-125 opacity-0' : ''
@@ -327,43 +291,6 @@ export function LetterExperience({
             >
               ↺ {t('replayOpening')}
             </button>
-
-            {config.music.type === 'uploaded' && config.music.mediaId && (
-              <div className="inline-flex items-center gap-3 rounded-full border border-[#B08D57]/40 bg-[#1B2438] px-3.5 py-1.5 text-xs text-[#F4ECDD] shadow-md">
-                <span
-                  className={`inline-block h-5 w-5 rounded-full border border-[#B08D57] bg-gradient-to-tr from-[#101728] via-[#2C3854] to-[#B08D57]/60 ${
-                    isPlaying ? 'atelier-vinyl-spin' : ''
-                  }`}
-                />
-                <button
-                  type="button"
-                  onClick={togglePlay}
-                  className="font-medium tracking-wide cursor-pointer"
-                >
-                  {isPlaying ? t('pauseMusic') : t('playMusic')}
-                </button>
-                <span className="opacity-30">|</span>
-                <button
-                  type="button"
-                  onClick={toggleMute}
-                  className="opacity-80 hover:opacity-100 cursor-pointer"
-                >
-                  {isMuted ? t('unmuteMusic') : t('muteMusic')}
-                </button>
-              </div>
-            )}
-
-            {config.music.type === 'external' && config.music.externalUrl && (
-              <a
-                href={config.music.externalUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 rounded-full border border-[#B08D57]/40 bg-[#1B2438] px-4 py-1.5 text-xs text-[#F4ECDD] shadow-sm hover:opacity-90"
-              >
-                <span>♪</span>
-                <span>{t('openExternalMusic')}</span>
-              </a>
-            )}
           </div>
 
           <article
@@ -441,6 +368,15 @@ export function LetterExperience({
           </article>
         </div>
       )}
+
+      {/* Single persistent SongPlayer (kept mounted so envelope tap can start audio in gesture) */}
+      <div className={stage === 'opened' ? '' : 'sr-only'}>
+        <SongPlayer
+          ref={songPlayerRef}
+          music={config.music}
+          allowFloating={stage === 'opened'}
+        />
+      </div>
     </div>
   );
 }

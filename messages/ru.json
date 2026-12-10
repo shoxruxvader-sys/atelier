@@ -300,6 +300,25 @@
     "statusPublished": "Опубликовано",
     "statusDraft": "Черновик"
   },
+  "musicPlayer": {
+    "cardLabel": "Музыкальный плеер",
+    "miniPlayerLabel": "Мини-плеер",
+    "defaultTitle": "Песня для вас",
+    "tapToPlay": "Нажмите, чтобы включить",
+    "playLabel": "Включить песню",
+    "pauseLabel": "Поставить на паузу",
+    "seekLabel": "Перемотка",
+    "seekValueText": "{current} из {total}",
+    "uploadSong": "Загрузить песню",
+    "songTitleLabel": "Название песни",
+    "songTitlePlaceholder": "Необязательно (возьмём имя файла)",
+    "artistLabel": "Исполнитель",
+    "artistPlaceholder": "Необязательно",
+    "removeSong": "Удалить песню",
+    "rightsNote": "Загружайте только музыку, на использование которой у вас есть права.",
+    "loadError": "Не удалось загрузить песню",
+    "openExternal": "Слушать прикреплённую музыку"
+  },
   "status": {
     "loading": "Загрузка…",
     "error": "Произошла ошибка. Попробуйте снова.",

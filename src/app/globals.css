@@ -86,6 +86,10 @@
   .atelier-vinyl-spin {
     animation: atelierVinylSpin 6s linear infinite;
   }
+
+  .atelier-album-spin {
+    animation: atelierVinylSpin 14s linear infinite;
+  }
 }
 
 /* 3D Envelope Mechanics (two-sided flap + spring card pocket) */
