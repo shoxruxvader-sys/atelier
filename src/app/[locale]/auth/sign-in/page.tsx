@@ -2,7 +2,7 @@
 
 import React, { Suspense, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { Link, useRouter } from '@/i18n/navigation';
 import { createBrowserSupabaseClient } from '@/lib/supabase/client';
 import { useSession } from '@/features/auth/SessionProvider';
@@ -10,6 +10,7 @@ import { getPostSignInRedirect } from '@/lib/security/safe-redirect';
 
 function SignInInner() {
   const t = useTranslations('auth');
+  const locale = useLocale();
   const router = useRouter();
   const searchParams = useSearchParams();
   const nextParam = searchParams.get('next');
@@ -47,9 +48,14 @@ function SignInInner() {
         const dest = getPostSignInRedirect(signedInUser?.role ?? 'customer', nextParam);
         router.push(dest);
       } else {
+        const emailRedirectTo =
+          typeof window !== 'undefined'
+            ? `${window.location.origin}/${locale}/auth/sign-in`
+            : undefined;
         const { error: signUpErr } = await supabase.auth.signUp({
           email: email.trim(),
           password,
+          options: emailRedirectTo ? { emailRedirectTo } : undefined,
         });
         if (signUpErr) throw signUpErr;
         setMessage(t('signUpCheckEmail'));
