@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useCreation } from '@/features/creation/CreationProvider';
 import { WizardNavigation } from '@/components/creation/WizardChrome';
+import { useStickerFocus } from '@/components/creation/useStickerFocus';
 import type { CatalogAsset } from '@/lib/catalog/assets';
 import type { CreationConfig } from '@/lib/validation/creation';
 
@@ -18,6 +19,8 @@ const CORNER_SLOTS = [
   { x: 0.5, y: 0.88 },
 ];
 
+const ROTATIONS = ['-3deg', '2.5deg', '-1.8deg', '3deg', '-2.2deg'];
+
 export default function DecorateStepPage() {
   const t = useTranslations('wizard');
   const { config, isLoading, updateConfig } = useCreation();
@@ -25,6 +28,7 @@ export default function DecorateStepPage() {
   const [loadingAssets, setLoadingAssets] = useState(true);
   const [assetError, setAssetError] = useState<string | null>(null);
   const [activeCategory, setActiveCategory] = useState<'all' | 'flower' | 'stamp'>('all');
+  const { focusedId, triggerFocus } = useStickerFocus();
 
   useEffect(() => {
     let cancelled = false;
@@ -64,6 +68,7 @@ export default function DecorateStepPage() {
 
   const handleAddDecoration = (asset: CatalogAsset) => {
     if (config.decorations.length >= 24) return;
+    triggerFocus(asset.id);
     const slot = CORNER_SLOTS[config.decorations.length % CORNER_SLOTS.length];
     const maxZ = config.decorations.reduce((m, d) => Math.max(m, d.zIndex), 0);
     const itemType: DecorationItem['type'] =
@@ -94,10 +99,10 @@ export default function DecorateStepPage() {
 
   return (
     <div>
-      <h1 className="font-[family-name:var(--font-display)] text-3xl font-semibold">
+      <h1 className="font-script-accent text-4xl text-[var(--color-text-primary)] sm:text-5xl">
         {t('decorateTitle')}
       </h1>
-      <p className="mt-1 text-sm text-[var(--color-text-secondary)]">{t('decorateSub')}</p>
+      <p className="mt-1.5 text-sm text-[var(--color-text-secondary)]">{t('decorateSub')}</p>
 
       {/* Category filter */}
       <div className="mt-5 flex flex-wrap items-center gap-2">
@@ -107,52 +112,66 @@ export default function DecorateStepPage() {
             type="button"
             aria-pressed={activeCategory === cat}
             onClick={() => setActiveCategory(cat)}
-            className={`rounded-[var(--radius-control)] border px-3 py-1 text-xs uppercase tracking-wider cursor-pointer ${
+            className={`font-label-sans min-h-[44px] rounded-[var(--radius-pill)] border px-4 py-1.5 text-xs uppercase tracking-wider cursor-pointer ${
               activeCategory === cat
-                ? 'border-[var(--color-accent)] bg-[var(--color-surface-muted)]'
+                ? 'border-[var(--color-accent)] bg-[var(--color-accent)] text-[var(--color-accent-contrast)]'
                 : 'border-[var(--color-border)] text-[var(--color-text-secondary)]'
             }`}
           >
             {t(`decorateFilter_${cat}`)}
           </button>
         ))}
-        <span className="ml-auto text-xs text-[var(--color-text-secondary)]">
+        <span className="font-label-sans ml-auto text-xs text-[var(--color-text-secondary)]">
           {config.decorations.length} / 24
         </span>
       </div>
 
-      {/* Asset grid */}
-      <div className="mt-4">
+      {/* Polaroid botanical sticker grid */}
+      <div className="mt-5">
         {loadingAssets ? (
           <p className="text-sm text-[var(--color-text-secondary)]">{t('loadingAssets')}</p>
         ) : assetError ? (
           <p className="text-sm text-[var(--color-danger)]">{assetError}</p>
         ) : (
-          <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-4">
-            {visibleAssets.map((asset) => {
+          <div
+            className={`grid gap-4 sm:grid-cols-2 md:grid-cols-3 ${
+              focusedId ? 'collage-board--focusing' : ''
+            }`}
+          >
+            {visibleAssets.map((asset, idx) => {
               const count = config.decorations.filter((d) => d.assetId === asset.id).length;
               return (
                 <div
                   key={asset.id}
-                  className="flex flex-col justify-between rounded-[var(--radius-control)] border border-[var(--color-border)] bg-[var(--color-surface)] p-3.5"
+                  style={{
+                    ['--sticker-rot' as string]: ROTATIONS[idx % ROTATIONS.length],
+                    ['--sway-dur' as string]: `${6.1 + (idx % 3) * 0.8}s`,
+                    ['--sway-delay' as string]: `${idx * 0.35}s`,
+                    ['--drop-delay' as string]: `${idx * 60}ms`,
+                  }}
+                  className={`sticker-base sticker-polaroid sticker-drop sticker-sway flex flex-col justify-between ${
+                    count > 0 ? 'sticker-selected' : ''
+                  } ${focusedId === asset.id ? 'sticker-zooming' : ''}`}
                 >
-                  <div className="flex h-24 items-center justify-center rounded-[var(--radius-control)] bg-[var(--color-surface-muted)]/50 p-2">
+                  <div className="flex h-28 items-center justify-center rounded-[2px] bg-[#f4ecdd]/75 p-2">
                     <img
                       src={asset.url}
                       alt={asset.name}
-                      className="max-h-20 w-auto object-contain"
+                      className="max-h-24 w-auto object-contain"
                     />
                   </div>
-                  <div className="mt-3">
+                  <div className="mt-3 px-1">
                     <div className="flex items-center justify-between gap-2">
-                      <p className="text-sm font-medium">{asset.name}</p>
+                      <p className="font-[family-name:var(--font-display)] text-base font-semibold leading-tight">
+                        {asset.name}
+                      </p>
                       {count > 0 && (
-                        <span className="rounded-full bg-[var(--color-surface-muted)] px-2 py-0.5 text-[11px] font-medium">
+                        <span className="font-label-sans rounded-full bg-[#6a1628] px-2 py-0.5 text-[11px] font-medium text-[#fbf6ee]">
                           ×{count}
                         </span>
                       )}
                     </div>
-                    <p className="mt-0.5 text-[11px] text-[var(--color-text-secondary)]">
+                    <p className="font-label-sans mt-0.5 text-[11px] text-[#5c4347]">
                       {asset.licenseSource}
                     </p>
                   </div>
@@ -160,7 +179,7 @@ export default function DecorateStepPage() {
                     type="button"
                     disabled={config.decorations.length >= 24}
                     onClick={() => handleAddDecoration(asset)}
-                    className="mt-3 w-full rounded-[var(--radius-control)] border border-[var(--color-border)] px-3 py-1.5 text-xs font-medium hover:border-[var(--color-accent)] disabled:opacity-40 cursor-pointer"
+                    className="font-label-sans mt-3 min-h-[44px] w-full rounded-[var(--radius-pill)] border border-[#6a1628]/35 bg-[#f1e6d6] px-3 py-2 text-xs font-medium uppercase tracking-wider text-[#2d181c] hover:bg-[#6a1628] hover:text-[#fbf6ee] disabled:opacity-40 cursor-pointer"
                   >
                     + {t('addDecoration')}
                   </button>
@@ -172,16 +191,16 @@ export default function DecorateStepPage() {
       </div>
 
       {/* Selected decorations tray */}
-      <div className="mt-6 rounded-[var(--radius-control)] border border-[var(--color-border)] bg-[var(--color-surface-muted)]/35 p-4">
+      <div className="mt-6 rounded-[var(--radius-card)] border border-dashed border-[var(--color-border)] bg-[var(--color-surface-muted)]/35 p-4">
         <div className="flex items-center justify-between gap-2">
-          <p className="text-xs uppercase tracking-wider text-[var(--color-text-secondary)]">
+          <p className="font-label-sans text-xs uppercase tracking-wider text-[var(--color-text-secondary)]">
             {t('selectedDecorationsLabel')} ({config.decorations.length})
           </p>
           {config.decorations.length > 0 && (
             <button
               type="button"
               onClick={() => updateConfig({ decorations: [] })}
-              className="text-xs text-[var(--color-danger)] underline cursor-pointer"
+              className="font-label-sans min-h-[44px] px-2 text-xs text-[var(--color-danger)] underline cursor-pointer"
             >
               {t('clearDecorations')}
             </button>
@@ -197,7 +216,7 @@ export default function DecorateStepPage() {
               return (
                 <div
                   key={dec.id}
-                  className="inline-flex items-center gap-2 rounded-[var(--radius-control)] border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 py-1 text-xs"
+                  className="sticker-base sticker-scallop inline-flex items-center gap-2 px-3 py-1.5 text-xs"
                 >
                   {asset && (
                     <img src={asset.url} alt={asset.name} className="h-5 w-5 object-contain" />
@@ -207,7 +226,7 @@ export default function DecorateStepPage() {
                     type="button"
                     aria-label={`Remove ${asset?.name ?? dec.assetId}`}
                     onClick={() => handleRemoveDecoration(dec.id)}
-                    className="ml-1 text-[var(--color-text-secondary)] hover:text-[var(--color-danger)] cursor-pointer"
+                    className="ml-1 inline-flex h-6 w-6 items-center justify-center rounded-full text-[#5c4347] hover:text-[#8b1e32] cursor-pointer"
                   >
                     ×
                   </button>

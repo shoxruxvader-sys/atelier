@@ -243,39 +243,47 @@ export const SongPlayer = forwardRef<SongPlayerHandle, SongPlayerProps>(
           }}
         />
 
-        {/* Main Song Player Card */}
+        {/* Main Song Player Card — Vinyl Record Collage Sticker */}
         <section
           ref={cardRef}
           aria-label={t('cardLabel')}
-          className="mx-auto mt-8 w-full max-w-[380px] md:max-w-[480px] rounded-[10px] bg-[#1B2438] px-[26px] py-[30px] text-[#F4ECDD] shadow-[0_18px_45px_rgba(16,23,40,0.28)]"
+          className="mx-auto mt-8 w-full max-w-[380px] md:max-w-[460px] rounded-[28px] border-2 border-[#f1e6d6]/75 bg-[#5a0f1f] px-[26px] py-[30px] text-[#f1e6d6] shadow-[0_18px_45px_rgba(32,4,12,0.42)]"
         >
           {hasError ? (
-            <p className="text-center text-sm text-[#F4ECDD]/80">{t('loadError')}</p>
+            <p className="text-center text-sm text-[#f1e6d6]/85">{t('loadError')}</p>
           ) : (
             <div className="flex flex-col items-center text-center">
-              {/* 132px Square Rotating Album Art */}
+              {/* Round Spinning Vinyl Record (slow while idle, faster when playing) */}
               <div
                 aria-hidden="true"
-                className="relative flex h-[132px] w-[132px] items-center justify-center overflow-hidden rounded-[8px] shadow-[0_10px_28px_rgba(0,0,0,0.35)]"
+                className="relative flex h-[144px] w-[144px] items-center justify-center rounded-full shadow-[0_12px_30px_rgba(0,0,0,0.48)] ring-2 ring-[#b79a62]/55"
               >
                 <div
-                  className="atelier-album-spin absolute -inset-6 rounded-full"
+                  className={`absolute inset-0 rounded-full ${
+                    reducedMotion
+                      ? ''
+                      : isPlaying
+                        ? 'atelier-vinyl-playing'
+                        : 'atelier-vinyl-idle'
+                  }`}
                   style={{
                     background:
-                      'conic-gradient(from 0deg, #C9A96E, #B46B7A, #151C2E, #C9A96E)',
-                    animationPlayState: isPlaying && !reducedMotion ? 'running' : 'paused',
+                      'repeating-radial-gradient(circle at center, #181416 0px, #181416 2px, #2a2125 3px, #141012 5px)',
                   }}
-                />
-                {/* Soft top-left highlight */}
-                <div
-                  className="pointer-events-none absolute inset-0"
-                  style={{
-                    background:
-                      'radial-gradient(circle at 22% 18%, rgba(255,253,247,0.34), transparent 55%)',
-                  }}
-                />
-                {/* 14px center disc hole with faint ivory ring */}
-                <div className="relative z-10 h-[14px] w-[14px] rounded-full bg-[#101728] ring-2 ring-[#F4ECDD]/35" />
+                >
+                  {/* Specular vinyl sheen */}
+                  <div
+                    className="absolute inset-0 rounded-full"
+                    style={{
+                      background:
+                        'conic-gradient(from 25deg, transparent 0deg, rgba(255,255,255,0.14) 35deg, transparent 75deg, transparent 180deg, rgba(255,255,255,0.12) 220deg, transparent 265deg)',
+                    }}
+                  />
+                  {/* Center crimson/olive label */}
+                  <div className="absolute inset-[31%] flex items-center justify-center rounded-full border border-[#b79a62] bg-[#6f7a3a] shadow-inner">
+                    <div className="h-[14px] w-[14px] rounded-full bg-[#181416] ring-2 ring-[#f1e6d6]/65" />
+                  </div>
+                </div>
               </div>
 
               {/* Title & Artist */}

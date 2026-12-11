@@ -4,14 +4,19 @@ import React, { useEffect, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useCreation } from '@/features/creation/CreationProvider';
 import { WizardNavigation } from '@/components/creation/WizardChrome';
+import { useStickerFocus } from '@/components/creation/useStickerFocus';
 import type { OccasionItem } from '@/lib/catalog/repository';
 import type { AppLocale } from '@/i18n/routing';
+
+const ROTATIONS = ['-3deg', '2.5deg', '-2deg', '3.5deg', '2deg', '-3.5deg', '1.8deg', '-2.4deg'];
+const DURATIONS = ['5.8s', '6.9s', '7.4s', '6.1s', '7.8s', '5.5s', '6.6s', '7.1s'];
 
 export default function OccasionStepPage() {
   const t = useTranslations('wizard');
   const locale = useLocale() as AppLocale;
   const { config, isLoading, updateConfig } = useCreation();
   const [occasions, setOccasions] = useState<OccasionItem[]>([]);
+  const { focusedId, triggerFocus } = useStickerFocus();
 
   useEffect(() => {
     fetch('/api/v1/occasions')
@@ -26,30 +31,46 @@ export default function OccasionStepPage() {
 
   return (
     <div>
-      <h1 className="font-[family-name:var(--font-display)] text-3xl font-semibold">
+      <h1 className="font-script-accent text-4xl text-[var(--color-text-primary)] sm:text-5xl">
         {t('occasionTitle')}
       </h1>
-      <p className="mt-1 text-sm text-[var(--color-text-secondary)]">{t('occasionSub')}</p>
+      <p className="mt-1.5 text-sm text-[var(--color-text-secondary)]">{t('occasionSub')}</p>
 
-      <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {occasions.map((occ) => {
+      <div
+        className={`mt-7 grid gap-4 sm:grid-cols-2 xl:grid-cols-3 ${
+          focusedId ? 'collage-board--focusing' : ''
+        }`}
+      >
+        {occasions.map((occ, idx) => {
           const selected = config.occasion === occ.slug;
+          const isPetal = idx % 2 === 1;
+          const rot = ROTATIONS[idx % ROTATIONS.length];
+          const dur = DURATIONS[idx % DURATIONS.length];
+          const isZooming = focusedId === occ.id;
+
           return (
             <button
               key={occ.id}
               type="button"
               aria-pressed={selected}
-              onClick={() => updateConfig({ occasion: occ.slug })}
-              className={`rounded-[var(--radius-card)] border p-4 text-left transition-colors cursor-pointer ${
-                selected
-                  ? 'border-[var(--color-accent)] bg-[var(--color-surface-muted)]'
-                  : 'border-[var(--color-border)] bg-[var(--color-surface)] hover:bg-[var(--color-surface-muted)]/40'
-              }`}
+              onClick={() => {
+                triggerFocus(occ.id);
+                updateConfig({ occasion: occ.slug });
+              }}
+              style={{
+                ['--sticker-rot' as string]: rot,
+                ['--sway-dur' as string]: dur,
+                ['--sway-delay' as string]: `${(idx % 5) * 0.45}s`,
+                ['--drop-delay' as string]: `${idx * 60}ms`,
+              }}
+              className={`sticker-base sticker-drop sticker-sway min-h-[118px] p-5 text-center cursor-pointer ${
+                isPetal ? 'sticker-petal' : 'sticker-scallop'
+              } ${selected ? 'sticker-selected' : ''} ${isZooming ? 'sticker-zooming' : ''}`}
             >
-              <div className="font-[family-name:var(--font-display)] text-lg font-semibold">
+              <div className="font-[family-name:var(--font-display)] text-base font-semibold leading-snug sm:text-lg">
                 {occ.title[locale] || occ.title.en}
               </div>
-              <div className="mt-1 text-xs text-[var(--color-text-secondary)]">
+              <div className="mt-1.5 text-xs leading-relaxed opacity-85">
                 {occ.description[locale] || occ.description.en}
               </div>
             </button>

@@ -45,7 +45,7 @@ export function StationeryPreview({
   sampleSignature,
 }: StationeryPreviewProps) {
   const palette = getPaperPalette(config.stationery.paperColor);
-  const envelopeColor = config.stationery.envelopeColor || '#1B2438';
+  const envelopeColor = config.stationery.envelopeColor || '#6f7a3a';
   const sealId = config.stationery.sealId || 'seal0';
   const paperId = config.stationery.paperId || 'classic';
   const fontFamily = getFontFamily(config.stationery.fontId);
@@ -55,33 +55,65 @@ export function StationeryPreview({
   const signature = config.content.signature.trim() || sampleSignature;
 
   return (
-    <div className="space-y-4">
-      {/* Envelope & Wax Seal preview */}
-      <div
-        className="relative mx-auto flex h-36 w-full max-w-sm items-center justify-center overflow-hidden rounded-[var(--radius-card)] border border-black/15 shadow-sm"
-        style={{ backgroundColor: envelopeColor }}
-      >
-        {/* Envelope flap diagonal lines */}
+    <div className="space-y-5">
+      {/* Patterned-liner Envelope & Larger Wax Seal Medallion */}
+      <div className="relative mx-auto w-full max-w-sm pt-12">
+        {/* Open top flap showing striped + floral inline SVG liner */}
         <svg
-          viewBox="0 0 320 144"
-          className="pointer-events-none absolute inset-0 h-full w-full opacity-25"
+          viewBox="0 0 320 110"
+          className="pointer-events-none absolute inset-x-0 top-0 h-16 w-full drop-shadow-sm"
           preserveAspectRatio="none"
           aria-hidden="true"
         >
-          <path d="M0 0 L160 82 L320 0" fill="none" stroke="#F4ECDD" strokeWidth="1.2" />
-          <path d="M0 144 L125 66 M320 144 L195 66" fill="none" stroke="#F4ECDD" strokeWidth="0.9" />
+          <defs>
+            <pattern id="linerStripes" width="16" height="16" patternUnits="userSpaceOnUse">
+              <rect width="16" height="16" fill="#f5dce0" />
+              <rect width="8" height="16" fill="#6a1628" fillOpacity="0.24" />
+            </pattern>
+            <clipPath id="flapTriangle">
+              <polygon points="8,110 160,6 312,110" />
+            </clipPath>
+          </defs>
+          <polygon points="0,110 160,0 320,110" fill={envelopeColor} />
+          <g clipPath="url(#flapTriangle)">
+            <rect x="0" y="0" width="320" height="110" fill="url(#linerStripes)" />
+            {/* Floral liner rosettes */}
+            <circle cx="160" cy="54" r="18" fill="#e9b9c0" fillOpacity="0.88" />
+            <circle cx="160" cy="54" r="9" fill="#6a1628" fillOpacity="0.45" />
+            <circle cx="110" cy="86" r="14" fill="#e9b9c0" fillOpacity="0.82" />
+            <circle cx="210" cy="86" r="14" fill="#e9b9c0" fillOpacity="0.82" />
+          </g>
         </svg>
 
-        <img
-          src={`/assets/seals/${sealId}.webp`}
-          alt={sealId}
-          className="relative z-10 h-14 w-14 object-contain drop-shadow-md"
-        />
+        {/* Envelope body */}
+        <div
+          className="relative flex h-36 w-full items-center justify-center overflow-hidden rounded-b-[14px] border-2 border-[var(--sticker-edge)] shadow-[var(--sticker-shadow)]"
+          style={{ backgroundColor: envelopeColor }}
+        >
+          <svg
+            viewBox="0 0 320 144"
+            className="pointer-events-none absolute inset-0 h-full w-full opacity-30"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+          >
+            <path d="M0 0 L160 86 L320 0" fill="none" stroke="#f1e6d6" strokeWidth="1.4" />
+            <path d="M0 144 L125 68 M320 144 L195 68" fill="none" stroke="#f1e6d6" strokeWidth="1" />
+          </svg>
+
+          {/* Larger Wax Seal Medallion */}
+          <div className="atelier-seal-pulse relative z-10 flex h-20 w-20 items-center justify-center rounded-full bg-[#e9b9c0]/25 ring-2 ring-[#b79a62]/65">
+            <img
+              src={`/assets/seals/${sealId}.webp`}
+              alt={sealId}
+              className="h-16 w-16 object-contain drop-shadow-lg"
+            />
+          </div>
+        </div>
       </div>
 
-      {/* Letter paper preview */}
+      {/* Gold-Edged Ornate Arch Letter Card */}
       <div
-        className="relative mx-auto w-full max-w-sm overflow-hidden rounded-[var(--radius-card)] border border-[var(--color-border)] p-6 shadow-sm transition-colors"
+        className="ornate-arch-sheet relative mx-auto w-full max-w-sm overflow-hidden px-7 pb-7 pt-12 transition-colors"
         style={{
           backgroundColor: palette.hex,
           color: palette.ink,
@@ -92,17 +124,32 @@ export function StationeryPreview({
               : undefined,
         }}
       >
+        {/* Top gold flourish crest */}
+        <svg
+          viewBox="0 0 120 22"
+          aria-hidden="true"
+          className="pointer-events-none mx-auto mb-3 h-5 w-24 opacity-70"
+        >
+          <path
+            d="M8 12 Q34 2 60 12 Q86 2 112 12"
+            fill="none"
+            stroke="#b79a62"
+            strokeWidth="1.3"
+          />
+          <circle cx="60" cy="11" r="3" fill="#b79a62" />
+        </svg>
+
         {paperId === 'lace' && (
           <div
-            className="pointer-events-none absolute inset-2.5 rounded-[var(--radius-control)] border border-dashed opacity-35"
+            className="pointer-events-none absolute inset-3.5 rounded-t-[124px] rounded-b-[8px] border border-dashed opacity-40"
             style={{ borderColor: palette.ink }}
             aria-hidden="true"
           />
         )}
         {paperId === 'eastern' && (
           <div
-            className="pointer-events-none absolute inset-2.5 border opacity-45"
-            style={{ borderColor: '#B89549' }}
+            className="pointer-events-none absolute inset-3.5 rounded-t-[124px] rounded-b-[8px] border-2 opacity-50"
+            style={{ borderColor: '#b79a62' }}
             aria-hidden="true"
           />
         )}
@@ -131,17 +178,17 @@ export function StationeryPreview({
             );
           })}
 
-        <div className="relative z-10 space-y-3">
+        <div className="relative z-10 space-y-3 text-center">
           {config.content.title.trim() && (
-            <p className="text-xs uppercase tracking-[0.18em]" style={{ color: palette.muted }}>
+            <p className="font-script-accent text-2xl" style={{ color: palette.ink }}>
               {config.content.title}
             </p>
           )}
-          <p className="text-base italic" style={{ color: palette.muted }}>
+          <p className="text-sm italic" style={{ color: palette.muted }}>
             {greeting}
           </p>
-          <p className="line-clamp-5 whitespace-pre-line text-lg leading-7">{body}</p>
-          <p className="pt-2 text-right text-base italic" style={{ color: palette.muted }}>
+          <p className="line-clamp-5 whitespace-pre-line text-left text-base leading-7">{body}</p>
+          <p className="pt-2 text-right font-script-accent text-xl" style={{ color: palette.muted }}>
             — {signature}
           </p>
         </div>

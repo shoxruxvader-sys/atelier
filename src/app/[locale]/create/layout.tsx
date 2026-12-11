@@ -23,16 +23,16 @@ function StudioBody({ children }: { children: React.ReactNode }) {
     pathname.endsWith('/create/preview');
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+    <div className="mx-auto max-w-6xl px-3.5 py-6 sm:px-6 sm:py-10">
+      <div className="mb-6 flex flex-col gap-3">
         <WizardProgress />
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center justify-end gap-3">
           {!isWideStep && config && (
             <button
               type="button"
               onClick={() => setShowMobilePreview((v) => !v)}
               aria-expanded={showMobilePreview}
-              className="lg:hidden rounded-[var(--radius-control)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-1 text-xs font-medium cursor-pointer"
+              className="font-label-sans lg:hidden min-h-[44px] rounded-[var(--radius-pill)] border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-2 text-xs uppercase tracking-wider font-medium cursor-pointer"
             >
               {showMobilePreview ? '✕' : t('livePreviewLabel')}
             </button>
@@ -43,7 +43,7 @@ function StudioBody({ children }: { children: React.ReactNode }) {
       <ConflictBanner />
 
       {!isWideStep && config && showMobilePreview && (
-        <div className="mb-6 lg:hidden rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface-muted)]/45 p-4">
+        <div className="collage-board mb-6 lg:hidden p-5">
           <StationeryPreview
             config={config}
             sampleGreeting={t('sampleGreeting')}
@@ -54,16 +54,16 @@ function StudioBody({ children }: { children: React.ReactNode }) {
       )}
 
       {isWideStep || !config ? (
-        <div className="rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface)] p-6 shadow-[var(--shadow-soft)] sm:p-10">
+        <div key={pathname} className="collage-board step-board-enter p-5 sm:p-9">
           {children}
         </div>
       ) : (
-        <div className="grid gap-6 lg:grid-cols-[1.2fr_0.8fr] lg:items-start">
-          <div className="rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface)] p-6 shadow-[var(--shadow-soft)] sm:p-8">
+        <div className="grid gap-6 lg:grid-cols-[1.22fr_0.78fr] lg:items-start">
+          <div key={pathname} className="collage-board step-board-enter p-5 sm:p-8">
             {children}
           </div>
-          <aside className="hidden lg:block lg:sticky lg:top-6 rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface-muted)]/35 p-5">
-            <p className="mb-3 text-xs uppercase tracking-[0.2em] text-[var(--color-accent-gold)]">
+          <aside className="collage-board hidden lg:block lg:sticky lg:top-24 p-5">
+            <p className="font-label-sans mb-3 text-center text-[11px] uppercase tracking-[0.24em] text-[var(--color-accent-gold)]">
               {t('livePreviewLabel')}
             </p>
             <StationeryPreview

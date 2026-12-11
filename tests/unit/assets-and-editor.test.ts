@@ -14,18 +14,25 @@ import uz from '../../messages/uz.json';
 import ru from '../../messages/ru.json';
 
 describe('Asset catalog and resolution', () => {
-  it('returns fallback botanical, stamp, and seal assets', async () => {
+  it('returns watercolor flower and wax seal assets without legacy SVG items', async () => {
     const { assets } = await getCatalogAssets();
-    expect(assets.length).toBeGreaterThanOrEqual(12);
-    expect(resolveAssetUrl('botanical-rose')).toBe('/assets/flowers/botanical-rose.svg');
-    expect(resolveAssetUrl('postage-stamp')).toBe('/assets/flowers/postage-stamp.svg');
+    expect(assets.length).toBeGreaterThanOrEqual(13);
+    expect(assets.some((a) => a.id === 'botanical-rose')).toBe(false);
+    expect(assets.some((a) => a.id === 'olive-sprig')).toBe(false);
+    expect(assets.some((a) => a.id === 'lavender-stem')).toBe(false);
+    expect(assets.some((a) => a.id === 'peony-cluster')).toBe(false);
+    expect(assets.some((a) => a.id === 'gold-filigree')).toBe(false);
+    expect(assets.some((a) => a.id === 'postage-stamp')).toBe(false);
+    expect(resolveAssetUrl('watercolor-peony-bouquet')).toBe(
+      '/assets/flowers/watercolor-peony-bouquet.webp',
+    );
     expect(resolveAssetUrl('seal3')).toBe('/assets/seals/seal3.webp');
     expect(resolveAssetUrl('unknown-asset')).toBeNull();
   });
 
   it('filters assets by category', async () => {
     const { assets } = await getCatalogAssets('flower');
-    expect(assets.length).toBeGreaterThanOrEqual(9);
+    expect(assets.length).toBeGreaterThanOrEqual(5);
     expect(assets.every((a) => a.category === 'flower')).toBe(true);
   });
 });

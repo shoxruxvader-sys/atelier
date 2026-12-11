@@ -18,10 +18,10 @@ export default function PreviewStepPage() {
 
   return (
     <div>
-      <h1 className="font-[family-name:var(--font-display)] text-3xl font-semibold">
+      <h1 className="font-script-accent text-4xl text-[var(--color-text-primary)] sm:text-5xl">
         {t('previewTitle')}
       </h1>
-      <p className="mt-1 text-sm text-[var(--color-text-secondary)]">{t('previewSub')}</p>
+      <p className="mt-1.5 text-sm text-[var(--color-text-secondary)]">{t('previewSub')}</p>
 
       {missingBody && (
         <div className="mt-4 rounded-[var(--radius-control)] border border-[var(--color-warning)] bg-[var(--color-surface-muted)] p-3 text-sm text-[var(--color-warning)]">
@@ -29,7 +29,7 @@ export default function PreviewStepPage() {
         </div>
       )}
 
-      <div className="mt-6">
+      <div className="mt-6 rounded-[24px] border border-dashed border-[var(--color-gold)]/60 bg-[var(--color-surface-muted)]/30 p-3 sm:p-6">
         <LetterExperience config={config} isPreview />
       </div>
 

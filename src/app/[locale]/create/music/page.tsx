@@ -69,10 +69,34 @@ export default function MusicStepPage() {
 
   return (
     <div>
-      <h1 className="font-[family-name:var(--font-display)] text-3xl font-semibold">
-        {t('musicTitle')}
-      </h1>
-      <p className="mt-1 text-sm text-[var(--color-text-secondary)]">{t('musicSub')}</p>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="font-script-accent text-4xl text-[var(--color-text-primary)] sm:text-5xl">
+            {t('musicTitle')}
+          </h1>
+          <p className="mt-1.5 text-sm text-[var(--color-text-secondary)]">{t('musicSub')}</p>
+        </div>
+
+        {/* Decorative Spinning Vinyl Record Sticker */}
+        <div
+          aria-hidden="true"
+          className="relative flex h-24 w-24 shrink-0 items-center justify-center rounded-full shadow-lg ring-2 ring-[var(--color-gold)]/60"
+        >
+          <div
+            className="atelier-vinyl-idle absolute inset-0 rounded-full"
+            style={{
+              background:
+                'repeating-radial-gradient(circle at center, #181416 0px, #181416 2px, #2c2327 3px, #151113 5px)',
+            }}
+          >
+            <div className="absolute inset-[31%] flex items-center justify-center rounded-full border border-[#b79a62] bg-[#6f7a3a]">
+              <svg width="14" height="14" viewBox="0 0 20 20" fill="#fbf6ee">
+                <path d="M6 4.5L16 10L6 15.5V4.5Z" />
+              </svg>
+            </div>
+          </div>
+        </div>
+      </div>
 
       <div className="mt-6 space-y-5">
         <div className="flex flex-wrap gap-3">
@@ -80,10 +104,9 @@ export default function MusicStepPage() {
             type="button"
             aria-pressed={config.music.type === 'none'}
             onClick={handleRemoveSong}
-            className={`rounded-[var(--radius-control)] border px-4 py-2 text-sm cursor-pointer ${
-              config.music.type === 'none'
-                ? 'border-[var(--color-accent)] bg-[var(--color-surface-muted)]'
-                : 'border-[var(--color-border)]'
+            style={{ ['--sticker-rot' as string]: '-1.5deg' }}
+            className={`sticker-base sticker-scallop font-label-sans min-h-[44px] px-4 py-2 text-xs uppercase tracking-wider cursor-pointer ${
+              config.music.type === 'none' ? 'sticker-selected' : ''
             }`}
           >
             {t('musicNone')}
@@ -101,10 +124,9 @@ export default function MusicStepPage() {
                 },
               })
             }
-            className={`rounded-[var(--radius-control)] border px-4 py-2 text-sm cursor-pointer ${
-              config.music.type === 'uploaded'
-                ? 'border-[var(--color-accent)] bg-[var(--color-surface-muted)]'
-                : 'border-[var(--color-border)]'
+            style={{ ['--sticker-rot' as string]: '1.2deg' }}
+            className={`sticker-base sticker-scallop font-label-sans min-h-[44px] px-4 py-2 text-xs uppercase tracking-wider cursor-pointer ${
+              config.music.type === 'uploaded' ? 'sticker-selected' : ''
             }`}
           >
             {tPlayer('uploadSong')}
@@ -123,10 +145,9 @@ export default function MusicStepPage() {
                 },
               })
             }
-            className={`rounded-[var(--radius-control)] border px-4 py-2 text-sm cursor-pointer ${
-              config.music.type === 'external'
-                ? 'border-[var(--color-accent)] bg-[var(--color-surface-muted)]'
-                : 'border-[var(--color-border)]'
+            style={{ ['--sticker-rot' as string]: '-1deg' }}
+            className={`sticker-base sticker-scallop font-label-sans min-h-[44px] px-4 py-2 text-xs uppercase tracking-wider cursor-pointer ${
+              config.music.type === 'external' ? 'sticker-selected' : ''
             }`}
           >
             {t('musicExternal')}
@@ -134,11 +155,11 @@ export default function MusicStepPage() {
         </div>
 
         {config.music.type === 'uploaded' && (
-          <div className="space-y-4 rounded-[var(--radius-control)] border border-[var(--color-border)] bg-[var(--color-surface-muted)]/35 p-4">
+          <div className="sticker-base sticker-cloud space-y-4 p-5">
             <div>
               <label
                 htmlFor="song-upload-input"
-                className="block text-xs uppercase tracking-wider text-[var(--color-text-secondary)]"
+                className="font-label-sans block text-[11px] uppercase tracking-[0.18em] text-[#5c4347]"
               >
                 {t('musicUploadLabel')}
               </label>
@@ -148,18 +169,14 @@ export default function MusicStepPage() {
                 accept="audio/mpeg,audio/mp3,audio/mp4,audio/x-m4a,.mp3,.m4a"
                 onChange={handleFileChange}
                 disabled={uploading}
-                className="mt-2 block w-full text-xs text-[var(--color-text-secondary)] file:mr-3 file:rounded-[var(--radius-control)] file:border file:border-[var(--color-border)] file:bg-[var(--color-surface)] file:px-3 file:py-1.5 file:text-xs file:font-medium cursor-pointer"
+                className="mt-2 block w-full text-xs text-[#5c4347] file:mr-3 file:min-h-[44px] file:rounded-[var(--radius-pill)] file:border file:border-[#b79a62] file:bg-[#f1e6d6] file:px-4 file:py-2 file:text-xs file:font-medium file:text-[#2d181c] cursor-pointer"
               />
-              <p className="mt-2 text-xs text-[var(--color-text-secondary)]">
-                {tPlayer('rightsNote')}
-              </p>
+              <p className="mt-2 text-xs text-[#5c4347]">{tPlayer('rightsNote')}</p>
             </div>
 
-            {uploading && (
-              <p className="text-xs text-[var(--color-text-secondary)]">{t('musicUploading')}</p>
-            )}
+            {uploading && <p className="text-xs text-[#5c4347]">{t('musicUploading')}</p>}
             {uploadError && (
-              <p role="alert" className="text-xs text-[var(--color-danger)]">
+              <p role="alert" className="text-xs text-[#8b1e32]">
                 {uploadError}
               </p>
             )}
@@ -169,7 +186,7 @@ export default function MusicStepPage() {
               <div>
                 <label
                   htmlFor="song-title-input"
-                  className="block text-xs uppercase tracking-wider text-[var(--color-text-secondary)]"
+                  className="font-label-sans block text-[11px] uppercase tracking-[0.18em] text-[#5c4347]"
                 >
                   {tPlayer('songTitleLabel')}
                 </label>
@@ -184,13 +201,13 @@ export default function MusicStepPage() {
                     })
                   }
                   placeholder={tPlayer('songTitlePlaceholder')}
-                  className="mt-1 w-full rounded-[var(--radius-control)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-sm"
+                  className="mt-1 min-h-[44px] w-full rounded-[var(--radius-control)] border border-[#b79a62]/50 bg-[#fffdf9] px-3 py-2 text-sm text-[#2d181c]"
                 />
               </div>
               <div>
                 <label
                   htmlFor="song-artist-input"
-                  className="block text-xs uppercase tracking-wider text-[var(--color-text-secondary)]"
+                  className="font-label-sans block text-[11px] uppercase tracking-[0.18em] text-[#5c4347]"
                 >
                   {tPlayer('artistLabel')}
                 </label>
@@ -205,7 +222,7 @@ export default function MusicStepPage() {
                     })
                   }
                   placeholder={tPlayer('artistPlaceholder')}
-                  className="mt-1 w-full rounded-[var(--radius-control)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-sm"
+                  className="mt-1 min-h-[44px] w-full rounded-[var(--radius-control)] border border-[#b79a62]/50 bg-[#fffdf9] px-3 py-2 text-sm text-[#2d181c]"
                 />
               </div>
             </div>
@@ -213,17 +230,17 @@ export default function MusicStepPage() {
             {config.music.mediaId && (
               <div className="space-y-3 pt-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-xs text-[var(--color-success)]">{t('musicUploadedReady')}</p>
+                  <p className="text-xs font-medium text-[#465824]">{t('musicUploadedReady')}</p>
                   <button
                     type="button"
                     onClick={handleRemoveSong}
-                    className="rounded-[var(--radius-control)] border border-[var(--color-danger)]/40 px-3 py-1 text-xs text-[var(--color-danger)] cursor-pointer"
+                    className="font-label-sans min-h-[44px] rounded-[var(--radius-pill)] border border-[#8b1e32]/40 px-3.5 py-1.5 text-xs text-[#8b1e32] cursor-pointer"
                   >
                     {tPlayer('removeSong')}
                   </button>
                 </div>
 
-                {/* Live shared SongPlayer card */}
+                {/* Live shared SongPlayer card (recipient always presses Play) */}
                 <SongPlayer music={config.music} allowFloating={false} />
               </div>
             )}
@@ -231,10 +248,10 @@ export default function MusicStepPage() {
         )}
 
         {config.music.type === 'external' && (
-          <div>
+          <div className="sticker-base sticker-cloud p-5">
             <label
               htmlFor="song-external-input"
-              className="block text-xs uppercase tracking-wider text-[var(--color-text-secondary)]"
+              className="font-label-sans block text-[11px] uppercase tracking-[0.18em] text-[#5c4347]"
             >
               {t('musicExternal')}
             </label>
@@ -248,7 +265,7 @@ export default function MusicStepPage() {
                 })
               }
               placeholder="https://..."
-              className="mt-1 w-full rounded-[var(--radius-control)] border border-[var(--color-border)] bg-transparent px-3 py-2 text-sm"
+              className="mt-1.5 min-h-[44px] w-full rounded-[var(--radius-control)] border border-[#b79a62]/50 bg-[#fffdf9] px-3 py-2 text-sm text-[#2d181c]"
             />
           </div>
         )}

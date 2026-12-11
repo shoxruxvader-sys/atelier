@@ -4,14 +4,18 @@ import React, { useEffect, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useCreation } from '@/features/creation/CreationProvider';
 import { WizardNavigation } from '@/components/creation/WizardChrome';
+import { useStickerFocus } from '@/components/creation/useStickerFocus';
 import type { CollectionItem } from '@/lib/catalog/repository';
 import type { AppLocale } from '@/i18n/routing';
+
+const ROTATIONS = ['-2.5deg', '1.8deg', '-2deg', '2.8deg'];
 
 export default function DesignStepPage() {
   const t = useTranslations('wizard');
   const locale = useLocale() as AppLocale;
   const { config, isLoading, updateConfig } = useCreation();
   const [collections, setCollections] = useState<CollectionItem[]>([]);
+  const { focusedId, triggerFocus } = useStickerFocus();
 
   useEffect(() => {
     fetch('/api/v1/collections')
@@ -26,21 +30,28 @@ export default function DesignStepPage() {
 
   return (
     <div>
-      <h1 className="font-[family-name:var(--font-display)] text-3xl font-semibold">
+      <h1 className="font-script-accent text-4xl text-[var(--color-text-primary)] sm:text-5xl">
         {t('designTitle')}
       </h1>
-      <p className="mt-1 text-sm text-[var(--color-text-secondary)]">{t('designSub')}</p>
+      <p className="mt-1.5 text-sm text-[var(--color-text-secondary)]">{t('designSub')}</p>
 
-      <div className="mt-6 grid gap-4 sm:grid-cols-3">
-        {collections.map((col) => {
+      <div
+        className={`mt-7 grid gap-5 sm:grid-cols-3 ${
+          focusedId ? 'collage-board--focusing' : ''
+        }`}
+      >
+        {collections.map((col, idx) => {
           const firstTpl = col.templates[0];
           const selected = config.design.collectionId === col.slug;
+          const isZooming = focusedId === col.id;
+
           return (
             <button
               key={col.id}
               type="button"
               aria-pressed={selected}
-              onClick={() =>
+              onClick={() => {
+                triggerFocus(col.id);
                 updateConfig({
                   design: {
                     collectionId: col.slug,
@@ -51,31 +62,42 @@ export default function DesignStepPage() {
                     paperColor: firstTpl?.paperColor ?? config.stationery.paperColor,
                     envelopeColor: firstTpl?.envelopeColor ?? config.stationery.envelopeColor,
                   },
-                })
-              }
-              className={`flex flex-col overflow-hidden rounded-[var(--radius-card)] border text-left transition-colors cursor-pointer ${
-                selected
-                  ? 'border-[var(--color-accent)] ring-1 ring-[var(--color-accent)]'
-                  : 'border-[var(--color-border)]'
-              }`}
+                });
+              }}
+              style={{
+                ['--sticker-rot' as string]: ROTATIONS[idx % ROTATIONS.length],
+                ['--sway-dur' as string]: `${6.2 + (idx % 3) * 0.9}s`,
+                ['--sway-delay' as string]: `${idx * 0.35}s`,
+                ['--drop-delay' as string]: `${idx * 60}ms`,
+              }}
+              className={`sticker-base sticker-arch sticker-drop sticker-sway flex flex-col overflow-hidden p-3 text-center cursor-pointer ${
+                selected ? 'sticker-selected' : ''
+              } ${isZooming ? 'sticker-zooming' : ''}`}
             >
+              {/* Arched window miniature */}
               <div
-                className="flex h-28 w-full items-center justify-center"
-                style={{ backgroundColor: firstTpl?.envelopeColor ?? '#1B2438' }}
+                className="flex h-32 w-full items-center justify-center rounded-t-[110px] rounded-b-[10px] border border-[var(--color-gold)]/55 p-3"
+                style={{ backgroundColor: firstTpl?.envelopeColor ?? '#6a1628' }}
               >
                 <div
-                  className="h-16 w-28 rounded-[2px] border"
+                  className="flex h-20 w-24 items-center justify-center rounded-t-[48px] rounded-b-[4px] border shadow-sm"
                   style={{
-                    backgroundColor: firstTpl?.paperColor ?? '#F4ECDD',
-                    borderColor: firstTpl?.accentColor ?? '#B08D57',
+                    backgroundColor: firstTpl?.paperColor ?? '#f1e6d6',
+                    borderColor: firstTpl?.accentColor ?? '#b79a62',
                   }}
-                />
+                >
+                  <span
+                    className="h-5 w-5 rounded-full border border-[#b79a62]/70 shadow-xs"
+                    style={{ backgroundColor: '#e9b9c0' }}
+                    aria-hidden="true"
+                  />
+                </div>
               </div>
-              <div className="p-4">
-                <div className="font-[family-name:var(--font-display)] text-lg font-semibold">
+              <div className="px-2 pb-2 pt-3">
+                <div className="font-[family-name:var(--font-display)] text-lg font-semibold leading-snug break-words">
                   {col.title[locale] || col.title.en}
                 </div>
-                <div className="mt-1 text-xs text-[var(--color-text-secondary)]">
+                <div className="mt-1 text-xs leading-relaxed opacity-80 break-words">
                   {col.description[locale] || col.description.en}
                 </div>
               </div>

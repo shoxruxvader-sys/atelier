@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { Link, usePathname } from '@/i18n/navigation';
 import { LanguageSwitcher } from './LanguageSwitcher';
 import { useSession } from '@/features/auth/SessionProvider';
+import { useAtelierTheme } from '@/components/layout/ThemeProvider';
 
 type NavKey = 'occasions' | 'collections' | 'myCreations' | 'create';
 
@@ -41,6 +42,7 @@ export function AppHeader() {
   const t = useTranslations();
   const pathname = usePathname();
   const { user, isLoading, signOut } = useSession();
+  const { theme, toggleTheme } = useAtelierTheme();
 
   const isHome = pathname === '/';
   const [activeKey, setActiveKey] = useState<NavKey | null>(() =>
@@ -213,8 +215,8 @@ export function AppHeader() {
 
   const navItemClass = (active: boolean) =>
     active
-      ? 'atelier-nav-item shrink-0 rounded-[var(--radius-control)] bg-[var(--color-accent)] px-3.5 py-1.5 text-xs uppercase tracking-wider text-white shadow-sm'
-      : 'atelier-nav-item shrink-0 rounded-[var(--radius-control)] px-3 py-1.5 text-sm text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]';
+      ? 'atelier-nav-item font-label-sans shrink-0 rounded-[var(--radius-pill)] bg-[var(--color-accent)] px-3.5 py-2 text-xs uppercase tracking-wider text-[var(--color-accent-contrast)] shadow-sm'
+      : 'atelier-nav-item font-label-sans shrink-0 rounded-[var(--radius-pill)] px-3 py-2 text-xs uppercase tracking-wider text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]';
 
   return (
     <header
@@ -317,18 +319,45 @@ export function AppHeader() {
             </div>
           )}
 
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={theme === 'ivory' ? 'Switch to Velvet theme' : 'Switch to Ivory theme'}
+            title={theme === 'ivory' ? 'Velvet theme' : 'Ivory theme'}
+            className="font-label-sans inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-[var(--radius-pill)] border border-[var(--color-border)] bg-[var(--color-surface-muted)]/60 px-3 text-[11px] uppercase tracking-wider text-[var(--color-text-primary)] hover:border-[var(--color-accent)] cursor-pointer"
+          >
+            <span
+              aria-hidden="true"
+              className="h-3 w-3 rounded-full border border-[var(--color-gold)]"
+              style={{ backgroundColor: theme === 'ivory' ? '#6a1628' : '#f1e6d6' }}
+            />
+            <span>{theme === 'ivory' ? 'Velvet' : 'Ivory'}</span>
+          </button>
+
           <LanguageSwitcher />
         </nav>
 
         {/* Mobile controls */}
-        <div className="flex items-center gap-2 md:hidden">
+        <div className="flex items-center gap-1.5 md:hidden">
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={theme === 'ivory' ? 'Switch to Velvet theme' : 'Switch to Ivory theme'}
+            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[var(--radius-pill)] border border-[var(--color-border)] bg-[var(--color-surface-muted)]/60 cursor-pointer"
+          >
+            <span
+              aria-hidden="true"
+              className="h-4 w-4 rounded-full border border-[var(--color-gold)]"
+              style={{ backgroundColor: theme === 'ivory' ? '#6a1628' : '#f1e6d6' }}
+            />
+          </button>
           <LanguageSwitcher />
           <button
             type="button"
             aria-expanded={mobileOpen}
             aria-label={t('navigation.menu')}
             onClick={() => setMobileOpen((v) => !v)}
-            className="rounded-[var(--radius-control)] border border-[var(--color-border)] px-2.5 py-1.5 text-xs font-medium cursor-pointer"
+            className="min-h-[44px] min-w-[44px] rounded-[var(--radius-control)] border border-[var(--color-border)] px-2.5 py-1.5 text-xs font-medium cursor-pointer"
           >
             {mobileOpen ? '✕' : '☰'}
           </button>

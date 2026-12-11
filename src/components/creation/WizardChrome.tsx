@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { useTranslations } from 'next-intl';
 import { Link, usePathname } from '@/i18n/navigation';
 import { useCreation } from '@/features/creation/CreationProvider';
@@ -18,14 +18,14 @@ export function AutosaveIndicator() {
       : 'text-[var(--color-text-secondary)]';
 
   return (
-    <div className="flex flex-wrap items-center gap-3 text-xs">
+    <div className="font-label-sans flex flex-wrap items-center gap-3 text-xs">
       <span className={tone}>
         {t(`saveStates.${saveState}`)} · v{version}
       </span>
       <button
         type="button"
         onClick={() => saveNow()}
-        className="rounded-[var(--radius-control)] border border-[var(--color-border)] px-2.5 py-1 text-[11px] uppercase tracking-wider hover:bg-[var(--color-surface-muted)] cursor-pointer"
+        className="min-h-[44px] rounded-[var(--radius-pill)] border border-[var(--color-border)] bg-[var(--color-surface)]/80 px-3.5 py-1.5 text-[11px] uppercase tracking-wider text-[var(--color-text-primary)] hover:border-[var(--color-accent)] cursor-pointer"
       >
         {t('saveDraft')}
       </button>
@@ -40,7 +40,7 @@ export function ConflictBanner() {
   if (!conflict) return null;
 
   return (
-    <div className="mb-6 rounded-[var(--radius-card)] border border-[var(--color-danger)] bg-[var(--color-surface)] p-4 text-sm">
+    <div className="mb-6 rounded-[var(--radius-card)] border border-[var(--color-danger)] bg-[var(--color-surface)] p-4 text-sm shadow-[var(--shadow-soft)]">
       <p className="font-medium text-[var(--color-danger)]">
         {t('conflictBanner', { version: conflict.serverVersion })}
       </p>
@@ -48,14 +48,14 @@ export function ConflictBanner() {
         <button
           type="button"
           onClick={() => resolveConflict('keep-mine')}
-          className="rounded-[var(--radius-control)] bg-[var(--color-accent)] px-3.5 py-1.5 text-xs uppercase tracking-wider text-[var(--color-accent-contrast)] cursor-pointer"
+          className="font-label-sans min-h-[44px] rounded-[var(--radius-pill)] bg-[var(--color-accent)] px-4 py-2 text-xs uppercase tracking-wider text-[var(--color-accent-contrast)] cursor-pointer"
         >
           {t('keepMine')}
         </button>
         <button
           type="button"
           onClick={() => resolveConflict('load-server')}
-          className="rounded-[var(--radius-control)] border border-[var(--color-border)] px-3.5 py-1.5 text-xs uppercase tracking-wider cursor-pointer"
+          className="font-label-sans min-h-[44px] rounded-[var(--radius-pill)] border border-[var(--color-border)] px-4 py-2 text-xs uppercase tracking-wider cursor-pointer"
         >
           {t('loadServer')}
         </button>
@@ -70,24 +70,88 @@ export function WizardProgress() {
   const { creationId } = useCreation();
   const query = creationId ? `?draftId=${creationId}` : '';
 
+  const activeIdx = WIZARD_STEPS.findIndex((s) => pathname.endsWith(`/create/${s.key}`));
+  const railRef = useRef<HTMLElement | null>(null);
+  const activeStepRef = useRef<HTMLAnchorElement | null>(null);
+
+  useEffect(() => {
+    const rail = railRef.current;
+    const item = activeStepRef.current;
+    if (rail && item && rail.scrollWidth > rail.clientWidth) {
+      const targetLeft = item.offsetLeft - (rail.clientWidth - item.clientWidth) / 2;
+      rail.scrollTo({ left: Math.max(0, targetLeft), behavior: 'smooth' });
+    }
+  }, [activeIdx]);
+
   return (
-    <nav aria-label="Creation steps" className="overflow-x-auto pb-2 snap-x">
-      <ol className="flex min-w-max items-center gap-2">
+    <nav
+      ref={railRef}
+      aria-label="Creation steps"
+      className="atelier-nav-scroll w-full overflow-x-auto py-2 snap-x"
+    >
+      <ol className="relative flex min-w-max items-center gap-2 px-1">
         {WIZARD_STEPS.map((step, idx) => {
-          const active = pathname.endsWith(`/create/${step.key}`);
+          const active = idx === activeIdx;
+          const completed = activeIdx >= 0 && idx < activeIdx;
+
           return (
-            <li key={step.key} className="snap-start">
+            <li key={step.key} className="relative flex items-center snap-start">
+              {idx > 0 && (
+                <span
+                  aria-hidden="true"
+                  className="mr-2 hidden h-px w-4 border-t border-dashed border-[var(--color-gold)]/70 sm:inline-block"
+                />
+              )}
               <Link
+                ref={active ? activeStepRef : undefined}
                 href={`/create/${step.key}${query}`}
                 aria-current={active ? 'step' : undefined}
-                className={`inline-flex items-center gap-1.5 rounded-[var(--radius-pill)] border px-3 py-1.5 text-xs transition-all ${
+                className={`group inline-flex min-h-[44px] items-center gap-2 rounded-full px-2.5 py-1.5 transition-transform duration-300 ${
                   active
-                    ? 'border-[var(--color-accent)] bg-[var(--color-accent)] text-[var(--color-accent-contrast)] shadow-sm'
-                    : 'border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]'
+                    ? 'scale-105'
+                    : 'hover:-translate-y-0.5'
                 }`}
               >
-                <span className="opacity-70">{idx + 1}.</span>
-                <span>{t(step.key)}</span>
+                {/* Round Wax-Seal / Stamp Medallion */}
+                <span
+                  className={`font-label-sans relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-semibold transition-all duration-300 ${
+                    active
+                      ? 'h-10 w-10 bg-[var(--color-burgundy)] text-[#fbf6ee] ring-4 ring-[var(--color-blush)]/70 shadow-md'
+                      : completed
+                        ? 'bg-[var(--color-olive)] text-[#fbf6ee] ring-2 ring-[var(--color-gold)]/60'
+                        : 'border border-dashed border-[var(--color-gold)] bg-[var(--sticker-bg)] text-[#2d181c]'
+                  }`}
+                >
+                  {completed ? (
+                    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                      <path
+                        d="M3.5 8.5L6.5 11.5L12.5 4.5"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                  ) : (
+                    idx + 1
+                  )}
+                  {active && (
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute -inset-1 rounded-full border border-dashed border-[var(--color-gold)]"
+                    />
+                  )}
+                </span>
+
+                <span
+                  className={`font-label-sans whitespace-nowrap text-[11px] uppercase tracking-wider transition-colors ${
+                    active
+                      ? 'font-semibold text-[var(--color-text-primary)]'
+                      : 'text-[var(--color-text-secondary)] group-hover:text-[var(--color-text-primary)]'
+                  }`}
+                >
+                  {t(step.key)}
+                </span>
               </Link>
             </li>
           );
@@ -110,12 +174,12 @@ export function WizardNavigation({
   const query = creationId ? `?draftId=${creationId}` : '';
 
   return (
-    <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-[var(--color-border)] pt-6">
+    <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-dashed border-[var(--color-border)] pt-6">
       <div>
         {prev && (
           <Link
             href={`/create/${prev}${query}`}
-            className="inline-block rounded-[var(--radius-control)] border border-[var(--color-border)] px-5 py-2 text-xs uppercase tracking-wider text-[var(--color-text-primary)] hover:bg-[var(--color-surface-muted)]"
+            className="font-label-sans inline-flex min-h-[44px] items-center rounded-[var(--radius-pill)] border border-[var(--color-border)] bg-[var(--color-surface)]/80 px-5 py-2 text-xs uppercase tracking-wider text-[var(--color-text-primary)] hover:border-[var(--color-accent)]"
           >
             ← {t('back')}
           </Link>
@@ -126,7 +190,7 @@ export function WizardNavigation({
         {optional && next && (
           <Link
             href={`/create/${next}${query}`}
-            className="rounded-[var(--radius-control)] border border-[var(--color-border)] px-4 py-2 text-xs uppercase tracking-wider text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
+            className="font-label-sans inline-flex min-h-[44px] items-center rounded-[var(--radius-pill)] border border-[var(--color-border)] px-4 py-2 text-xs uppercase tracking-wider text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
           >
             {t('skip')}
           </Link>
@@ -135,7 +199,7 @@ export function WizardNavigation({
           <Link
             href={`/create/${next}${query}`}
             aria-disabled={disableContinue}
-            className={`rounded-[var(--radius-control)] bg-[var(--color-accent)] px-6 py-2 text-xs uppercase tracking-wider text-[var(--color-accent-contrast)] transition-opacity ${
+            className={`font-label-sans inline-flex min-h-[44px] items-center rounded-[var(--radius-pill)] bg-[var(--color-accent)] px-6 py-2 text-xs font-medium uppercase tracking-wider text-[var(--color-accent-contrast)] shadow-sm transition-all ${
               disableContinue ? 'pointer-events-none opacity-45' : 'hover:opacity-90'
             }`}
           >

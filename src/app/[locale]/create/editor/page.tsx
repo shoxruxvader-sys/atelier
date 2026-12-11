@@ -20,12 +20,12 @@ export default function EditorStepPage() {
 
   return (
     <div>
-      <h1 className="font-[family-name:var(--font-display)] text-3xl font-semibold">
+      <h1 className="font-script-accent text-4xl text-[var(--color-text-primary)] sm:text-5xl">
         {t('editorTitle')}
       </h1>
-      <p className="mt-1 text-sm text-[var(--color-text-secondary)]">{t('editorSub')}</p>
+      <p className="mt-1.5 text-sm text-[var(--color-text-secondary)]">{t('editorSub')}</p>
 
-      <div className="mt-6">
+      <div className="mt-6 rounded-[18px] border border-dashed border-[var(--color-gold)]/55 bg-[var(--color-surface-muted)]/30 p-3 sm:p-5">
         <LetterCanvasEditor
           config={config}
           onChangeDecorations={(decorations) => updateConfig({ decorations })}

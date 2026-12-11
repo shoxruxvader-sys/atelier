@@ -11,6 +11,24 @@ export interface CatalogAsset {
   isPremium: boolean;
 }
 
+const REMOVED_ASSET_IDS = new Set([
+  'botanical-rose',
+  'olive-sprig',
+  'lavender-stem',
+  'peony-cluster',
+  'gold-filigree',
+  'postage-stamp',
+]);
+
+const LEGACY_ASSET_URLS: Record<string, string> = {
+  'botanical-rose': '/assets/flowers/botanical-rose.svg',
+  'olive-sprig': '/assets/flowers/olive-sprig.svg',
+  'lavender-stem': '/assets/flowers/lavender-stem.svg',
+  'peony-cluster': '/assets/flowers/peony-cluster.svg',
+  'gold-filigree': '/assets/flowers/gold-filigree.svg',
+  'postage-stamp': '/assets/flowers/postage-stamp.svg',
+};
+
 const FALLBACK_ASSETS: CatalogAsset[] = [
   {
     id: 'watercolor-peony-bouquet',
@@ -52,54 +70,6 @@ const FALLBACK_ASSETS: CatalogAsset[] = [
     licenseSource: 'Atelier Original Illustration',
     isPremium: false,
   },
-  {
-    id: 'botanical-rose',
-    name: 'Garden Rose',
-    category: 'flower',
-    url: '/assets/flowers/botanical-rose.svg',
-    licenseSource: 'Atelier Original (CC0)',
-    isPremium: false,
-  },
-  {
-    id: 'olive-sprig',
-    name: 'Olive Sprig',
-    category: 'flower',
-    url: '/assets/flowers/olive-sprig.svg',
-    licenseSource: 'Atelier Original (CC0)',
-    isPremium: false,
-  },
-  {
-    id: 'lavender-stem',
-    name: 'Lavender Stem',
-    category: 'flower',
-    url: '/assets/flowers/lavender-stem.svg',
-    licenseSource: 'Atelier Original (CC0)',
-    isPremium: false,
-  },
-  {
-    id: 'peony-cluster',
-    name: 'Ivory Peony Cluster',
-    category: 'flower',
-    url: '/assets/flowers/peony-cluster.svg',
-    licenseSource: 'Atelier Original (CC0)',
-    isPremium: false,
-  },
-  {
-    id: 'gold-filigree',
-    name: 'Antique Gold Filigree',
-    category: 'decoration',
-    url: '/assets/flowers/gold-filigree.svg',
-    licenseSource: 'Atelier Original (CC0)',
-    isPremium: false,
-  },
-  {
-    id: 'postage-stamp',
-    name: 'Atelier Postage Stamp',
-    category: 'stamp',
-    url: '/assets/flowers/postage-stamp.svg',
-    licenseSource: 'Atelier Original (CC0)',
-    isPremium: false,
-  },
   ...Array.from({ length: 8 }, (_, i) => ({
     id: `seal${i}`,
     name: `Wax Seal ${i + 1}`,
@@ -138,15 +108,17 @@ export async function getCatalogAssets(category?: string): Promise<{
     }
 
     return {
-      assets: data.map((row) => ({
-        id: row.id,
-        name: row.name,
-        category: row.category as AssetCategory,
-        url: row.storage_path,
-        licenseSource:
-          (row.license_info as { source?: string })?.source ?? 'Registered Asset',
-        isPremium: row.is_premium,
-      })),
+      assets: data
+        .filter((row) => !REMOVED_ASSET_IDS.has(row.id))
+        .map((row) => ({
+          id: row.id,
+          name: row.name,
+          category: row.category as AssetCategory,
+          url: row.storage_path,
+          licenseSource:
+            (row.license_info as { source?: string })?.source ?? 'Registered Asset',
+          isPremium: row.is_premium,
+        })),
       source: 'supabase',
     };
   } catch {
@@ -156,5 +128,6 @@ export async function getCatalogAssets(category?: string): Promise<{
 
 export function resolveAssetUrl(assetId: string): string | null {
   const found = FALLBACK_ASSETS.find((a) => a.id === assetId);
-  return found ? found.url : null;
+  if (found) return found.url;
+  return LEGACY_ASSET_URLS[assetId] ?? null;
 }
