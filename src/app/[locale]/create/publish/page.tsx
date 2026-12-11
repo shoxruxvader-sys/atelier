@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import { useCreation } from '@/features/creation/CreationProvider';
 import { WizardNavigation } from '@/components/creation/WizardChrome';
+import { StationeryPreview } from '@/components/stationery/StationeryPreview';
 
 const CELEBRATION_PETALS = Array.from({ length: 18 }, (_, i) => ({
   id: i,
@@ -305,6 +306,16 @@ export default function PublishStepPage() {
             </button>
           </div>
         )}
+        {/* Live 9:16 letter background preview inside Publish step */}
+        <div className="pt-2">
+          <StationeryPreview
+            config={config}
+            sampleGreeting={t('sampleGreeting')}
+            sampleBody={t('sampleBody')}
+            sampleSignature={t('sampleSignature')}
+            hideEnvelope
+          />
+        </div>
       </div>
 
       <WizardNavigation currentStep="publish" />

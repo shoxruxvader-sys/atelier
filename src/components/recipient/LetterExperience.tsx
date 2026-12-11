@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import type { CreationConfig } from '@/lib/validation/creation';
 import { resolveAssetUrl } from '@/lib/catalog/assets';
 import { getFontFamily, getPaperPalette } from '@/components/stationery/StationeryPreview';
+import { getLetterBackground } from '@/components/stationery/letter-backgrounds';
 import { SongPlayer, type SongPlayerHandle } from '@/components/recipient/SongPlayer';
 
 function getEnvelopeTexture(hex?: string): string {
@@ -34,6 +35,7 @@ export function LetterExperience({
 
   const palette = getPaperPalette(config.stationery.paperColor);
   const paperId = config.stationery.paperId || 'classic';
+  const floralBg = getLetterBackground(paperId);
   const fontFamily = getFontFamily(config.stationery.fontId);
   const envelopeColor = config.stationery.envelopeColor || '#1B2438';
   const envelopeTexture = getEnvelopeTexture(envelopeColor);
@@ -301,79 +303,165 @@ export function LetterExperience({
             </button>
           </div>
 
-          <article
-            className="relative mx-auto min-h-[500px] w-full overflow-hidden rounded-[var(--radius-card)] border border-[var(--color-border)] px-8 py-14 shadow-[var(--shadow-card)] sm:px-14"
-            style={{
-              backgroundColor: palette.hex,
-              color: palette.ink,
-              fontFamily,
-              backgroundImage:
-                paperId === 'ruled'
-                  ? `repeating-linear-gradient(transparent, transparent 31px, ${palette.ink}18 32px)`
-                  : undefined,
-            }}
-          >
-            {paperId === 'lace' && (
-              <div
-                className="pointer-events-none absolute inset-3.5 rounded-[var(--radius-control)] border border-dashed opacity-35"
-                style={{ borderColor: palette.ink }}
-                aria-hidden="true"
-              />
-            )}
-            {paperId === 'eastern' && (
-              <div
-                className="pointer-events-none absolute inset-3.5 border opacity-45"
-                style={{ borderColor: '#B89549' }}
-                aria-hidden="true"
-              />
-            )}
-
-            {[...config.decorations]
-              .sort((a, b) => a.zIndex - b.zIndex)
-              .map((item) => {
-                const src = resolveAssetUrl(item.assetId);
-                if (!src) return null;
-                return (
-                  <img
-                    key={item.id}
-                    src={src}
-                    alt=""
-                    aria-hidden="true"
-                    className="pointer-events-none absolute object-contain transition-transform duration-700"
-                    style={{
-                      left: `${item.x * 100}%`,
-                      top: `${item.y * 100}%`,
-                      width: `${item.width * 100}%`,
-                      height: `${item.height * 100}%`,
-                      zIndex: 5 + item.zIndex,
-                      transform: `translate(-50%, -50%) rotate(${item.rotation}deg)`,
-                    }}
+          {floralBg ? (
+            <div
+              className="mx-auto w-full max-w-[440px] rounded-[20px] p-3 sm:p-5 transition-colors duration-400"
+              style={{ backgroundColor: floralBg.pageBackdrop ?? 'transparent' }}
+            >
+              <article
+                data-letter-template={floralBg.id}
+                className="relative aspect-[9/16] w-full overflow-hidden rounded-[14px] border border-[var(--color-gold)]/55 shadow-[var(--shadow-card)]"
+                style={{
+                  backgroundColor: floralBg.pageBackdrop ?? '#f4ecdd',
+                  color: floralBg.textColor,
+                  fontFamily,
+                }}
+              >
+                <div
+                  key={floralBg.id}
+                  aria-hidden="true"
+                  className="atelier-bg-crossfade pointer-events-none absolute inset-0 overflow-hidden"
+                >
+                  <div
+                    className="atelier-ken-burns h-full w-full bg-cover bg-center"
+                    style={{ backgroundImage: `url(${floralBg.imageUrl})` }}
                   />
-                );
-              })}
+                </div>
 
-            <div className="relative z-20 mx-auto max-w-prose space-y-5">
-              {config.content.recipient && (
-                <p className="text-lg italic" style={{ color: palette.muted }}>
-                  {config.content.recipient}
-                </p>
-              )}
+                {[...config.decorations]
+                  .sort((a, b) => a.zIndex - b.zIndex)
+                  .map((item) => {
+                    const src = resolveAssetUrl(item.assetId);
+                    if (!src) return null;
+                    return (
+                      <img
+                        key={item.id}
+                        src={src}
+                        alt=""
+                        aria-hidden="true"
+                        className="pointer-events-none absolute object-contain transition-transform duration-700"
+                        style={{
+                          left: `${item.x * 100}%`,
+                          top: `${item.y * 100}%`,
+                          width: `${item.width * 100}%`,
+                          height: `${item.height * 100}%`,
+                          zIndex: 5 + item.zIndex,
+                          transform: `translate(-50%, -50%) rotate(${item.rotation}deg)`,
+                        }}
+                      />
+                    );
+                  })}
 
-              {config.content.title && (
-                <h2 className="text-3xl font-semibold tracking-tight">{config.content.title}</h2>
-              )}
+                <div
+                  className="absolute z-20 flex flex-col overflow-y-auto overscroll-contain pr-1"
+                  style={{
+                    top: floralBg.safeArea.top,
+                    right: floralBg.safeArea.right,
+                    bottom: floralBg.safeArea.bottom,
+                    left: floralBg.safeArea.left,
+                  }}
+                >
+                  <div className="my-auto space-y-4">
+                    {config.content.recipient && (
+                      <p className="text-base font-medium italic sm:text-lg" style={{ color: floralBg.mutedColor }}>
+                        {config.content.recipient}
+                      </p>
+                    )}
 
-              <div className="whitespace-pre-wrap text-xl leading-8">
-                {config.content.body || (isPreview ? '—' : '')}
-              </div>
+                    {config.content.title && (
+                      <h2 className="font-script-accent text-3xl leading-snug sm:text-4xl">
+                        {config.content.title}
+                      </h2>
+                    )}
 
-              {config.content.signature && (
-                <p className="pt-4 text-right text-lg italic" style={{ color: palette.muted }}>
-                  — {config.content.signature}
-                </p>
-              )}
+                    <div className="whitespace-pre-wrap text-base leading-7 sm:text-lg sm:leading-8">
+                      {config.content.body || (isPreview ? '—' : '')}
+                    </div>
+
+                    {config.content.signature && (
+                      <p className="pt-2 text-right font-script-accent text-2xl" style={{ color: floralBg.mutedColor }}>
+                        — {config.content.signature}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              </article>
             </div>
-          </article>
+          ) : (
+            <article
+              className="relative mx-auto min-h-[500px] w-full rounded-[var(--radius-card)] border border-[var(--color-border)] px-8 py-14 shadow-[var(--shadow-card)] sm:px-14"
+              style={{
+                backgroundColor: palette.hex,
+                color: palette.ink,
+                fontFamily,
+                backgroundImage:
+                  paperId === 'ruled'
+                    ? `repeating-linear-gradient(transparent, transparent 31px, ${palette.ink}18 32px)`
+                    : undefined,
+              }}
+            >
+              {paperId === 'lace' && (
+                <div
+                  className="pointer-events-none absolute inset-3.5 rounded-[var(--radius-control)] border border-dashed opacity-35"
+                  style={{ borderColor: palette.ink }}
+                  aria-hidden="true"
+                />
+              )}
+              {paperId === 'eastern' && (
+                <div
+                  className="pointer-events-none absolute inset-3.5 border opacity-45"
+                  style={{ borderColor: '#B89549' }}
+                  aria-hidden="true"
+                />
+              )}
+
+              {[...config.decorations]
+                .sort((a, b) => a.zIndex - b.zIndex)
+                .map((item) => {
+                  const src = resolveAssetUrl(item.assetId);
+                  if (!src) return null;
+                  return (
+                    <img
+                      key={item.id}
+                      src={src}
+                      alt=""
+                      aria-hidden="true"
+                      className="pointer-events-none absolute object-contain transition-transform duration-700"
+                      style={{
+                        left: `${item.x * 100}%`,
+                        top: `${item.y * 100}%`,
+                        width: `${item.width * 100}%`,
+                        height: `${item.height * 100}%`,
+                        zIndex: 5 + item.zIndex,
+                        transform: `translate(-50%, -50%) rotate(${item.rotation}deg)`,
+                      }}
+                    />
+                  );
+                })}
+
+              <div className="relative z-20 mx-auto max-w-prose space-y-5">
+                {config.content.recipient && (
+                  <p className="text-lg italic" style={{ color: palette.muted }}>
+                    {config.content.recipient}
+                  </p>
+                )}
+
+                {config.content.title && (
+                  <h2 className="text-3xl font-semibold tracking-tight">{config.content.title}</h2>
+                )}
+
+                <div className="whitespace-pre-wrap text-xl leading-8">
+                  {config.content.body || (isPreview ? '—' : '')}
+                </div>
+
+                {config.content.signature && (
+                  <p className="pt-4 text-right text-lg italic" style={{ color: palette.muted }}>
+                    — {config.content.signature}
+                  </p>
+                )}
+              </div>
+            </article>
+          )}
         </div>
       )}
 

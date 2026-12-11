@@ -6,6 +6,7 @@ import { useCreation } from '@/features/creation/CreationProvider';
 import { WizardNavigation } from '@/components/creation/WizardChrome';
 import { useStickerFocus } from '@/components/creation/useStickerFocus';
 import { PAPER_COLORS, StationeryPreview } from '@/components/stationery/StationeryPreview';
+import { LETTER_BACKGROUNDS } from '@/components/stationery/letter-backgrounds';
 
 const PAPER_STYLES = [
   { id: 'classic', labelKey: 'paperClassic' },
@@ -48,7 +49,7 @@ export default function StationeryStepPage() {
 
       <div className="mt-6 grid gap-8 lg:grid-cols-[1.15fr_0.85fr] lg:items-start">
         <div className={`space-y-6 ${focusedId ? 'collage-board--focusing' : ''}`}>
-          {/* Paper style polaroid stickers */}
+          {/* Paper style polaroid stickers (classic + 4 floral backgrounds) */}
           <div>
             <label className="font-label-sans block text-[11px] uppercase tracking-[0.2em] text-[var(--color-accent-gold)]">
               {t('paperLabel')}
@@ -75,7 +76,7 @@ export default function StationeryStepPage() {
                     } ${focusedId === key ? 'sticker-zooming' : ''}`}
                   >
                     <div
-                      className="mx-auto mb-2 h-9 w-full rounded-[2px] border border-[var(--color-gold)]/45 bg-[#f1e6d6]"
+                      className="mx-auto mb-2 h-14 w-full rounded-[2px] border border-[var(--color-gold)]/45 bg-[#f1e6d6]"
                       style={{
                         backgroundImage:
                           p.id === 'ruled'
@@ -85,6 +86,40 @@ export default function StationeryStepPage() {
                       }}
                     />
                     <span className="font-label-sans text-xs font-medium">{t(p.labelKey)}</span>
+                  </button>
+                );
+              })}
+
+              {LETTER_BACKGROUNDS.map((bg, idx) => {
+                const active = (config.stationery.paperId ?? 'classic') === bg.id;
+                const key = `paper-${bg.id}`;
+                return (
+                  <button
+                    key={bg.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => {
+                      triggerFocus(key);
+                      updateConfig({ stationery: { ...config.stationery, paperId: bg.id } });
+                    }}
+                    style={{
+                      ['--sticker-rot' as string]: idx % 2 === 0 ? '2deg' : '-2deg',
+                      ['--drop-delay' as string]: `${(idx + 4) * 60}ms`,
+                    }}
+                    className={`sticker-base sticker-polaroid sticker-drop min-h-[118px] text-center cursor-pointer ${
+                      active ? 'sticker-selected' : ''
+                    } ${focusedId === key ? 'sticker-zooming' : ''}`}
+                  >
+                    <div className="mx-auto mb-2 aspect-[9/16] max-h-24 w-full overflow-hidden rounded-[2px] border border-[var(--color-gold)]/45 bg-[#3a0508]">
+                      <img
+                        src={bg.imageUrl}
+                        alt={t(bg.labelKey)}
+                        className="h-full w-full object-cover object-center"
+                      />
+                    </div>
+                    <span className="font-label-sans block text-xs font-medium leading-tight">
+                      {t(bg.labelKey)}
+                    </span>
                   </button>
                 );
               })}
