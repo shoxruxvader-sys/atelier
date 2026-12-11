@@ -4,8 +4,13 @@ import { Link } from '@/i18n/navigation';
 import { getCollections, getOccasions } from '@/lib/catalog/repository';
 import type { AppLocale } from '@/i18n/routing';
 import { OccasionCard } from '@/components/occasions/OccasionCard';
-import { CollectionCard } from '@/components/collections/CollectionCard';
 import { HeroEnvelopeDemo } from '@/components/home/HeroEnvelopeDemo';
+
+const EDITORIAL_COVERS = [
+  '/assets/editorial/collection-rose-edit.webp',
+  '/assets/editorial/collection-blanc-rouge.webp',
+  '/assets/editorial/collection-keepsake.webp',
+];
 
 export default async function HomePage({
   params,
@@ -29,53 +34,159 @@ export default async function HomePage({
   const featuredCollections = collectionsRes.data.slice(0, 3);
 
   return (
-    <div className="space-y-20 pb-20">
-      {/* 1. Hero — Split Editorial Desk with Interactive 3D Envelope */}
-      <section className="mx-auto max-w-6xl px-4 pt-10 sm:px-6 sm:pt-16">
-        <div className="relative overflow-hidden rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface)] px-6 py-10 shadow-[var(--shadow-card)] sm:px-12 sm:py-14">
-          <img
-            src="/assets/flowers/gold-filigree.svg"
-            alt=""
-            aria-hidden="true"
-            className="pointer-events-none absolute left-3 top-3 h-16 w-16 opacity-60"
-          />
-          <img
-            src="/assets/flowers/olive-sprig.svg"
-            alt=""
-            aria-hidden="true"
-            className="pointer-events-none absolute -bottom-6 -right-4 h-36 w-36 opacity-20"
-          />
+    <div className="bg-[#420B13] text-[#F4ECDD]">
+      {/* 1. Full-Bleed Crimson Hero with Frosted Glass Window Panes over White Roses */}
+      <section className="relative min-h-[580px] overflow-hidden bg-[#4A0E17] lg:min-h-[660px]">
+        {/* Background White Roses on Deep Crimson */}
+        <img
+          src="/assets/editorial/hero-white-roses.webp"
+          alt="White roses against deep crimson velvet"
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover object-right opacity-95"
+        />
+        <div
+          className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#36070F]/70 via-[#4A0E17]/30 to-transparent"
+          aria-hidden="true"
+        />
 
-          <div className="relative z-10 grid items-center gap-10 lg:grid-cols-[1.05fr_0.95fr]">
-            <div className="text-center lg:text-left">
-              <p className="text-xs uppercase tracking-[0.28em] text-[var(--color-accent-gold)]">
-                {t('eyebrow')}
-              </p>
-              <h1 className="mt-4 font-[family-name:var(--font-display)] text-4xl font-semibold tracking-tight text-[var(--color-text-primary)] sm:text-6xl">
-                {t('title')}
-              </h1>
-              <p className="mx-auto mt-5 max-w-xl text-lg leading-relaxed text-[var(--color-text-secondary)] lg:mx-0">
-                {t('subtitle')}
-              </p>
+        {/* Left-side Architectural Frosted Glass Window Grid (shows blurred white roses behind panes) */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 left-0 grid w-full grid-cols-3 grid-rows-4 lg:w-[54%]"
+        >
+          {Array.from({ length: 12 }).map((_, i) => (
+            <div
+              key={i}
+              className="atelier-frosted-pane border-b border-r border-[#F4ECDD]/15"
+            />
+          ))}
+        </div>
 
-              <div className="mt-8 flex flex-wrap items-center justify-center gap-4 lg:justify-start">
-                <Link
-                  href="/create"
-                  className="rounded-[var(--radius-control)] bg-[var(--color-accent)] px-7 py-3 text-sm uppercase tracking-wider text-[var(--color-accent-contrast)] shadow-[var(--shadow-soft)] hover:opacity-90 transition-opacity"
-                >
-                  {t('ctaPrimary')}
-                </Link>
-                <Link
-                  href="/collections"
-                  className="rounded-[var(--radius-control)] border border-[var(--color-border)] px-6 py-3 text-sm uppercase tracking-wider text-[var(--color-text-primary)] hover:bg-[var(--color-surface-muted)] transition-colors"
-                >
-                  {t('ctaSecondary')}
-                </Link>
-              </div>
-              <p className="mt-5 text-xs text-[var(--color-text-secondary)]">{t('guestReady')}</p>
+        {/* Hero Editorial Content */}
+        <div className="relative z-10 mx-auto flex min-h-[580px] max-w-6xl items-center px-6 py-16 lg:min-h-[660px] lg:px-10">
+          <div className="max-w-lg">
+            <p className="text-[11px] uppercase tracking-[0.28em] text-[#F4ECDD]/80">
+              {t('eyebrow')}
+            </p>
+            <h1 className="mt-4 font-[family-name:var(--font-display)] text-5xl font-semibold leading-[1.06] tracking-tight text-[#FFFDF7] sm:text-6xl">
+              {t('title')}
+            </h1>
+            <p className="mt-5 text-base leading-relaxed text-[#F4ECDD]/85 sm:text-lg">
+              {t('subtitle')}
+            </p>
+
+            <div className="mt-8 flex flex-wrap items-center gap-3.5">
+              <Link
+                href="/create"
+                className="rounded-full bg-[#FFFDF7] px-7 py-3 text-xs font-semibold uppercase tracking-[0.16em] text-[#3B0A11] shadow-[0_12px_30px_rgba(0,0,0,0.3)] hover:bg-[#F4ECDD] transition-colors"
+              >
+                {t('ctaPrimary')}
+              </Link>
+              <Link
+                href="/collections"
+                className="rounded-full border border-[#F4ECDD]/45 bg-[#3B0A11]/35 px-6 py-3 text-xs uppercase tracking-[0.16em] text-[#FFFDF7] backdrop-blur-sm hover:bg-white/10 transition-colors"
+              >
+                {t('ctaSecondary')}
+              </Link>
             </div>
+            <p className="mt-5 text-xs tracking-wide text-[#F4ECDD]/70">{t('guestReady')}</p>
+          </div>
+        </div>
+      </section>
 
-            <div className="flex justify-center">
+      {/* 2. Editorial Philosophy Section (Deep Crimson 2-column spread) */}
+      <section className="mx-auto max-w-6xl px-6 py-20 lg:px-10">
+        <div className="grid gap-10 md:grid-cols-2 md:items-start">
+          <div>
+            <p className="text-[11px] uppercase tracking-[0.26em] text-[#D4B57E]">
+              — {t('previewEyebrow')}
+            </p>
+            <h2 className="mt-4 font-[family-name:var(--font-display)] text-4xl font-semibold leading-tight text-[#FFFDF7] sm:text-5xl">
+              {t('previewTitle')}
+            </h2>
+            <Link
+              href="/occasions"
+              className="mt-7 inline-flex items-center gap-2 rounded-full border border-[#F4ECDD]/40 px-6 py-2.5 text-xs uppercase tracking-[0.16em] text-[#FFFDF7] hover:bg-white/10 transition-colors"
+            >
+              {t('viewAllOccasions')} →
+            </Link>
+          </div>
+
+          <div className="space-y-5 border-l border-[#F4ECDD]/20 pl-6 sm:pl-8">
+            <p className="font-[family-name:var(--font-display)] text-xl italic leading-relaxed text-[#F4ECDD]">
+              &ldquo;{t('privacyTitle')}&rdquo;
+            </p>
+            <p className="text-sm leading-7 text-[#F4ECDD]/80">{t('previewBody')}</p>
+            <p className="text-sm leading-7 text-[#F4ECDD]/75">{t('privacyBody')}</p>
+          </div>
+        </div>
+      </section>
+
+      {/* Editorial Marquee Strip */}
+      <div className="overflow-hidden border-y border-[#F4ECDD]/15 bg-[#33070E] py-3.5">
+        <div className="atelier-marquee-track flex w-max items-center gap-12 whitespace-nowrap font-[family-name:var(--font-display)] text-sm tracking-[0.22em] text-[#D4B57E]/90 uppercase">
+          {Array.from({ length: 10 }).map((_, idx) => (
+            <span key={idx} className="inline-flex items-center gap-12">
+              <span>Atelier</span>
+              <span className="opacity-40">·</span>
+              <span>{t('phaseBadge')}</span>
+              <span className="opacity-40">·</span>
+            </span>
+          ))}
+        </div>
+      </div>
+
+      {/* 3. Tall Editorial Collections Gallery (3 vertical portrait cards on deep crimson) */}
+      <section className="mx-auto max-w-6xl px-6 py-20 lg:px-10">
+        <p className="text-[11px] uppercase tracking-[0.26em] text-[#D4B57E]">
+          — {t('collectionsEyebrow')}
+        </p>
+        <h2 className="mt-3 font-[family-name:var(--font-display)] text-4xl font-semibold text-[#FFFDF7] sm:text-5xl">
+          {t('collectionsTitle')}
+        </h2>
+
+        <div className="mt-10 grid gap-6 sm:grid-cols-3">
+          {featuredCollections.map((col, idx) => (
+            <Link
+              key={col.id}
+              href={`/collections/${col.slug}`}
+              className="group relative flex aspect-[3/4] flex-col justify-end overflow-hidden rounded-[6px] border border-[#F4ECDD]/15 bg-[#2B060C] shadow-[0_20px_50px_rgba(0,0,0,0.4)]"
+            >
+              <img
+                src={EDITORIAL_COVERS[idx % EDITORIAL_COVERS.length]}
+                alt={col.title[appLocale] || col.title.en}
+                className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#240409] via-[#240409]/35 to-transparent" />
+              <div className="relative z-10 p-6">
+                <p className="text-[10px] uppercase tracking-[0.22em] text-[#D4B57E]">
+                  {tCol('freeLabel')}
+                </p>
+                <h3 className="mt-1.5 font-[family-name:var(--font-display)] text-2xl font-semibold text-[#FFFDF7]">
+                  {col.title[appLocale] || col.title.en}
+                </h3>
+                <p className="mt-1 line-clamp-2 text-xs text-[#F4ECDD]/80">
+                  {col.description[appLocale] || col.description.en}
+                </p>
+              </div>
+            </Link>
+          ))}
+        </div>
+
+        <div className="mt-10">
+          <Link
+            href="/collections"
+            className="inline-flex items-center gap-2 rounded-full border border-[#F4ECDD]/40 px-6 py-2.5 text-xs uppercase tracking-[0.16em] text-[#FFFDF7] hover:bg-white/10 transition-colors"
+          >
+            {t('viewAllCollections')} →
+          </Link>
+        </div>
+      </section>
+
+      {/* 4. Interactive 3D Envelope & How It Works (Warm Ivory Editorial Contrast) */}
+      <section className="bg-[#F6F0E4] py-20 text-[#221D17]">
+        <div className="mx-auto max-w-6xl px-6 lg:px-10">
+          <div className="grid items-center gap-12 lg:grid-cols-[0.95fr_1.05fr]">
+            <div className="rounded-[10px] bg-[#3B0A11] px-6 py-12 text-center shadow-[0_24px_60px_rgba(34,29,23,0.2)]">
               <HeroEnvelopeDemo
                 badgeText={t('phaseBadge')}
                 titleText={t('title')}
@@ -84,152 +195,96 @@ export default async function HomePage({
                 replayLabel={t('previewEyebrow')}
               />
             </div>
-          </div>
-        </div>
-      </section>
 
-      {/* 2. Experience preview */}
-      <section className="atelier-scroll-reveal mx-auto max-w-5xl px-4 sm:px-6">
-        <div className="grid items-center gap-10 rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface-muted)]/55 p-8 md:grid-cols-2 sm:p-12">
-          <div>
-            <p className="text-xs uppercase tracking-[0.26em] text-[var(--color-accent-gold)]">
-              {t('previewEyebrow')}
-            </p>
-            <h2 className="mt-2 font-[family-name:var(--font-display)] text-3xl font-semibold text-[var(--color-text-primary)]">
-              {t('previewTitle')}
-            </h2>
-            <p className="mt-3 text-base leading-relaxed text-[var(--color-text-secondary)]">
-              {t('previewBody')}
-            </p>
-          </div>
-          <div className="flex justify-center">
-            <div className="relative flex h-56 w-80 items-center justify-center rounded-[var(--radius-card)] bg-[#1B2438] shadow-[var(--shadow-card)]">
-              <div className="h-36 w-56 rounded-[3px] border border-[#B08D57]/40 bg-[#FFFDF7] p-4 text-center shadow-inner">
-                <p className="text-[10px] uppercase tracking-[0.22em] text-[#7C5C34]">
-                  {t('phaseBadge')}
-                </p>
-                <p className="mt-3 font-[family-name:var(--font-display)] text-lg italic text-[#221D17]">
-                  {t('title')}
-                </p>
-              </div>
-              <img
-                src="/assets/seals/seal0.webp"
-                alt="Wax seal"
-                className="absolute -bottom-5 h-14 w-14 drop-shadow-md"
-              />
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 3. How it works */}
-      <section className="atelier-scroll-reveal mx-auto max-w-6xl px-4 sm:px-6">
-        <div className="text-center">
-          <p className="text-xs uppercase tracking-[0.26em] text-[var(--color-accent-gold)]">
-            {t('howEyebrow')}
-          </p>
-          <h2 className="mt-2 font-[family-name:var(--font-display)] text-3xl font-semibold text-[var(--color-text-primary)]">
-            {t('howTitle')}
-          </h2>
-        </div>
-
-        <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          {(['s1', 's2', 's3', 's4'] as const).map((step, idx) => (
-            <div
-              key={step}
-              className="rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface)] p-6"
-            >
-              <span className="text-xs uppercase tracking-[0.22em] text-[var(--color-accent-gold)]">
-                0{idx + 1}
-              </span>
-              <h3 className="mt-2 font-[family-name:var(--font-display)] text-xl font-semibold">
-                {t(`steps.${step}Title`)}
-              </h3>
-              <p className="mt-2 text-sm leading-relaxed text-[var(--color-text-secondary)]">
-                {t(`steps.${step}Body`)}
+            <div>
+              <p className="text-[11px] uppercase tracking-[0.26em] text-[#7C5C34]">
+                — {t('howEyebrow')}
               </p>
+              <h2 className="mt-2 font-[family-name:var(--font-display)] text-4xl font-semibold">
+                {t('howTitle')}
+              </h2>
+
+              <div className="mt-8 grid gap-5 sm:grid-cols-2">
+                {(['s1', 's2', 's3', 's4'] as const).map((step, idx) => (
+                  <div
+                    key={step}
+                    className="rounded-[6px] border border-[#221D17]/12 bg-[#FFFDF7] p-5 shadow-sm"
+                  >
+                    <span className="text-xs uppercase tracking-[0.22em] text-[#7C5C34]">
+                      0{idx + 1}
+                    </span>
+                    <h3 className="mt-2 font-[family-name:var(--font-display)] text-xl font-semibold">
+                      {t(`steps.${step}Title`)}
+                    </h3>
+                    <p className="mt-1.5 text-sm leading-relaxed text-[#4A4136]">
+                      {t(`steps.${step}Body`)}
+                    </p>
+                  </div>
+                ))}
+              </div>
             </div>
-          ))}
-        </div>
-      </section>
-
-      {/* 4. Occasion discovery */}
-      <section className="mx-auto max-w-6xl px-4 sm:px-6">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <p className="text-xs uppercase tracking-[0.26em] text-[var(--color-accent-gold)]">
-              {t('occasionsEyebrow')}
-            </p>
-            <h2 className="mt-1 font-[family-name:var(--font-display)] text-3xl font-semibold">
-              {t('occasionsTitle')}
-            </h2>
           </div>
-          <Link
-            href="/occasions"
-            className="text-xs uppercase tracking-wider text-[var(--color-accent)] hover:underline"
-          >
-            {t('viewAllOccasions')} →
-          </Link>
-        </div>
 
-        <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {featuredOccasions.map((occ) => (
-            <OccasionCard
-              key={occ.id}
-              occasion={occ}
-              locale={appLocale}
-              actionLabel={tOcc('exploreCollection')}
-            />
-          ))}
-        </div>
-      </section>
+          {/* Occasions Preview */}
+          <div className="mt-20">
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <p className="text-[11px] uppercase tracking-[0.26em] text-[#7C5C34]">
+                  — {t('occasionsEyebrow')}
+                </p>
+                <h2 className="mt-1 font-[family-name:var(--font-display)] text-3xl font-semibold">
+                  {t('occasionsTitle')}
+                </h2>
+              </div>
+              <Link
+                href="/occasions"
+                className="text-xs uppercase tracking-wider text-[#1B2438] hover:underline"
+              >
+                {t('viewAllOccasions')} →
+              </Link>
+            </div>
 
-      {/* 5. Featured collections */}
-      <section className="mx-auto max-w-6xl px-4 sm:px-6">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <p className="text-xs uppercase tracking-[0.26em] text-[var(--color-accent-gold)]">
-              {t('collectionsEyebrow')}
-            </p>
-            <h2 className="mt-1 font-[family-name:var(--font-display)] text-3xl font-semibold">
-              {t('collectionsTitle')}
-            </h2>
+            <div className="mt-7 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+              {featuredOccasions.map((occ) => (
+                <OccasionCard
+                  key={occ.id}
+                  occasion={occ}
+                  locale={appLocale}
+                  actionLabel={tOcc('exploreCollection')}
+                />
+              ))}
+            </div>
           </div>
-          <Link
-            href="/collections"
-            className="text-xs uppercase tracking-wider text-[var(--color-accent)] hover:underline"
-          >
-            {t('viewAllCollections')} →
-          </Link>
-        </div>
-
-        <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {featuredCollections.map((col) => (
-            <CollectionCard
-              key={col.id}
-              collection={col}
-              locale={appLocale}
-              freeLabel={tCol('freeLabel')}
-              viewLabel={tCol('viewCollection')}
-            />
-          ))}
         </div>
       </section>
 
-      {/* 6. Privacy & simplicity */}
-      <section className="mx-auto max-w-4xl px-4 text-center sm:px-6">
-        <div className="rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface)] p-8 sm:p-12">
-          <h2 className="font-[family-name:var(--font-display)] text-3xl font-semibold">
-            {t('privacyTitle')}
+      {/* 5. Full-Bleed Signature Floral Banner ("The Atelier Edit") */}
+      <section className="relative flex min-h-[420px] items-center justify-center overflow-hidden bg-[#2A060B] px-6 py-20 text-center">
+        <img
+          src="/assets/editorial/banner-bouquet-edit.webp"
+          alt="Signature crimson floral arrangement"
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-85"
+        />
+        <div
+          className="pointer-events-none absolute inset-0 bg-[#26050A]/45"
+          aria-hidden="true"
+        />
+
+        <div className="atelier-frosted-pane relative z-10 max-w-lg rounded-[8px] px-8 py-10 sm:px-12 sm:py-12">
+          <p className="text-[10px] uppercase tracking-[0.28em] text-[#D4B57E]">
+            {t('phaseBadge')}
+          </p>
+          <h2 className="mt-3 font-[family-name:var(--font-display)] text-4xl font-semibold text-[#FFFDF7] sm:text-5xl">
+            {t('title')}
           </h2>
-          <p className="mx-auto mt-3 max-w-xl text-base text-[var(--color-text-secondary)]">
+          <p className="mt-3 text-sm leading-relaxed text-[#F4ECDD]/85">
             {t('privacyBody')}
           </p>
           <Link
             href="/create"
-            className="mt-6 inline-block rounded-[var(--radius-control)] bg-[var(--color-accent)] px-6 py-2.5 text-xs uppercase tracking-wider text-[var(--color-accent-contrast)] hover:opacity-90"
+            className="mt-7 inline-flex items-center gap-2 rounded-full border border-[#F4ECDD]/60 bg-[#3B0A11]/55 px-7 py-3 text-xs uppercase tracking-[0.18em] text-[#FFFDF7] hover:bg-[#FFFDF7] hover:text-[#3B0A11] transition-colors"
           >
-            {t('ctaPrimary')}
+            {t('ctaPrimary')} →
           </Link>
         </div>
       </section>

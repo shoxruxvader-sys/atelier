@@ -13,6 +13,46 @@ export interface CatalogAsset {
 
 const FALLBACK_ASSETS: CatalogAsset[] = [
   {
+    id: 'watercolor-peony-bouquet',
+    name: 'Heirloom Peony Bouquet',
+    category: 'flower',
+    url: '/assets/flowers/watercolor-peony-bouquet.webp',
+    licenseSource: 'Atelier Original Illustration',
+    isPremium: false,
+  },
+  {
+    id: 'watercolor-tulip-bouquet',
+    name: 'Crimson Tulip Ribbon Bouquet',
+    category: 'flower',
+    url: '/assets/flowers/watercolor-tulip-bouquet.webp',
+    licenseSource: 'Atelier Original Illustration',
+    isPremium: false,
+  },
+  {
+    id: 'watercolor-pink-lily',
+    name: 'Blush Oriental Lily',
+    category: 'flower',
+    url: '/assets/flowers/watercolor-pink-lily.webp',
+    licenseSource: 'Atelier Original Illustration',
+    isPremium: false,
+  },
+  {
+    id: 'watercolor-crimson-lily',
+    name: 'Vintage Crimson Lilies',
+    category: 'flower',
+    url: '/assets/flowers/watercolor-crimson-lily.webp',
+    licenseSource: 'Atelier Original Illustration',
+    isPremium: false,
+  },
+  {
+    id: 'watercolor-white-calla',
+    name: 'White Calla & Amaranthus',
+    category: 'flower',
+    url: '/assets/flowers/watercolor-white-calla.webp',
+    licenseSource: 'Atelier Original Illustration',
+    isPremium: false,
+  },
+  {
     id: 'botanical-rose',
     name: 'Garden Rose',
     category: 'flower',

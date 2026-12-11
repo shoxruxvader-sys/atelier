@@ -20,22 +20,48 @@
     font-family: var(--font-display);
   }
 
-  :where(button, [role="button"]) {
+  :where(button, [role="button"], a[class*="rounded-"]) {
     transition:
-      box-shadow 160ms ease-out,
+      box-shadow 180ms ease-out,
       transform 140ms ease-out,
-      background-color 160ms ease-out,
-      border-color 160ms ease-out;
+      background-color 180ms ease-out,
+      border-color 180ms ease-out;
   }
 
-  :where(button, [role="button"]):active:not(:disabled) {
-    transform: scale(0.98);
+  :where(button, [role="button"], a[class*="rounded-"]):active:not(:disabled) {
+    transform: scale(0.975);
+    box-shadow:
+      0 0 0 5px rgba(15, 23, 42, 0.38),
+      0 0 22px 4px rgba(15, 23, 42, 0.34) !important;
   }
 
   :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
     outline: 2px solid var(--color-accent);
     outline-offset: 3px;
   }
+}
+
+/* Dark-navy click tracking halo that remains visible even on fast clicks */
+@keyframes atelierNavyClickHalo {
+  0% {
+    box-shadow:
+      0 0 0 2px rgba(15, 23, 42, 0.55),
+      0 0 0 0 rgba(15, 23, 42, 0.45);
+  }
+  45% {
+    box-shadow:
+      0 0 0 7px rgba(15, 23, 42, 0.36),
+      0 0 24px 6px rgba(15, 23, 42, 0.28);
+  }
+  100% {
+    box-shadow:
+      0 0 0 11px rgba(15, 23, 42, 0),
+      0 0 28px 8px rgba(15, 23, 42, 0);
+  }
+}
+
+[data-navy-pulse="true"] {
+  animation: atelierNavyClickHalo 460ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 @keyframes atelierSealPulse {
@@ -70,6 +96,15 @@
   }
 }
 
+@keyframes atelierMarquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
 .atelier-seal-pulse {
   filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.35));
 }
@@ -90,9 +125,27 @@
   .atelier-album-spin {
     animation: atelierVinylSpin 14s linear infinite;
   }
+
+  .atelier-marquee-track {
+    animation: atelierMarquee 28s linear infinite;
+  }
 }
 
-/* 3D Envelope Mechanics (two-sided flap + spring card pocket) */
+/* Frosted architectural glass window panes (Maison Rouge reference) */
+.atelier-frosted-pane {
+  background: linear-gradient(
+    135deg,
+    rgba(255, 253, 247, 0.16) 0%,
+    rgba(74, 14, 23, 0.28) 100%
+  );
+  backdrop-filter: blur(12px) saturate(1.15);
+  -webkit-backdrop-filter: blur(12px) saturate(1.15);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 253, 247, 0.18),
+    inset 0 1px 18px rgba(255, 253, 247, 0.08);
+}
+
+/* 3D Envelope Mechanics (fixed z-index choreography + two-sided flap) */
 .atelier-perspective {
   perspective: 1200px;
 }
@@ -104,7 +157,7 @@
 }
 
 .atelier-flap--open {
-  transform: rotateX(172deg);
+  transform: rotateX(178deg);
 }
 
 .atelier-flap-face {
@@ -120,20 +173,20 @@
 
 .atelier-card-pocket {
   transition:
-    transform 0.78s cubic-bezier(0.22, 1, 0.36, 1) 0.22s,
-    opacity 0.45s ease 0.18s;
+    transform 0.78s cubic-bezier(0.22, 1, 0.36, 1) 0.28s,
+    opacity 0.45s ease 0.22s;
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .atelier-card-pocket {
     transition:
-      transform 0.85s linear(0, 0.42 18%, 1.04 48%, 0.99 72%, 1) 0.22s,
-      opacity 0.45s ease 0.18s;
+      transform 0.85s linear(0, 0.42 18%, 1.04 48%, 0.99 72%, 1) 0.28s,
+      opacity 0.45s ease 0.22s;
   }
 }
 
 .atelier-card-pocket--risen {
-  transform: translateY(-86px);
+  transform: translateY(-96px);
 }
 
 .atelier-unfold-panel {

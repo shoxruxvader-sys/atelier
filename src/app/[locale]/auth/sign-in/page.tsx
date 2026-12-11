@@ -68,18 +68,43 @@ function SignInInner() {
   };
 
   return (
-    <main className="mx-auto max-w-md px-4 py-14 sm:px-6">
-      <div className="rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface)] p-8 shadow-[var(--shadow-card)]">
-        <p className="text-xs uppercase tracking-[0.2em] text-[var(--color-accent-gold)]">
-          Atelier
-        </p>
-        <h1 className="mt-1 font-[family-name:var(--font-display)] text-3xl font-semibold">
+    <section className="relative flex min-h-[82vh] items-center justify-center overflow-hidden bg-[#420B13] px-4 py-14 sm:px-6">
+      {/* White roses on deep crimson background (matching hero floral atelier) */}
+      <img
+        src="/assets/editorial/hero-white-roses.webp"
+        alt=""
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-80"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 grid grid-cols-4 grid-rows-3"
+      >
+        {Array.from({ length: 12 }).map((_, i) => (
+          <div
+            key={i}
+            className="atelier-frosted-pane border-b border-r border-[#F4ECDD]/12"
+          />
+        ))}
+      </div>
+
+      {/* Sign-In Card with Watercolor Botanical Accent */}
+      <div className="relative z-10 w-full max-w-md overflow-hidden rounded-[10px] border border-[#F4ECDD]/30 bg-[#FFFDF7]/95 p-8 shadow-[0_28px_70px_rgba(16,4,8,0.5)] backdrop-blur-md">
+        <img
+          src="/assets/flowers/watercolor-white-calla.webp"
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-5 -top-5 h-28 w-28 object-contain opacity-85"
+        />
+
+        <p className="text-xs uppercase tracking-[0.24em] text-[#7C5C34]">Atelier</p>
+        <h1 className="mt-1 font-[family-name:var(--font-display)] text-3xl font-semibold text-[#221D17]">
           {mode === 'signin' ? t('signInTitle') : t('signUpTitle')}
         </h1>
-        <p className="mt-1.5 text-sm text-[var(--color-text-secondary)]">{t('subtitle')}</p>
+        <p className="mt-1.5 text-sm text-[#4A4136]">{t('subtitle')}</p>
 
         {isLoading ? (
-          <p className="mt-6 text-sm text-[var(--color-text-secondary)]">…</p>
+          <p className="mt-6 text-sm text-[#4A4136]">…</p>
         ) : !authConfigured ? (
           <div className="mt-6 space-y-3 rounded-[var(--radius-control)] border border-[var(--color-border)] bg-[var(--color-surface-muted)]/45 p-4 text-xs text-[var(--color-text-secondary)]">
             <p className="font-medium text-[var(--color-text-primary)]">{t('unconfiguredTitle')}</p>
@@ -94,7 +119,7 @@ function SignInInner() {
         ) : (
           <form onSubmit={handleSubmit} className="mt-6 space-y-4">
             <div>
-              <label className="block text-xs uppercase tracking-wider text-[var(--color-text-secondary)]">
+              <label className="block text-xs uppercase tracking-wider text-[#4A4136]">
                 {t('emailLabel')}
               </label>
               <input
@@ -102,12 +127,12 @@ function SignInInner() {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="mt-1 w-full rounded-[var(--radius-control)] border border-[var(--color-border)] bg-transparent px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-[var(--radius-control)] border border-[#221D17]/20 bg-white px-3 py-2 text-sm text-[#221D17]"
               />
             </div>
 
             <div>
-              <label className="block text-xs uppercase tracking-wider text-[var(--color-text-secondary)]">
+              <label className="block text-xs uppercase tracking-wider text-[#4A4136]">
                 {t('passwordLabel')}
               </label>
               <input
@@ -116,7 +141,7 @@ function SignInInner() {
                 minLength={6}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="mt-1 w-full rounded-[var(--radius-control)] border border-[var(--color-border)] bg-transparent px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-[var(--radius-control)] border border-[#221D17]/20 bg-white px-3 py-2 text-sm text-[#221D17]"
               />
             </div>
 
@@ -126,7 +151,7 @@ function SignInInner() {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full rounded-[var(--radius-control)] bg-[var(--color-accent)] px-4 py-2.5 text-sm font-medium text-white disabled:opacity-40 cursor-pointer"
+              className="w-full rounded-full bg-[#1B2438] px-4 py-2.5 text-xs font-semibold uppercase tracking-[0.16em] text-[#FFFDF7] disabled:opacity-40 cursor-pointer"
             >
               {submitting ? '…' : mode === 'signin' ? t('signInBtn') : t('signUpBtn')}
             </button>
@@ -134,14 +159,14 @@ function SignInInner() {
             <button
               type="button"
               onClick={() => setMode(mode === 'signin' ? 'signup' : 'signin')}
-              className="w-full text-center text-xs text-[var(--color-text-secondary)] underline cursor-pointer"
+              className="w-full text-center text-xs text-[#4A4136] underline cursor-pointer"
             >
               {mode === 'signin' ? t('switchToSignUp') : t('switchToSignIn')}
             </button>
           </form>
         )}
       </div>
-    </main>
+    </section>
   );
 }
 

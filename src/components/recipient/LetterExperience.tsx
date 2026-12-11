@@ -128,9 +128,14 @@ export function LetterExperience({
 
                 <div
                   className={`atelier-card-pocket pointer-events-none absolute inset-x-5 top-3 rounded-[4px] border border-[#B08D57]/45 p-5 text-left shadow-md ${
-                    stage === 'opening' ? 'atelier-card-pocket--risen z-25' : 'z-10'
+                    stage === 'opening' ? 'atelier-card-pocket--risen' : ''
                   } h-44`}
-                  style={{ backgroundColor: palette.hex, color: palette.ink, fontFamily }}
+                  style={{
+                    backgroundColor: palette.hex,
+                    color: palette.ink,
+                    fontFamily,
+                    zIndex: 15,
+                  }}
                 >
                   <p className="text-[10px] uppercase tracking-[0.22em] text-[#7C5C34]">
                     {config.occasion}
@@ -145,7 +150,8 @@ export function LetterExperience({
 
                 <svg
                   viewBox="0 0 420 250"
-                  className="pointer-events-none absolute inset-0 z-30 h-full w-full rounded-[6px]"
+                  className="pointer-events-none absolute inset-0 h-full w-full rounded-[6px]"
+                  style={{ zIndex: 25 }}
                   preserveAspectRatio="none"
                   aria-hidden="true"
                 >
@@ -161,8 +167,9 @@ export function LetterExperience({
 
                 <div
                   className={`atelier-flap pointer-events-none absolute inset-x-0 top-0 h-[142px] ${
-                    stage === 'opening' ? 'atelier-flap--open z-15' : 'z-35'
+                    stage === 'opening' ? 'atelier-flap--open' : ''
                   }`}
+                  style={{ zIndex: stage === 'opening' ? 8 : 35 }}
                 >
                   <svg
                     viewBox="0 0 420 142"
@@ -194,9 +201,10 @@ export function LetterExperience({
                 </div>
 
                 <div
-                  className={`absolute left-1/2 top-[122px] z-40 -translate-x-1/2 -translate-y-1/2 transition-all duration-400 ${
+                  className={`pointer-events-none absolute left-1/2 top-[122px] -translate-x-1/2 -translate-y-1/2 transition-all duration-400 ${
                     stage === 'opening' ? 'scale-125 opacity-0' : ''
                   }`}
+                  style={{ zIndex: 45 }}
                 >
                   <img
                     src={`/assets/seals/${sealId}.webp`}

@@ -25,7 +25,7 @@ describe('Asset catalog and resolution', () => {
 
   it('filters assets by category', async () => {
     const { assets } = await getCatalogAssets('flower');
-    expect(assets.length).toBe(4);
+    expect(assets.length).toBeGreaterThanOrEqual(9);
     expect(assets.every((a) => a.category === 'flower')).toBe(true);
   });
 });
