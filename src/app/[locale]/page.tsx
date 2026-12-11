@@ -36,7 +36,7 @@ export default async function HomePage({
   return (
     <div className="bg-[#420B13] text-[#F4ECDD]">
       {/* 1. Full-Bleed Crimson Hero with Frosted Glass Window Panes over White Roses */}
-      <section className="relative min-h-[580px] overflow-hidden bg-[#4A0E17] lg:min-h-[660px]">
+      <section id="home-top" className="relative min-h-[580px] overflow-hidden bg-[#4A0E17] lg:min-h-[660px]">
         {/* Background White Roses on Deep Crimson */}
         <img
           src="/assets/editorial/hero-white-roses.webp"
@@ -136,7 +136,7 @@ export default async function HomePage({
       </div>
 
       {/* 3. Tall Editorial Collections Gallery (3 vertical portrait cards on deep crimson) */}
-      <section className="mx-auto max-w-6xl px-6 py-20 lg:px-10">
+      <section id="section-collections" className="mx-auto max-w-6xl px-6 py-20 lg:px-10">
         <p className="text-[11px] uppercase tracking-[0.26em] text-[#D4B57E]">
           — {t('collectionsEyebrow')}
         </p>
@@ -226,7 +226,7 @@ export default async function HomePage({
           </div>
 
           {/* Occasions Preview */}
-          <div className="mt-20">
+          <div id="section-occasions" className="mt-20">
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
                 <p className="text-[11px] uppercase tracking-[0.26em] text-[#7C5C34]">
@@ -259,7 +259,7 @@ export default async function HomePage({
       </section>
 
       {/* 5. Full-Bleed Signature Floral Banner ("The Atelier Edit") */}
-      <section className="relative flex min-h-[420px] items-center justify-center overflow-hidden bg-[#2A060B] px-6 py-20 text-center">
+      <section id="section-create" className="relative flex min-h-[420px] items-center justify-center overflow-hidden bg-[#2A060B] px-6 py-20 text-center">
         <img
           src="/assets/editorial/banner-bouquet-edit.webp"
           alt="Signature crimson floral arrangement"

@@ -2,6 +2,11 @@
 @import "../styles/tokens.css";
 
 @layer base {
+  html {
+    scroll-padding-top: 76px;
+    scroll-behavior: smooth;
+  }
+
   html,
   body {
     background-color: var(--color-background);
@@ -194,4 +199,21 @@
   transition:
     transform 0.7s cubic-bezier(0.22, 1, 0.36, 1),
     opacity 0.45s ease;
+}
+
+.atelier-nav-scroll {
+  overflow-x: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.atelier-nav-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.atelier-nav-item {
+  transition:
+    background-color 200ms ease,
+    color 200ms ease,
+    border-color 200ms ease;
 }
