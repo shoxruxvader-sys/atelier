@@ -59,10 +59,10 @@ function StudioBody({ children }: { children: React.ReactNode }) {
         </div>
       ) : (
         <div className="grid gap-6 lg:grid-cols-[1.22fr_0.78fr] lg:items-start">
-          <div key={pathname} className="collage-board step-board-enter p-5 sm:p-8">
+          <div key={pathname} className="collage-board step-board-enter min-w-0 p-5 sm:p-8">
             {children}
           </div>
-          <aside className="collage-board hidden lg:block lg:sticky lg:top-24 p-5">
+          <aside className="collage-board hidden min-w-0 lg:block lg:sticky lg:top-24 lg:max-h-[calc(100vh-7.5rem)] lg:overflow-y-auto p-5">
             <p className="font-label-sans mb-3 text-center text-[11px] uppercase tracking-[0.24em] text-[var(--color-accent-gold)]">
               {t('livePreviewLabel')}
             </p>

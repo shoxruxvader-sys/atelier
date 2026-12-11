@@ -252,7 +252,7 @@ export default function StationeryStepPage() {
           </div>
         </div>
 
-        <aside className="collage-board p-5 lg:sticky lg:top-24">
+        <aside className="collage-board min-w-0 p-5 lg:sticky lg:top-24 lg:max-h-[calc(100vh-7.5rem)] lg:overflow-y-auto">
           <p className="font-label-sans mb-3 text-center text-[11px] uppercase tracking-[0.24em] text-[var(--color-accent-gold)]">
             {t('livePreviewLabel')}
           </p>

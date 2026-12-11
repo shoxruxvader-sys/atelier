@@ -116,7 +116,7 @@ export function StationeryPreview({
       {/* Letter Card Preview: 9:16 Floral Background Template OR Ornate Arch Paper */}
       {floralBg ? (
         <div
-          className="mx-auto w-full max-w-[320px] rounded-[16px] p-2 transition-colors duration-400"
+          className="mx-auto w-full max-w-[270px] rounded-[16px] p-2 transition-colors duration-400"
           style={{ backgroundColor: floralBg.pageBackdrop ?? 'transparent' }}
         >
           <div
@@ -167,7 +167,7 @@ export function StationeryPreview({
 
             {/* Per-template Safe Area (long letters scroll cleanly inside) */}
             <div
-              className="absolute z-20 flex flex-col overflow-y-auto overscroll-contain pr-1"
+              className="absolute z-20 flex flex-col overflow-x-hidden overflow-y-auto overscroll-contain pr-1"
               style={{
                 top: floralBg.safeArea.top,
                 right: floralBg.safeArea.right,
@@ -175,19 +175,19 @@ export function StationeryPreview({
                 left: floralBg.safeArea.left,
               }}
             >
-              <div className="my-auto space-y-2.5 text-center">
+              <div className="my-auto min-w-0 space-y-2.5 text-center">
                 {config.content.title.trim() && (
-                  <p className="font-script-accent text-2xl leading-snug" style={{ color: floralBg.textColor }}>
+                  <p className="font-script-accent break-words [overflow-wrap:anywhere] text-2xl leading-snug" style={{ color: floralBg.textColor }}>
                     {config.content.title}
                   </p>
                 )}
-                <p className="text-sm font-medium italic" style={{ color: floralBg.mutedColor }}>
+                <p className="break-words [overflow-wrap:anywhere] text-sm font-medium italic" style={{ color: floralBg.mutedColor }}>
                   {greeting}
                 </p>
-                <p className="whitespace-pre-line text-left text-[14px] leading-relaxed">
+                <p className="whitespace-pre-line break-words [overflow-wrap:anywhere] text-left text-[14px] leading-relaxed">
                   {body}
                 </p>
-                <p className="pt-1 text-right font-script-accent text-xl" style={{ color: floralBg.mutedColor }}>
+                <p className="break-words [overflow-wrap:anywhere] pt-1 text-right font-script-accent text-xl" style={{ color: floralBg.mutedColor }}>
                   — {signature}
                 </p>
               </div>
@@ -261,17 +261,17 @@ export function StationeryPreview({
               );
             })}
 
-          <div className="relative z-10 space-y-3 text-center">
+          <div className="relative z-10 min-w-0 space-y-3 text-center">
             {config.content.title.trim() && (
-              <p className="font-script-accent text-2xl" style={{ color: palette.ink }}>
+              <p className="font-script-accent break-words [overflow-wrap:anywhere] text-2xl" style={{ color: palette.ink }}>
                 {config.content.title}
               </p>
             )}
-            <p className="text-sm italic" style={{ color: palette.muted }}>
+            <p className="break-words [overflow-wrap:anywhere] text-sm italic" style={{ color: palette.muted }}>
               {greeting}
             </p>
-            <p className="line-clamp-5 whitespace-pre-line text-left text-base leading-7">{body}</p>
-            <p className="pt-2 text-right font-script-accent text-xl" style={{ color: palette.muted }}>
+            <p className="line-clamp-5 whitespace-pre-line break-words [overflow-wrap:anywhere] text-left text-base leading-7">{body}</p>
+            <p className="break-words [overflow-wrap:anywhere] pt-2 text-right font-script-accent text-xl" style={{ color: palette.muted }}>
               — {signature}
             </p>
           </div>

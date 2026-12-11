@@ -227,7 +227,7 @@ export default function MusicStepPage() {
               </div>
             </div>
 
-            {config.music.mediaId && (
+            {config.music.mediaId ? (
               <div className="space-y-3 pt-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="text-xs font-medium text-[#465824]">{t('musicUploadedReady')}</p>
@@ -242,6 +242,56 @@ export default function MusicStepPage() {
 
                 {/* Live shared SongPlayer card (recipient always presses Play) */}
                 <SongPlayer music={config.music} allowFloating={false} />
+              </div>
+            ) : (
+              <div className="pt-2">
+                <section
+                  aria-label={tPlayer('cardLabel')}
+                  className="mx-auto w-full max-w-[380px] rounded-[24px] border-2 border-[#f1e6d6]/75 bg-[#5a0f1f] px-6 py-7 text-center text-[#f1e6d6] shadow-[0_16px_40px_rgba(32,4,12,0.36)]"
+                >
+                  <div
+                    aria-hidden="true"
+                    className="relative mx-auto flex h-[128px] w-[128px] items-center justify-center rounded-full shadow-lg ring-2 ring-[#b79a62]/55"
+                  >
+                    <div
+                      className="atelier-vinyl-idle absolute inset-0 rounded-full"
+                      style={{
+                        background:
+                          'repeating-radial-gradient(circle at center, #181416 0px, #181416 2px, #2a2125 3px, #141012 5px)',
+                      }}
+                    >
+                      <div className="absolute inset-[31%] flex items-center justify-center rounded-full border border-[#b79a62] bg-[#6f7a3a]">
+                        <div className="h-[14px] w-[14px] rounded-full bg-[#181416] ring-2 ring-[#f1e6d6]/65" />
+                      </div>
+                    </div>
+                  </div>
+                  <h3 className="mt-4 font-[family-name:var(--font-display)] text-xl font-semibold text-[#f1e6d6]">
+                    {config.music.title?.trim() || tPlayer('defaultTitle')}
+                  </h3>
+                  {config.music.artist?.trim() && (
+                    <p className="mt-1 text-xs italic text-[#d9be86]">{config.music.artist}</p>
+                  )}
+                  <div aria-hidden="true" className="mt-4 flex h-[22px] items-end justify-center gap-[4px]">
+                    {Array.from({ length: 18 }).map((_, idx) => (
+                      <span key={idx} className="h-[6px] w-[3px] rounded-full bg-[#d9be86]/70" />
+                    ))}
+                  </div>
+                  <div className="mt-4 flex items-center gap-3 text-[11px] text-[#f1e6d6]/70">
+                    <span>0:00</span>
+                    <div className="h-[3px] flex-1 rounded-full bg-[#f1e6d6]/20" />
+                    <span>0:00</span>
+                  </div>
+                  <label
+                    htmlFor="song-upload-input"
+                    className="mt-4 inline-flex h-[52px] w-[52px] items-center justify-center rounded-full bg-[#c9a96e] text-[#1b2438] shadow-md hover:brightness-105 cursor-pointer"
+                    title={tPlayer('uploadSong')}
+                  >
+                    <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                      <path d="M5 3.5L16.5 10L5 16.5V3.5Z" />
+                    </svg>
+                  </label>
+                  <p className="mt-2 text-xs text-[#f1e6d6]/75">{tPlayer('tapToPlay')}</p>
+                </section>
               </div>
             )}
           </div>

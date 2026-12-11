@@ -353,7 +353,7 @@ export function LetterExperience({
                   })}
 
                 <div
-                  className="absolute z-20 flex flex-col overflow-y-auto overscroll-contain pr-1"
+                  className="absolute z-20 flex flex-col overflow-x-hidden overflow-y-auto overscroll-contain pr-1"
                   style={{
                     top: floralBg.safeArea.top,
                     right: floralBg.safeArea.right,
@@ -361,25 +361,25 @@ export function LetterExperience({
                     left: floralBg.safeArea.left,
                   }}
                 >
-                  <div className="my-auto space-y-4">
+                  <div className="my-auto min-w-0 space-y-4">
                     {config.content.recipient && (
-                      <p className="text-base font-medium italic sm:text-lg" style={{ color: floralBg.mutedColor }}>
+                      <p className="break-words [overflow-wrap:anywhere] text-base font-medium italic sm:text-lg" style={{ color: floralBg.mutedColor }}>
                         {config.content.recipient}
                       </p>
                     )}
 
                     {config.content.title && (
-                      <h2 className="font-script-accent text-3xl leading-snug sm:text-4xl">
+                      <h2 className="font-script-accent break-words [overflow-wrap:anywhere] text-3xl leading-snug sm:text-4xl">
                         {config.content.title}
                       </h2>
                     )}
 
-                    <div className="whitespace-pre-wrap text-base leading-7 sm:text-lg sm:leading-8">
+                    <div className="whitespace-pre-wrap break-words [overflow-wrap:anywhere] text-base leading-7 sm:text-lg sm:leading-8">
                       {config.content.body || (isPreview ? '—' : '')}
                     </div>
 
                     {config.content.signature && (
-                      <p className="pt-2 text-right font-script-accent text-2xl" style={{ color: floralBg.mutedColor }}>
+                      <p className="break-words [overflow-wrap:anywhere] pt-2 text-right font-script-accent text-2xl" style={{ color: floralBg.mutedColor }}>
                         — {config.content.signature}
                       </p>
                     )}
@@ -439,23 +439,23 @@ export function LetterExperience({
                   );
                 })}
 
-              <div className="relative z-20 mx-auto max-w-prose space-y-5">
+              <div className="relative z-20 mx-auto min-w-0 max-w-prose space-y-5">
                 {config.content.recipient && (
-                  <p className="text-lg italic" style={{ color: palette.muted }}>
+                  <p className="break-words [overflow-wrap:anywhere] text-lg italic" style={{ color: palette.muted }}>
                     {config.content.recipient}
                   </p>
                 )}
 
                 {config.content.title && (
-                  <h2 className="text-3xl font-semibold tracking-tight">{config.content.title}</h2>
+                  <h2 className="break-words [overflow-wrap:anywhere] text-3xl font-semibold tracking-tight">{config.content.title}</h2>
                 )}
 
-                <div className="whitespace-pre-wrap text-xl leading-8">
+                <div className="whitespace-pre-wrap break-words [overflow-wrap:anywhere] text-xl leading-8">
                   {config.content.body || (isPreview ? '—' : '')}
                 </div>
 
                 {config.content.signature && (
-                  <p className="pt-4 text-right text-lg italic" style={{ color: palette.muted }}>
+                  <p className="break-words [overflow-wrap:anywhere] pt-4 text-right text-lg italic" style={{ color: palette.muted }}>
                     — {config.content.signature}
                   </p>
                 )}
