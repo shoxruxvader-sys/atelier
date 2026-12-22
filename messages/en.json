@@ -224,6 +224,10 @@
     "publishCopyBtn": "Copy link",
     "publishCopied": "Copied!",
     "publishOpenLink": "Open letter",
+    "publishShareTelegram": "Telegram",
+    "publishShareWhatsApp": "WhatsApp",
+    "publishShareNative": "Share…",
+    "publishShareText": "I wrote a personal letter for you in Atelier — tap to break the seal:",
     "publishUnpublishBtn": "Unpublish & revoke link"
   },
   "recipient": {
@@ -233,6 +237,9 @@
     "openLetter": "Open letter",
     "skipAnimation": "Skip animation",
     "replayOpening": "Replay opening",
+    "saveKeepsake": "Save / Print",
+    "writeBackPrompt": "Want to reply with your own keepsake letter?",
+    "writeBackCta": "Write a letter back",
     "playMusic": "Play music",
     "pauseMusic": "Pause music",
     "muteMusic": "Mute",

@@ -224,6 +224,10 @@
     "publishCopyBtn": "Копировать ссылку",
     "publishCopied": "Скопировано!",
     "publishOpenLink": "Открыть письмо",
+    "publishShareTelegram": "Telegram",
+    "publishShareWhatsApp": "WhatsApp",
+    "publishShareNative": "Поделиться…",
+    "publishShareText": "Я написал(а) для вас личное письмо в Atelier — нажмите, чтобы открыть печать:",
     "publishUnpublishBtn": "Снять с публикации"
   },
   "recipient": {
@@ -233,6 +237,9 @@
     "openLetter": "Открыть письмо",
     "skipAnimation": "Пропустить анимацию",
     "replayOpening": "Повторить открытие",
+    "saveKeepsake": "Сохранить / Печать",
+    "writeBackPrompt": "Хотите отправить ответное памятное письмо?",
+    "writeBackCta": "Написать ответ",
     "playMusic": "Включить музыку",
     "pauseMusic": "Пауза",
     "muteMusic": "Без звука",

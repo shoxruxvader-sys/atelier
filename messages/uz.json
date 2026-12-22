@@ -224,6 +224,10 @@
     "publishCopyBtn": "Nusxalash",
     "publishCopied": "Nusxalandi!",
     "publishOpenLink": "Xatni ochish",
+    "publishShareTelegram": "Telegram",
+    "publishShareWhatsApp": "WhatsApp",
+    "publishShareNative": "Ulashish…",
+    "publishShareText": "Siz uchun Atelier’da samimiy xat yozdim — muhrni ochish uchun bosing:",
     "publishUnpublishBtn": "Nashrdan olish"
   },
   "recipient": {
@@ -233,6 +237,9 @@
     "openLetter": "Xatni ochish",
     "skipAnimation": "Animatsiyani o‘tkazib yuborish",
     "replayOpening": "Qayta ochish",
+    "saveKeepsake": "Saqlash / Chop etish",
+    "writeBackPrompt": "Javoban o‘zingiz ham esdalik xat yozmoqchimisiz?",
+    "writeBackCta": "Javob xati yozish",
     "playMusic": "Musiqani yoqish",
     "pauseMusic": "To‘xtatish",
     "muteMusic": "Ovozsiz",

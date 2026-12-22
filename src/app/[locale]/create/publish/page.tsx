@@ -323,6 +323,42 @@ export default function PublishStepPage() {
               </Link>
             </div>
 
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              <a
+                href={`https://t.me/share/url?url=${encodeURIComponent(fullShareUrl)}&text=${encodeURIComponent(t('publishShareText'))}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-label-sans inline-flex min-h-[40px] items-center gap-1.5 rounded-[var(--radius-pill)] border border-[#b79a62]/60 bg-[#fffdf9] px-3.5 py-1.5 text-xs font-medium text-[#2d181c] hover:bg-[#f1e6d6]"
+              >
+                ✈ {t('publishShareTelegram')}
+              </a>
+              <a
+                href={`https://wa.me/?text=${encodeURIComponent(`${t('publishShareText')} ${fullShareUrl}`)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-label-sans inline-flex min-h-[40px] items-center gap-1.5 rounded-[var(--radius-pill)] border border-[#b79a62]/60 bg-[#fffdf9] px-3.5 py-1.5 text-xs font-medium text-[#2d181c] hover:bg-[#f1e6d6]"
+              >
+                💬 {t('publishShareWhatsApp')}
+              </a>
+              {typeof navigator !== 'undefined' && typeof navigator.share === 'function' && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    void navigator
+                      .share({
+                        title: config.content.title || 'Atelier',
+                        text: t('publishShareText'),
+                        url: fullShareUrl,
+                      })
+                      .catch(() => {});
+                  }}
+                  className="font-label-sans inline-flex min-h-[40px] items-center gap-1.5 rounded-[var(--radius-pill)] border border-[#b79a62]/60 bg-[#fffdf9] px-3.5 py-1.5 text-xs font-medium text-[#2d181c] hover:bg-[#f1e6d6] cursor-pointer"
+                >
+                  ↗ {t('publishShareNative')}
+                </button>
+              )}
+            </div>
+
             <button
               type="button"
               disabled={unpublishing}
@@ -333,8 +369,8 @@ export default function PublishStepPage() {
             </button>
           </div>
         )}
-        {/* Live 9:16 letter background preview inside Publish step */}
-        <div className="pt-2">
+        {/* Live 9:16 letter background preview inside Publish step (mobile only; desktop shows sticky sidebar) */}
+        <div className="pt-2 lg:hidden">
           <StationeryPreview
             config={config}
             sampleGreeting={t('sampleGreeting')}
