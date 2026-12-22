@@ -104,11 +104,11 @@ export function CreationProvider({ children }: { children: React.ReactNode }) {
         return;
       }
 
-      // If no explicit draftId changed and we already initialized on mount, skip
-      if (!queryDraftId && initializedRef.current) {
+      // If no explicit draftId changed and we already have a loaded creation, skip
+      if (!queryDraftId && initializedRef.current && creationIdRef.current) {
+        setIsLoading(false);
         return;
       }
-      initializedRef.current = true;
 
       const hasTemplateStarter = Boolean(queryCollection || queryTemplate || queryOccasion);
       const requestedId =
@@ -121,12 +121,34 @@ export function CreationProvider({ children }: { children: React.ReactNode }) {
           if (res.ok) {
             const data = await res.json();
             if (cancelled) return;
+            // If user clicked "Create a letter" (no explicit draftId) after publishing,
+            // start a fresh draft instead of reloading the already-published letter.
+            if (!queryDraftId && data.status === 'published') {
+              await createFreshDraft();
+              if (!cancelled) initializedRef.current = true;
+              return;
+            }
+            let resolvedConfig: CreationConfig = data.config;
+            let resolvedSaveState: SaveState = 'saved';
+            try {
+              const cachedRaw = localStorage.getItem(offlineKey(data.id));
+              if (cachedRaw) {
+                const parsedCached = JSON.parse(cachedRaw) as CreationConfig;
+                if (parsedCached && parsedCached.schemaVersion === 1) {
+                  resolvedConfig = parsedCached;
+                  resolvedSaveState = 'unsaved';
+                }
+              }
+            } catch {
+              // ignore malformed local cache
+            }
             setCreationId(data.id);
             setVersion(data.version);
-            setConfig(data.config);
-            setSaveState('saved');
+            setConfig(resolvedConfig);
+            setSaveState(resolvedSaveState);
             setConflict(null);
             sessionStorage.setItem(ACTIVE_ID_KEY, data.id);
+            initializedRef.current = true;
             setIsLoading(false);
             return;
           }
@@ -136,6 +158,7 @@ export function CreationProvider({ children }: { children: React.ReactNode }) {
       }
       if (!cancelled) {
         await createFreshDraft();
+        if (!cancelled) initializedRef.current = true;
       }
     };
     void init();

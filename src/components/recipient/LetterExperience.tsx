@@ -278,7 +278,7 @@ export function LetterExperience({
             <button
               type="button"
               onClick={handleOpen}
-              className="rounded-[var(--radius-control)] bg-[var(--color-accent)] px-6 py-2.5 text-xs font-medium uppercase tracking-wider text-white shadow-sm hover:opacity-90 cursor-pointer"
+              className="rounded-[var(--radius-control)] bg-[var(--color-accent)] px-6 py-2.5 text-xs font-medium uppercase tracking-wider text-[var(--color-accent-contrast)] shadow-sm hover:opacity-90 cursor-pointer"
             >
               {t('openLetter')}
             </button>

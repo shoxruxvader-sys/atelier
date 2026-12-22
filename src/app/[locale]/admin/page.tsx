@@ -236,7 +236,7 @@ export default function AdminPage() {
                 <button
                   type="submit"
                   disabled={savingOccasion}
-                  className="rounded-[var(--radius-control)] bg-[var(--color-accent)] px-4 py-2 text-xs uppercase tracking-wider text-white disabled:opacity-40 cursor-pointer"
+                  className="rounded-[var(--radius-control)] bg-[var(--color-accent)] px-4 py-2 text-xs uppercase tracking-wider text-[var(--color-accent-contrast)] disabled:opacity-40 cursor-pointer"
                 >
                   {savingOccasion ? t('saving') : t('addBtn')}
                 </button>

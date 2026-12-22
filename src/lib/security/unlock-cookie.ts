@@ -4,7 +4,14 @@ import type { NextRequest } from 'next/server';
 const FALLBACK_DEV_SECRET = 'atelier-local-dev-unlock-secret';
 
 function getUnlockSecret(): string {
-  return process.env.GUEST_SESSION_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY || FALLBACK_DEV_SECRET;
+  const secret = process.env.GUEST_SESSION_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (secret) return secret;
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error(
+      'Missing GUEST_SESSION_SECRET (or SUPABASE_SERVICE_ROLE_KEY) in production for unlock cookie signing',
+    );
+  }
+  return FALLBACK_DEV_SECRET;
 }
 
 export function unlockCookieName(slug: string): string {

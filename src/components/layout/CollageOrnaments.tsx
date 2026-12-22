@@ -16,7 +16,7 @@ export function CollageOrnaments() {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-20 overflow-hidden select-none"
+      className="pointer-events-none fixed inset-0 z-0 hidden overflow-hidden select-none xl:block"
     >
       {/* Top-left botanical floral sprig */}
       <svg

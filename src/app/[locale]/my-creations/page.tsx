@@ -26,6 +26,7 @@ export default function MyCreationsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   const loadCreations = useCallback(async () => {
     setLoading(true);
@@ -84,6 +85,7 @@ export default function MyCreationsPage() {
       const res = await fetch(`/api/v1/creations/${id}`, { method: 'DELETE' });
       if (!res.ok) throw new Error('Delete failed');
       setItems((prev) => prev.filter((item) => item.id !== id));
+      setConfirmDeleteId(null);
     } catch {
       setError(t('actionFailed'));
     } finally {
@@ -119,7 +121,7 @@ export default function MyCreationsPage() {
           )}
           <Link
             href="/create"
-            className="rounded-[var(--radius-control)] bg-[var(--color-accent)] px-4 py-2 text-xs uppercase tracking-wider text-white"
+            className="rounded-[var(--radius-control)] bg-[var(--color-accent)] px-4 py-2 text-xs uppercase tracking-wider text-[var(--color-accent-contrast)]"
           >
             {t('newLetterBtn')}
           </Link>
@@ -149,7 +151,7 @@ export default function MyCreationsPage() {
             <p className="mt-2 text-sm text-[var(--color-text-secondary)]">{t('emptyBody')}</p>
             <Link
               href="/create"
-              className="mt-5 inline-block rounded-[var(--radius-control)] bg-[var(--color-accent)] px-5 py-2.5 text-xs uppercase tracking-wider text-white"
+              className="mt-5 inline-block rounded-[var(--radius-control)] bg-[var(--color-accent)] px-5 py-2.5 text-xs uppercase tracking-wider text-[var(--color-accent-contrast)]"
             >
               {t('newLetterBtn')}
             </Link>
@@ -203,7 +205,7 @@ export default function MyCreationsPage() {
                     <>
                       <Link
                         href={`/l/${item.shareSlug}`}
-                        className="rounded-[var(--radius-control)] bg-[var(--color-accent)] px-3 py-1.5 text-xs font-medium text-white"
+                        className="rounded-[var(--radius-control)] bg-[var(--color-accent)] px-3 py-1.5 text-xs font-medium text-[var(--color-accent-contrast)]"
                       >
                         {t('openShareBtn')}
                       </Link>
@@ -218,14 +220,34 @@ export default function MyCreationsPage() {
                     </>
                   )}
 
-                  <button
-                    type="button"
-                    disabled={busyId === item.id}
-                    onClick={() => handleDelete(item.id)}
-                    className="rounded-[var(--radius-control)] border border-[var(--color-danger)]/40 px-3 py-1.5 text-xs text-[var(--color-danger)] cursor-pointer"
-                  >
-                    {t('deleteBtn')}
-                  </button>
+                  {confirmDeleteId === item.id ? (
+                    <span className="inline-flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        disabled={busyId === item.id}
+                        onClick={() => handleDelete(item.id)}
+                        className="rounded-[var(--radius-control)] bg-[var(--color-danger)] px-3 py-1.5 text-xs font-medium text-white cursor-pointer"
+                      >
+                        ✓ {t('deleteBtn')}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDeleteId(null)}
+                        className="rounded-[var(--radius-control)] border border-[var(--color-border)] px-2.5 py-1.5 text-xs text-[var(--color-text-secondary)] cursor-pointer"
+                      >
+                        ✕
+                      </button>
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={busyId === item.id}
+                      onClick={() => setConfirmDeleteId(item.id)}
+                      className="rounded-[var(--radius-control)] border border-[var(--color-danger)]/40 px-3 py-1.5 text-xs text-[var(--color-danger)] cursor-pointer"
+                    >
+                      {t('deleteBtn')}
+                    </button>
+                  )}
                 </div>
               </div>
             ))}

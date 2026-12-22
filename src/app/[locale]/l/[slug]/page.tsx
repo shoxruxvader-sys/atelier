@@ -166,7 +166,7 @@ export default function RecipientLetterPage() {
               <button
                 type="submit"
                 disabled={unlocking}
-                className="w-full rounded-[var(--radius-control)] bg-[var(--color-accent)] px-4 py-2.5 text-sm font-medium text-white disabled:opacity-40 cursor-pointer"
+                className="w-full rounded-[var(--radius-control)] bg-[var(--color-accent)] px-4 py-2.5 text-sm font-medium text-[var(--color-accent-contrast)] disabled:opacity-40 cursor-pointer"
               >
                 {unlocking ? t('unlocking') : t('unlockBtn')}
               </button>

@@ -10,6 +10,7 @@ import {
   buildUnlockRateLimitKey,
   extractClientIp,
   unlockRateLimiter,
+  unlockSlugRateLimiter,
 } from '@/lib/security/rate-limit';
 import { createUnlockToken, unlockCookieName } from '@/lib/security/unlock-cookie';
 
@@ -23,14 +24,19 @@ export async function POST(
 ) {
   const { slug } = await context.params;
   const rateLimitKey = buildUnlockRateLimitKey(extractClientIp(req), slug);
-  const limitStatus = unlockRateLimiter.check(rateLimitKey);
-  if (!limitStatus.allowed) {
+  const ipLimitStatus = unlockRateLimiter.check(rateLimitKey);
+  const slugLimitStatus = unlockSlugRateLimiter.check(slug);
+  if (!ipLimitStatus.allowed || !slugLimitStatus.allowed) {
+    const retryAfterSeconds = Math.max(
+      ipLimitStatus.retryAfterSeconds,
+      slugLimitStatus.retryAfterSeconds,
+    );
     const res = apiError(
       'RATE_LIMITED',
       'Too many failed passcode attempts. Please try again later.',
-      { retryAfterSeconds: limitStatus.retryAfterSeconds },
+      { retryAfterSeconds },
     );
-    res.headers.set('Retry-After', String(limitStatus.retryAfterSeconds));
+    res.headers.set('Retry-After', String(retryAfterSeconds));
     return res;
   }
 
@@ -50,11 +56,13 @@ export async function POST(
     const valid = await verifyPassword(parsed.data.password.trim(), share.passwordHash);
     if (!valid) {
       unlockRateLimiter.recordFailure(rateLimitKey);
+      unlockSlugRateLimiter.recordFailure(slug);
       return apiError('FORBIDDEN', 'Incorrect passcode');
     }
   }
 
   unlockRateLimiter.reset(rateLimitKey);
+  unlockSlugRateLimiter.reset(slug);
   await logCreationEvent(creation.id, 'unlocked');
 
   const response = NextResponse.json({

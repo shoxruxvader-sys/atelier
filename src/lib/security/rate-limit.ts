@@ -112,14 +112,29 @@ export const unlockRateLimiter = createInMemoryRateLimiter({
   windowMs: 10 * 60 * 1000,
 });
 
+/**
+ * Secondary per-slug cap (20 failures / 10 min) so rotating X-Forwarded-For
+ * headers cannot bypass brute-force protection on a single protected letter.
+ */
+export const unlockSlugRateLimiter = createInMemoryRateLimiter({
+  maxFailures: 20,
+  windowMs: 10 * 60 * 1000,
+});
+
 export function extractClientIp(req: NextRequest): string {
+  // Prefer platform-set Vercel header (not spoofable by clients) before generic headers
+  const vercelForwarded = req.headers.get('x-vercel-forwarded-for');
+  if (vercelForwarded) {
+    const first = vercelForwarded.split(',')[0]?.trim();
+    if (first) return first;
+  }
+  const realIp = req.headers.get('x-real-ip')?.trim();
+  if (realIp) return realIp;
   const forwardedFor = req.headers.get('x-forwarded-for');
   if (forwardedFor) {
     const first = forwardedFor.split(',')[0]?.trim();
     if (first) return first;
   }
-  const realIp = req.headers.get('x-real-ip')?.trim();
-  if (realIp) return realIp;
   return 'unknown';
 }
 

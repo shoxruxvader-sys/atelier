@@ -77,11 +77,14 @@ export function WizardProgress() {
   useEffect(() => {
     const rail = railRef.current;
     const item = activeStepRef.current;
-    if (rail && item && rail.scrollWidth > rail.clientWidth) {
+    if (!rail || !item) return;
+    if (typeof item.scrollIntoView === 'function') {
+      item.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+    } else if (rail.scrollWidth > rail.clientWidth) {
       const targetLeft = item.offsetLeft - (rail.clientWidth - item.clientWidth) / 2;
       rail.scrollTo({ left: Math.max(0, targetLeft), behavior: 'smooth' });
     }
-  }, [activeIdx]);
+  }, [activeIdx, pathname]);
 
   return (
     <nav
@@ -89,7 +92,7 @@ export function WizardProgress() {
       aria-label="Creation steps"
       className="atelier-nav-scroll w-full overflow-x-auto py-2 snap-x"
     >
-      <ol className="relative flex min-w-max items-center gap-2 px-1">
+      <ol className="relative flex min-w-max items-center gap-1.5 px-1">
         {WIZARD_STEPS.map((step, idx) => {
           const active = idx === activeIdx;
           const completed = activeIdx >= 0 && idx < activeIdx;
@@ -99,14 +102,14 @@ export function WizardProgress() {
               {idx > 0 && (
                 <span
                   aria-hidden="true"
-                  className="mr-2 hidden h-px w-4 border-t border-dashed border-[var(--color-gold)]/70 sm:inline-block"
+                  className="mr-1.5 hidden h-px w-3 border-t border-dashed border-[var(--color-gold)]/70 sm:inline-block"
                 />
               )}
               <Link
                 ref={active ? activeStepRef : undefined}
                 href={`/create/${step.key}${query}`}
                 aria-current={active ? 'step' : undefined}
-                className={`group inline-flex min-h-[44px] items-center gap-2 rounded-full px-2.5 py-1.5 transition-transform duration-300 ${
+                className={`group inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-1.5 py-1 transition-transform duration-300 ${
                   active
                     ? 'scale-105'
                     : 'hover:-translate-y-0.5'
@@ -114,9 +117,9 @@ export function WizardProgress() {
               >
                 {/* Round Wax-Seal / Stamp Medallion */}
                 <span
-                  className={`font-label-sans relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-semibold transition-all duration-300 ${
+                  className={`font-label-sans relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold transition-all duration-300 ${
                     active
-                      ? 'h-10 w-10 bg-[var(--color-burgundy)] text-[#fbf6ee] ring-4 ring-[var(--color-blush)]/70 shadow-md'
+                      ? 'h-9 w-9 bg-[var(--color-burgundy)] text-[#fbf6ee] ring-4 ring-[var(--color-blush)]/70 shadow-md'
                       : completed
                         ? 'bg-[var(--color-olive)] text-[#fbf6ee] ring-2 ring-[var(--color-gold)]/60'
                         : 'border border-dashed border-[var(--color-gold)] bg-[var(--sticker-bg)] text-[#2d181c]'

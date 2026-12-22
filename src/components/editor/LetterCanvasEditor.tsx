@@ -194,7 +194,7 @@ export function LetterCanvasEditor({
         <button
           type="button"
           onClick={onGoToPreview}
-          className="rounded-[var(--radius-control)] bg-[var(--color-accent)] px-3.5 py-1 text-xs font-medium text-white cursor-pointer"
+          className="rounded-[var(--radius-control)] bg-[var(--color-accent)] px-3.5 py-1 text-xs font-medium text-[var(--color-accent-contrast)] cursor-pointer"
         >
           {t('editorPreviewBtn')}
         </button>

@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
+import { useRouter } from '@/i18n/navigation';
 import { Link } from '@/i18n/navigation';
 import { useCreation } from '@/features/creation/CreationProvider';
 import { WizardNavigation } from '@/components/creation/WizardChrome';
@@ -22,6 +23,7 @@ export default function PublishStepPage() {
   const t = useTranslations('wizard');
   const tStatus = useTranslations('status');
   const locale = useLocale();
+  const router = useRouter();
   const { creationId, version, config, isLoading, saveNow, startNewDraft } = useCreation();
 
   const [usePassword, setUsePassword] = useState(false);
@@ -35,6 +37,11 @@ export default function PublishStepPage() {
   const [showCelebration, setShowCelebration] = useState(false);
 
   useEffect(() => {
+    setPublishedSlug(null);
+    setHasPassword(false);
+    setUsePassword(false);
+    setPassword('');
+    setError(null);
     if (!creationId) return;
     let cancelled = false;
     fetch(`/api/v1/creations/${creationId}`)
@@ -272,7 +279,10 @@ export default function PublishStepPage() {
 
           <button
             type="button"
-            onClick={() => startNewDraft()}
+            onClick={async () => {
+              await startNewDraft();
+              router.push('/create/occasion');
+            }}
             className="font-label-sans min-h-[44px] rounded-[var(--radius-pill)] border border-[#b79a62] bg-[#f1e6d6] px-4 py-2.5 text-xs uppercase tracking-wider text-[#2d181c] cursor-pointer hover:bg-[#e9dcc7]"
           >
             {t('newDraft')}

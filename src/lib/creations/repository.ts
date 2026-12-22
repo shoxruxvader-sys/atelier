@@ -583,6 +583,11 @@ export async function duplicateCreationForActor(params: {
         ? `${existing.config.content.title} (Copy)`
         : '',
     },
+    // Clear uploaded audio reference so the duplicate never points to the original creation's private media
+    music:
+      existing.config.music.type === 'uploaded'
+        ? { type: 'none', mediaId: null, externalUrl: null }
+        : existing.config.music,
   };
 
   if (!isSupabaseConfigured()) {
