@@ -29,7 +29,8 @@ interface CreationContextValue {
   error: string | null;
   conflict: ConflictInfo | null;
   updateConfig: (patch: Partial<CreationConfig>) => void;
-  saveNow: () => Promise<void>;
+  /** Resolves true only once the latest edits are stored on the server. */
+  saveNow: () => Promise<boolean>;
   resolveConflict: (choice: 'keep-mine' | 'load-server') => Promise<void>;
   startNewDraft: () => Promise<void>;
 }
@@ -55,6 +56,10 @@ export function CreationProvider({ children }: { children: React.ReactNode }) {
   const latestConfigRef = useRef<CreationConfig | null>(null);
   const latestVersionRef = useRef<number>(1);
   const creationIdRef = useRef<string | null>(null);
+
+  // Saves run one at a time; editRef tells whether edits arrived mid-save.
+  const queueRef = useRef<Promise<boolean>>(Promise.resolve(true));
+  const editRef = useRef(0);
 
   latestConfigRef.current = config;
   latestVersionRef.current = version;
@@ -167,63 +172,75 @@ export function CreationProvider({ children }: { children: React.ReactNode }) {
     };
   }, [createFreshDraft, queryCollection, queryDraftId, queryOccasion, queryTemplate]);
 
-  const persistToServer = useCallback(
-    async (targetVersion?: number) => {
-      const id = creationIdRef.current;
-      const currentConfig = latestConfigRef.current;
-      if (!id || !currentConfig) return;
+  const saveOnce = useCallback(async (): Promise<boolean> => {
+    const id = creationIdRef.current;
+    const currentConfig = latestConfigRef.current;
+    if (!id || !currentConfig) return false;
 
-      if (typeof navigator !== 'undefined' && !navigator.onLine) {
-        setSaveState('offline');
-        return;
-      }
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      setSaveState('offline');
+      return false;
+    }
 
-      setSaveState('saving');
-      setError(null);
-      try {
-        const res = await fetch(`/api/v1/creations/${encodeURIComponent(id)}`, {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            expectedVersion: targetVersion ?? latestVersionRef.current,
-            title: currentConfig.content.title,
-            config: currentConfig,
-          }),
+    const sentEdit = editRef.current;
+    setSaveState('saving');
+    setError(null);
+    try {
+      const res = await fetch(`/api/v1/creations/${encodeURIComponent(id)}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          expectedVersion: latestVersionRef.current,
+          title: currentConfig.content.title,
+          config: currentConfig,
+        }),
+      });
+      // The user switched drafts while this request was in flight.
+      if (creationIdRef.current !== id) return false;
+
+      if (res.status === 409) {
+        const errBody = await res.json();
+        const details = errBody?.error?.details;
+        setConflict({
+          serverVersion: details?.serverVersion ?? latestVersionRef.current + 1,
+          serverConfig: details?.serverConfig ?? currentConfig,
         });
-
-        if (res.status === 409) {
-          const errBody = await res.json();
-          const details = errBody?.error?.details;
-          setConflict({
-            serverVersion: details?.serverVersion ?? latestVersionRef.current + 1,
-            serverConfig: details?.serverConfig ?? currentConfig,
-          });
-          setSaveState('conflict');
-          return;
-        }
-
-        if (!res.ok) {
-          throw new Error('Save failed');
-        }
-
-        const data = await res.json();
-        setVersion(data.version);
-        setSaveState('saved');
-        setConflict(null);
-        try {
-          localStorage.removeItem(offlineKey(id));
-        } catch {
-          // ignore
-        }
-      } catch {
-        setSaveState('offline');
+        setSaveState('conflict');
+        return false;
       }
-    },
-    []
-  );
+
+      if (!res.ok) throw new Error('Save failed');
+
+      const data = await res.json();
+      latestVersionRef.current = data.version;
+      setVersion(data.version);
+      setConflict(null);
+      if (editRef.current !== sentEdit) {
+        // Newer edits exist: keep the local backup and stay "unsaved".
+        setSaveState('unsaved');
+        return true;
+      }
+      setSaveState('saved');
+      try {
+        localStorage.removeItem(offlineKey(id));
+      } catch {
+        // ignore
+      }
+      return true;
+    } catch {
+      setSaveState('offline');
+      return false;
+    }
+  }, []);
+
+  const persistToServer = useCallback((): Promise<boolean> => {
+    queueRef.current = queueRef.current.then(saveOnce, saveOnce);
+    return queueRef.current;
+  }, [saveOnce]);
 
   const updateConfig = useCallback(
     (patch: Partial<CreationConfig>) => {
+      editRef.current += 1;
       setConfig((prev) => {
         if (!prev) return prev;
         const next: CreationConfig = {
@@ -257,7 +274,7 @@ export function CreationProvider({ children }: { children: React.ReactNode }) {
 
   const saveNow = useCallback(async () => {
     if (debounceRef.current) window.clearTimeout(debounceRef.current);
-    await persistToServer();
+    return persistToServer();
   }, [persistToServer]);
 
   const resolveConflict = useCallback(
@@ -268,13 +285,20 @@ export function CreationProvider({ children }: { children: React.ReactNode }) {
         setVersion(conflict.serverVersion);
         setConflict(null);
         setSaveState('saved');
+        // Drop the discarded local copy, or a reload would bring it back.
+        try {
+          if (creationId) localStorage.removeItem(offlineKey(creationId));
+        } catch {
+          // ignore
+        }
       } else {
+        latestVersionRef.current = conflict.serverVersion;
         setVersion(conflict.serverVersion);
         setConflict(null);
-        await persistToServer(conflict.serverVersion);
+        await persistToServer();
       }
     },
-    [conflict, persistToServer]
+    [conflict, creationId, persistToServer]
   );
 
   useEffect(() => {

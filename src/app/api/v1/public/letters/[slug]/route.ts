@@ -17,7 +17,10 @@ export async function GET(
   }
 
   const { creation, share } = found;
-  const unlocked = !share.hasPassword || isRequestUnlockedForSlug(req, slug);
+  const unlocked =
+    !share.hasPassword ||
+    (Boolean(share.passwordHash) &&
+      isRequestUnlockedForSlug(req, slug, share.passwordHash!));
 
   if (!unlocked) {
     return NextResponse.json({

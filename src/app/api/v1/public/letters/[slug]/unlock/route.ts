@@ -74,13 +74,19 @@ export async function POST(
     publishedAt: creation.updatedAt,
   });
 
-  response.cookies.set(unlockCookieName(slug), createUnlockToken(slug), {
-    httpOnly: true,
-    sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production',
-    path: '/',
-    maxAge: 60 * 60 * 24 * 7,
-  });
+  if (share.hasPassword && share.passwordHash) {
+    response.cookies.set(
+      unlockCookieName(slug),
+      createUnlockToken(slug, share.passwordHash),
+      {
+        httpOnly: true,
+        sameSite: 'lax',
+        secure: process.env.NODE_ENV === 'production',
+        path: '/',
+        maxAge: 60 * 60 * 24 * 7,
+      },
+    );
+  }
 
   return response;
 }

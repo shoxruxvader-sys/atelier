@@ -121,34 +121,36 @@ export async function publishCreationForGuest(params: {
   }
 
   const supabase = createServiceRoleClient();
-  const { data: existingShare } = await supabase
+  const { data: existingShare, error: lookupError } = await supabase
     .from('share_links')
     .select('id, slug, password_hash')
     .eq('creation_id', params.creationId)
     .maybeSingle();
+  if (lookupError) throw lookupError;
 
   const slug = existingShare?.slug ?? generateShareSlug(params.customSlug);
   const passwordHash =
     newPasswordHash ??
     (params.keepExistingPassword ? (existingShare?.password_hash ?? null) : null);
 
-  await supabase
+  // Write the link (and its passcode) before marking the letter live.
+  const { error: shareError } = existingShare
+    ? await supabase
+        .from('share_links')
+        .update({ password_hash: passwordHash, revoked_at: null })
+        .eq('id', existingShare.id)
+    : await supabase.from('share_links').insert({
+        creation_id: params.creationId,
+        slug,
+        password_hash: passwordHash,
+      });
+  if (shareError) throw shareError;
+
+  const { error: statusError } = await supabase
     .from('creations')
     .update({ status: 'published' })
     .eq('id', params.creationId);
-
-  if (existingShare) {
-    await supabase
-      .from('share_links')
-      .update({ password_hash: passwordHash, revoked_at: null })
-      .eq('id', existingShare.id);
-  } else {
-    await supabase.from('share_links').insert({
-      creation_id: params.creationId,
-      slug,
-      password_hash: passwordHash,
-    });
-  }
+  if (statusError) throw statusError;
 
   await logCreationEvent(params.creationId, 'published');
   return { ok: true, slug, hasPassword: Boolean(passwordHash) };
@@ -186,14 +188,17 @@ export async function unpublishCreationForGuest(params: {
   }
 
   const supabase = createServiceRoleClient();
-  await supabase
-    .from('creations')
-    .update({ status: 'unpublished' })
-    .eq('id', params.creationId);
-  await supabase
+  // Revoke the link first: it is what keeps the letter reachable.
+  const { error: revokeError } = await supabase
     .from('share_links')
     .update({ revoked_at: now })
     .eq('creation_id', params.creationId);
+  if (revokeError) throw revokeError;
+  const { error: statusError } = await supabase
+    .from('creations')
+    .update({ status: 'unpublished' })
+    .eq('id', params.creationId);
+  if (statusError) throw statusError;
 
   return 'OK';
 }

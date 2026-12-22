@@ -8,7 +8,7 @@ import { WIZARD_STEPS, getStepNeighbors, type WizardStepKey } from '@/features/c
 
 export function AutosaveIndicator() {
   const t = useTranslations('wizard');
-  const { saveState, version, saveNow } = useCreation();
+  const { saveState, saveNow } = useCreation();
 
   const tone =
     saveState === 'saved'
@@ -20,7 +20,7 @@ export function AutosaveIndicator() {
   return (
     <div className="font-label-sans flex flex-wrap items-center gap-3 text-xs">
       <span className={tone}>
-        {t(`saveStates.${saveState}`)} · v{version}
+        {t(`saveStates.${saveState}`)}
       </span>
       <button
         type="button"
@@ -173,7 +173,7 @@ export function WizardNavigation({
 }) {
   const t = useTranslations('wizard');
   const { creationId } = useCreation();
-  const { prev, next, optional } = getStepNeighbors(currentStep);
+  const { prev, next } = getStepNeighbors(currentStep);
   const query = creationId ? `?draftId=${creationId}` : '';
 
   return (
@@ -190,14 +190,6 @@ export function WizardNavigation({
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
-        {optional && next && (
-          <Link
-            href={`/create/${next}${query}`}
-            className="font-label-sans inline-flex min-h-[44px] items-center rounded-[var(--radius-pill)] border border-[var(--color-border)] px-4 py-2 text-xs uppercase tracking-wider text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
-          >
-            {t('skip')}
-          </Link>
-        )}
         {next && (
           <Link
             href={`/create/${next}${query}`}

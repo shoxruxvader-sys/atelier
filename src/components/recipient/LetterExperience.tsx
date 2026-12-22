@@ -2,48 +2,11 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Link } from '@/i18n/navigation';
 import type { CreationConfig } from '@/lib/validation/creation';
 import { resolveAssetUrl } from '@/lib/catalog/assets';
 import { getFontFamily, getPaperPalette } from '@/components/stationery/StationeryPreview';
 import { getLetterBackground } from '@/components/stationery/letter-backgrounds';
 import { SongPlayer, type SongPlayerHandle } from '@/components/recipient/SongPlayer';
-
-/**
- * Tactile wax-seal & envelope-open micro-sound (inspired by WinterLetter / GiftFeels).
- * Synthesized softly via Web Audio API inside the user's tap gesture — zero audio files.
- */
-function playEnvelopeOpenSound() {
-  if (typeof window === 'undefined') return;
-  try {
-    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (!AudioCtx) return;
-    const ctx = new AudioCtx();
-    const now = ctx.currentTime;
-
-    // Gentle warm two-note harp/chime chord
-    const notes = [523.25, 659.25]; // C5 -> E5
-    notes.forEach((freq, i) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(freq, now + i * 0.08);
-      gain.gain.setValueAtTime(0.0001, now + i * 0.08);
-      gain.gain.exponentialRampToValueAtTime(0.045, now + i * 0.08 + 0.03);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.08 + 0.55);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now + i * 0.08);
-      osc.stop(now + i * 0.08 + 0.6);
-    });
-
-    window.setTimeout(() => {
-      void ctx.close().catch(() => {});
-    }, 900);
-  } catch {
-    // Ignore if audio context is unavailable or blocked
-  }
-}
 
 function getEnvelopeTexture(hex?: string): string {
   const lower = (hex ?? '#1B2438').toLowerCase();
@@ -119,9 +82,6 @@ export function LetterExperience({
     const reduced =
       typeof window !== 'undefined' &&
       window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if (!reduced) {
-      playEnvelopeOpenSound();
-    }
     if (reduced) {
       markOpened();
       return;
@@ -169,42 +129,25 @@ export function LetterExperience({
                 />
 
                 <div
-                  className={`atelier-card-pocket pointer-events-none absolute inset-x-5 top-3 rounded-[4px] border border-[#B08D57]/45 bg-cover bg-center p-5 text-left shadow-md ${
+                  className={`atelier-card-pocket pointer-events-none absolute inset-x-5 top-3 rounded-[4px] border border-[#B08D57]/45 p-5 text-left shadow-md ${
                     stage === 'opening' ? 'atelier-card-pocket--risen' : ''
                   } h-44`}
                   style={{
-                    backgroundColor: floralBg ? (floralBg.pageBackdrop ?? '#f4ecdd') : palette.hex,
-                    backgroundImage: floralBg ? `url(${floralBg.imageUrl})` : undefined,
-                    color: floralBg ? floralBg.textColor : palette.ink,
+                    backgroundColor: palette.hex,
+                    color: palette.ink,
                     fontFamily,
                     zIndex: 15,
                   }}
                 >
-                  <p
-                    className="text-[10px] uppercase tracking-[0.22em]"
-                    style={{ color: floralBg ? floralBg.mutedColor : '#7C5C34' }}
-                  >
+                  <p className="text-[10px] uppercase tracking-[0.22em] text-[#7C5C34]">
                     {config.occasion}
                   </p>
-                  <p
-                    className="mt-2 truncate text-lg italic"
-                    style={{ color: floralBg ? floralBg.mutedColor : palette.muted }}
-                  >
+                  <p className="mt-2 truncate text-lg italic" style={{ color: palette.muted }}>
                     {config.content.recipient || t('sealedForYou')}
                   </p>
-                  <p className="mt-1 line-clamp-2 text-sm opacity-85">
+                  <p className="mt-1 line-clamp-2 text-sm opacity-80">
                     {config.content.body || '…'}
                   </p>
-                </div>
-
-                {/* Vintage Postage Stamp Accent (Paperless Post / Greenvelope touch) */}
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute right-3.5 top-3.5 flex h-11 w-9 flex-col items-center justify-center rounded-[2px] border border-dashed border-[#f1e6d6]/55 bg-[#f1e6d6]/12 text-[#f1e6d6]/80"
-                  style={{ zIndex: 30 }}
-                >
-                  <span className="text-[8px] tracking-widest">✦</span>
-                  <span className="mt-0.5 text-[6px] uppercase tracking-[0.14em]">POST</span>
                 </div>
 
                 <svg
@@ -249,18 +192,12 @@ export function LetterExperience({
                     preserveAspectRatio="none"
                     aria-hidden="true"
                   >
-                    <defs>
-                      <pattern id="atelier-envelope-liner" width="14" height="14" patternUnits="userSpaceOnUse">
-                        <rect width="14" height="14" fill="#F4ECDD" />
-                        <rect width="7" height="14" fill="#E9B9C0" fillOpacity="0.34" />
-                      </pattern>
-                    </defs>
                     <polygon points="0,0 420,0 210,142" fill={envelopeColor} />
                     <polygon
                       points="18,4 402,4 210,132"
-                      fill="url(#atelier-envelope-liner)"
+                      fill="#F4ECDD"
                       stroke="#B08D57"
-                      strokeWidth="1.2"
+                      strokeWidth="1"
                     />
                   </svg>
                 </div>
@@ -356,20 +293,13 @@ export function LetterExperience({
         </div>
       ) : (
         <div className="atelier-letter-reveal space-y-5">
-          <div className="print:hidden flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <button
               type="button"
               onClick={handleReplay}
               className="text-xs text-[var(--color-text-secondary)] underline cursor-pointer"
             >
               ↺ {t('replayOpening')}
-            </button>
-            <button
-              type="button"
-              onClick={() => window.print()}
-              className="font-label-sans inline-flex min-h-[36px] items-center gap-1.5 rounded-[var(--radius-pill)] border border-[var(--color-border)] bg-[var(--color-surface)]/80 px-3.5 py-1 text-[11px] uppercase tracking-wider text-[var(--color-text-primary)] hover:border-[var(--color-accent)] cursor-pointer"
-            >
-              ⎙ {t('saveKeepsake')}
             </button>
           </div>
 
@@ -536,28 +466,13 @@ export function LetterExperience({
       )}
 
       {/* Single persistent SongPlayer (kept mounted so envelope tap can start audio in gesture) */}
-      <div className={stage === 'opened' ? 'print:hidden' : 'sr-only'}>
+      <div className={stage === 'opened' ? '' : 'sr-only'}>
         <SongPlayer
           ref={songPlayerRef}
           music={config.music}
           allowFloating={stage === 'opened'}
         />
       </div>
-
-      {/* Tasteful Reply-Letter Viral Loop for Recipients (A Love Letter / GiftFeels pattern) */}
-      {stage === 'opened' && !isPreview && (
-        <div className="print:hidden mx-auto mt-10 max-w-md rounded-[var(--radius-card)] border border-dashed border-[var(--color-gold)]/55 bg-[var(--color-surface)]/75 px-6 py-5 text-center shadow-[var(--shadow-soft)]">
-          <p className="text-sm text-[var(--color-text-secondary)]">
-            {t('writeBackPrompt')}
-          </p>
-          <Link
-            href="/create"
-            className="font-label-sans mt-3 inline-flex min-h-[44px] items-center rounded-[var(--radius-pill)] bg-[var(--color-accent)] px-5 py-2 text-xs font-medium uppercase tracking-wider text-[var(--color-accent-contrast)] shadow-sm hover:opacity-90"
-          >
-            {t('writeBackCta')} →
-          </Link>
-        </div>
-      )}
     </div>
   );
 }

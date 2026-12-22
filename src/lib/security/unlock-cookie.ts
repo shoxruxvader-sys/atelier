@@ -19,17 +19,22 @@ export function unlockCookieName(slug: string): string {
   return `atelier_unlock_${safe}`;
 }
 
-export function createUnlockToken(slug: string): string {
+// The signature covers the password hash, so changing the passcode locks old visitors out.
+export function createUnlockToken(slug: string, passwordHash: string): string {
   const exp = Date.now() + 1000 * 60 * 60 * 24 * 7; // 7 days
   const payload = `${slug}.${exp}`;
   const sig = crypto
     .createHmac('sha256', getUnlockSecret())
-    .update(payload)
+    .update(`${payload}.${passwordHash}`)
     .digest('hex');
   return `${payload}.${sig}`;
 }
 
-export function verifyUnlockToken(slug: string, token: string | undefined): boolean {
+export function verifyUnlockToken(
+  slug: string,
+  token: string | undefined,
+  passwordHash: string,
+): boolean {
   if (!token) return false;
   const parts = token.split('.');
   if (parts.length !== 3) return false;
@@ -41,7 +46,7 @@ export function verifyUnlockToken(slug: string, token: string | undefined): bool
 
   const expected = crypto
     .createHmac('sha256', getUnlockSecret())
-    .update(`${tokenSlug}.${expStr}`)
+    .update(`${tokenSlug}.${expStr}.${passwordHash}`)
     .digest('hex');
 
   const a = Buffer.from(sig, 'hex');
@@ -50,7 +55,11 @@ export function verifyUnlockToken(slug: string, token: string | undefined): bool
   return crypto.timingSafeEqual(a, b);
 }
 
-export function isRequestUnlockedForSlug(req: NextRequest, slug: string): boolean {
+export function isRequestUnlockedForSlug(
+  req: NextRequest,
+  slug: string,
+  passwordHash: string,
+): boolean {
   const token = req.cookies.get(unlockCookieName(slug))?.value;
-  return verifyUnlockToken(slug, token);
+  return verifyUnlockToken(slug, token, passwordHash);
 }

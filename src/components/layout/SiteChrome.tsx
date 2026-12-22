@@ -12,8 +12,8 @@ import { EnvelopeIntroOverlay } from '@/components/layout/EnvelopeIntroOverlay';
 function ChromeInner({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const isAdminRoute = pathname === '/admin' || pathname.startsWith('/admin/');
-  const skipIntroOverlay =
-    pathname.startsWith('/l/') || pathname === '/auth' || pathname.startsWith('/auth/');
+  // The intro is a welcome, so it only greets people on the home page.
+  const showIntroOverlay = pathname === '/';
 
   if (isAdminRoute) {
     return <>{children}</>;
@@ -21,7 +21,7 @@ function ChromeInner({ children }: { children: React.ReactNode }) {
 
   return (
     <>
-      {!skipIntroOverlay && <EnvelopeIntroOverlay />}
+      {showIntroOverlay && <EnvelopeIntroOverlay />}
       <CollageOrnaments />
       <AppHeader />
       <main className="relative z-10 flex-1">{children}</main>

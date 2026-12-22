@@ -128,10 +128,12 @@ describe('Publish, password protection & unlock token flow', () => {
   });
 
   it('signs and verifies slug-scoped unlock tokens', () => {
-    const token = createUnlockToken('autumn-note-1234');
-    expect(verifyUnlockToken('autumn-note-1234', token)).toBe(true);
-    expect(verifyUnlockToken('other-slug', token)).toBe(false);
-    expect(verifyUnlockToken('autumn-note-1234', `${token}tampered`)).toBe(false);
+    const token = createUnlockToken('autumn-note-1234', 'hash-a');
+    expect(verifyUnlockToken('autumn-note-1234', token, 'hash-a')).toBe(true);
+    // a changed passcode invalidates earlier unlocks
+    expect(verifyUnlockToken('autumn-note-1234', token, 'hash-b')).toBe(false);
+    expect(verifyUnlockToken('other-slug', token, 'hash-a')).toBe(false);
+    expect(verifyUnlockToken('autumn-note-1234', `${token}tampered`, 'hash-a')).toBe(false);
   });
 
   it('keeps recipient i18n keys identical across en, uz, and ru', () => {

@@ -10,7 +10,8 @@ import {
   listCreationsForActor,
   updateCreationWithVersion,
 } from '@/lib/creations/repository';
-import { publishCreationForGuest } from '@/lib/creations/share-repository';
+import { getPublicShareBySlug,
+  publishCreationForGuest } from '@/lib/creations/share-repository';
 import { canAccessCreation, hasCreationActor } from '@/lib/security/creation-access';
 import { hashPassword, verifyPassword } from '@/lib/security/password';
 import { createInMemoryRateLimiter } from '@/lib/security/rate-limit';
@@ -195,7 +196,7 @@ describe('Owner-scoped creation lifecycle & password-protected media gating', ()
     // Recipient with valid slug-scoped unlock cookie -> 200 OK with private Cache-Control
     const unlockedReq = new NextRequest(`http://localhost:3000/api/v1/media/${media.id}`, {
       headers: {
-        cookie: `${unlockCookieName(pub.slug)}=${createUnlockToken(pub.slug)}`,
+        cookie: `${unlockCookieName(pub.slug)}=${createUnlockToken(pub.slug, (await getPublicShareBySlug(pub.slug))!.share.passwordHash!)}`,
       },
     });
     const unlockedRes = await getMediaRoute(unlockedReq, {
