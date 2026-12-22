@@ -90,11 +90,32 @@ export function CreationProvider({ children }: { children: React.ReactNode }) {
     }
   }, [locale, searchParams]);
 
+  const queryDraftId = searchParams.get('draftId') || searchParams.get('id');
+  const queryOccasion = searchParams.get('occasion');
+  const queryCollection = searchParams.get('collection');
+  const queryTemplate = searchParams.get('template');
+  const initializedRef = useRef(false);
+
   useEffect(() => {
     let cancelled = false;
     const init = async () => {
-      const requestedId = searchParams.get('id') || sessionStorage.getItem(ACTIVE_ID_KEY);
-      if (requestedId && !searchParams.get('collection') && !searchParams.get('occasion')) {
+      // If an explicit draftId / id is in the URL and already loaded, do nothing
+      if (queryDraftId && creationIdRef.current === queryDraftId) {
+        return;
+      }
+
+      // If no explicit draftId changed and we already initialized on mount, skip
+      if (!queryDraftId && initializedRef.current) {
+        return;
+      }
+      initializedRef.current = true;
+
+      const hasTemplateStarter = Boolean(queryCollection || queryTemplate || queryOccasion);
+      const requestedId =
+        queryDraftId || (!hasTemplateStarter ? sessionStorage.getItem(ACTIVE_ID_KEY) : null);
+
+      if (requestedId) {
+        setIsLoading(true);
         try {
           const res = await fetch(`/api/v1/creations/${encodeURIComponent(requestedId)}`);
           if (res.ok) {
@@ -104,6 +125,7 @@ export function CreationProvider({ children }: { children: React.ReactNode }) {
             setVersion(data.version);
             setConfig(data.config);
             setSaveState('saved');
+            setConflict(null);
             sessionStorage.setItem(ACTIVE_ID_KEY, data.id);
             setIsLoading(false);
             return;
@@ -116,12 +138,11 @@ export function CreationProvider({ children }: { children: React.ReactNode }) {
         await createFreshDraft();
       }
     };
-    init();
+    void init();
     return () => {
       cancelled = true;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [createFreshDraft, queryCollection, queryDraftId, queryOccasion, queryTemplate]);
 
   const persistToServer = useCallback(
     async (targetVersion?: number) => {

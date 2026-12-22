@@ -84,8 +84,15 @@ export default function CreateWizardLayout({
 }: {
   children: React.ReactNode;
 }) {
+  const tStatus = useTranslations('status');
   return (
-    <Suspense fallback={<div className="mx-auto max-w-6xl px-4 py-12 text-sm">Loading…</div>}>
+    <Suspense
+      fallback={
+        <div className="mx-auto max-w-6xl px-4 py-12 text-sm text-[var(--color-text-secondary)]">
+          {tStatus('loading')}
+        </div>
+      }
+    >
       <CreationProvider>
         <StudioBody>{children}</StudioBody>
       </CreationProvider>

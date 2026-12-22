@@ -62,15 +62,18 @@ export async function POST(req: NextRequest) {
     });
   }
 
+  const user = await getAuthenticatedUser();
+
   let rawToken = req.cookies.get(GUEST_COOKIE_NAME)?.value;
   let isNewCookie = false;
-  if (!rawToken || rawToken.length < 32) {
+  if (!user && (!rawToken || rawToken.length < 32)) {
     rawToken = generateGuestToken();
     isNewCookie = true;
   }
 
-  const guestTokenHash = hashGuestToken(rawToken);
+  const guestTokenHash = !user && rawToken ? hashGuestToken(rawToken) : null;
   const { creation, storage } = await createCreation({
+    ownerId: user?.id ?? null,
     guestTokenHash,
     locale: parsed.data.locale,
     occasionSlug: parsed.data.occasion,
@@ -91,7 +94,7 @@ export async function POST(req: NextRequest) {
     { status: 201 }
   );
 
-  if (isNewCookie) {
+  if (isNewCookie && rawToken) {
     res.cookies.set(GUEST_COOKIE_NAME, rawToken, getGuestCookieOptions());
   }
 

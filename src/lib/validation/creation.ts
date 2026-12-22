@@ -1,5 +1,14 @@
 import { z } from 'zod';
 
+export function isSafeHttpsUrl(value: string): boolean {
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
 export const localeSchema = z.enum(['en', 'uz', 'ru']);
 
 export const decorationElementSchema = z.object({
@@ -28,8 +37,8 @@ export const creationConfigSchema = z.object({
     envelopeId: z.string().max(128).nullable().default(null),
     paperColor: z.string().regex(/^#[0-9A-Fa-f]{6}$/).optional(),
     envelopeColor: z.string().regex(/^#[0-9A-Fa-f]{6}$/).optional(),
-    sealId: z.string().max(64).optional(),
-    fontId: z.string().max(64).optional(),
+    sealId: z.string().max(64).regex(/^[a-zA-Z0-9_-]+$/).optional(),
+    fontId: z.string().max(64).regex(/^[a-zA-Z0-9_-]+$/).optional(),
   }),
   content: z.object({
     title: z.string().max(160).default(''),
@@ -41,7 +50,11 @@ export const creationConfigSchema = z.object({
   music: z.object({
     type: z.enum(['none', 'uploaded', 'external']).default('none'),
     mediaId: z.string().max(128).nullable().default(null),
-    externalUrl: z.string().url().nullable().default(null),
+    externalUrl: z
+      .string()
+      .refine(isSafeHttpsUrl, 'External music URL must use https://')
+      .nullable()
+      .default(null),
     title: z.string().max(120).nullable().optional(),
     artist: z.string().max(120).nullable().optional(),
     fileName: z.string().max(160).nullable().optional(),

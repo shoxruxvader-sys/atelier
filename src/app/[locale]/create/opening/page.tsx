@@ -9,24 +9,24 @@ import { useStickerFocus } from '@/components/creation/useStickerFocus';
 const PRESETS = [
   {
     id: 'classic-envelope',
-    label: 'Classic Envelope Opening',
-    desc: 'Wax seal breaks, flap opens, letter slides out.',
+    labelKey: 'presetClassicLabel',
+    descKey: 'presetClassicDesc',
     envelopeBg: '#6f7a3a',
     sealBg: '#e9b9c0',
     rot: '-2.5deg',
   },
   {
     id: 'unfolding-stationery',
-    label: 'Unfolding Stationery',
-    desc: 'Layered paper unfolds softly into view.',
+    labelKey: 'presetUnfoldLabel',
+    descKey: 'presetUnfoldDesc',
     envelopeBg: '#6a1628',
     sealBg: '#d9be86',
     rot: '1.8deg',
   },
   {
     id: 'minimal-reveal',
-    label: 'Minimal Reveal',
-    desc: 'Quiet editorial fade-in with reduced motion.',
+    labelKey: 'presetMinimalLabel',
+    descKey: 'presetMinimalDesc',
     envelopeBg: '#e9b9c0',
     sealBg: '#6a1628',
     rot: '-1.5deg',
@@ -35,11 +35,12 @@ const PRESETS = [
 
 export default function OpeningStepPage() {
   const t = useTranslations('wizard');
+  const tStatus = useTranslations('status');
   const { config, isLoading, updateConfig } = useCreation();
   const { focusedId, triggerFocus } = useStickerFocus();
 
   if (isLoading || !config) {
-    return <p className="text-sm text-[var(--color-text-secondary)]">Loading…</p>;
+    return <p className="text-sm text-[var(--color-text-secondary)]">{tStatus('loading')}</p>;
   }
 
   return (
@@ -97,9 +98,9 @@ export default function OpeningStepPage() {
               </div>
 
               <div className="font-[family-name:var(--font-display)] text-lg font-semibold leading-snug">
-                {preset.label}
+                {t(preset.labelKey)}
               </div>
-              <div className="mt-1 text-xs leading-relaxed text-[#5c4347]">{preset.desc}</div>
+              <div className="mt-1 text-xs leading-relaxed text-[#5c4347]">{t(preset.descKey)}</div>
             </button>
           );
         })}

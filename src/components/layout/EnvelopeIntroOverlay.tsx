@@ -1,10 +1,12 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { useTranslations } from 'next-intl';
 
 const INTRO_SESSION_KEY = 'atelier_envelope_intro_v1';
 
 export function EnvelopeIntroOverlay() {
+  const t = useTranslations('home');
   const [phase, setPhase] = useState<'hidden' | 'sealed' | 'opening' | 'done'>('hidden');
 
   useEffect(() => {
@@ -60,7 +62,7 @@ export function EnvelopeIntroOverlay() {
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Atelier envelope introduction"
+      aria-label={t('introAriaLabel')}
       className={`fixed inset-0 z-[100] flex flex-col items-center justify-center overflow-hidden transition-all duration-700 ease-out ${
         isOpening ? '-translate-y-full opacity-0 pointer-events-none' : 'translate-y-0 opacity-100'
       }`}
@@ -103,7 +105,7 @@ export function EnvelopeIntroOverlay() {
         className="group relative z-10 flex min-h-[44px] min-w-[44px] flex-col items-center px-6 py-8 text-center text-[#f1e6d6] focus-visible:outline-2 focus-visible:outline-[#f1e6d6] cursor-pointer"
       >
         <span className="font-label-sans text-[11px] uppercase tracking-[0.28em] text-[#f1e6d6]/90">
-          A special delivery from
+          {t('introDeliveryFrom')}
         </span>
         <span className="font-script-accent mt-2 text-5xl text-[#fbf6ee] drop-shadow-sm sm:text-6xl">
           Atelier
@@ -141,7 +143,7 @@ export function EnvelopeIntroOverlay() {
         </span>
 
         <span className="font-label-sans mt-8 rounded-full border border-[#f1e6d6]/55 bg-[#4f5827]/45 px-5 py-2 text-[11px] uppercase tracking-[0.26em] text-[#fbf6ee] backdrop-blur-xs">
-          Tap to open
+          {t('introTapToOpen')}
         </span>
       </button>
     </div>

@@ -5,10 +5,11 @@ import {
   publishCreationForGuest,
   unpublishCreationForGuest,
 } from '@/lib/creations/share-repository';
-import { getGuestTokenHashFromRequest } from '@/lib/security/guest-session';
+import { hasCreationActor, resolveCreationActor } from '@/lib/security/creation-access';
 
 const publishBodySchema = z.object({
   password: z.string().max(72).optional().nullable(),
+  keepExistingPassword: z.boolean().optional(),
   customSlug: z.string().max(40).optional(),
 });
 
@@ -17,9 +18,9 @@ export async function POST(
   context: { params: Promise<{ id: string }> },
 ) {
   const { id } = await context.params;
-  const guestTokenHash = getGuestTokenHashFromRequest(req);
-  if (!guestTokenHash) {
-    return apiError('UNAUTHORIZED', 'Guest session required');
+  const actor = await resolveCreationActor(req);
+  if (!hasCreationActor(actor)) {
+    return apiError('UNAUTHORIZED', 'Session required');
   }
 
   const rawBody = await req.json().catch(() => ({}));
@@ -30,8 +31,10 @@ export async function POST(
 
   const result = await publishCreationForGuest({
     creationId: id,
-    guestTokenHash,
+    guestTokenHash: actor.guestTokenHash,
+    ownerId: actor.ownerId,
     password: parsed.data.password,
+    keepExistingPassword: parsed.data.keepExistingPassword,
     customSlug: parsed.data.customSlug,
   });
 
@@ -60,12 +63,16 @@ export async function DELETE(
   context: { params: Promise<{ id: string }> },
 ) {
   const { id } = await context.params;
-  const guestTokenHash = getGuestTokenHashFromRequest(req);
-  if (!guestTokenHash) {
-    return apiError('UNAUTHORIZED', 'Guest session required');
+  const actor = await resolveCreationActor(req);
+  if (!hasCreationActor(actor)) {
+    return apiError('UNAUTHORIZED', 'Session required');
   }
 
-  const res = await unpublishCreationForGuest({ creationId: id, guestTokenHash });
+  const res = await unpublishCreationForGuest({
+    creationId: id,
+    guestTokenHash: actor.guestTokenHash,
+    ownerId: actor.ownerId,
+  });
   if (res === 'NOT_FOUND') {
     return apiError('NOT_FOUND', 'Creation not found');
   }

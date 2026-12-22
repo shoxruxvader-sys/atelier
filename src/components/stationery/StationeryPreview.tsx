@@ -6,11 +6,11 @@ import { resolveAssetUrl } from '@/lib/catalog/assets';
 import { getLetterBackground } from '@/components/stationery/letter-backgrounds';
 
 export const PAPER_COLORS = [
-  { hex: '#F4ECDD', label: 'Warm Ivory', ink: '#221D17', muted: '#5D5245' },
-  { hex: '#FFFDF7', label: 'Cotton White', ink: '#221D17', muted: '#5D5245' },
-  { hex: '#EFE6D5', label: 'Aged Parchment', ink: '#2B2219', muted: '#655748' },
-  { hex: '#ECE5D2', label: 'Linen Cream', ink: '#221D17', muted: '#5D5245' },
-  { hex: '#101728', label: 'Midnight Ink', ink: '#F4ECDD', muted: '#B6B0A4' },
+  { hex: '#F4ECDD', label: 'Warm Ivory', labelKey: 'paperToneIvory', ink: '#221D17', muted: '#5D5245' },
+  { hex: '#FFFDF7', label: 'Cotton White', labelKey: 'paperToneCotton', ink: '#221D17', muted: '#5D5245' },
+  { hex: '#EFE6D5', label: 'Aged Parchment', labelKey: 'paperToneParchment', ink: '#2B2219', muted: '#655748' },
+  { hex: '#ECE5D2', label: 'Linen Cream', labelKey: 'paperToneLinen', ink: '#221D17', muted: '#5D5245' },
+  { hex: '#101728', label: 'Midnight Ink', labelKey: 'paperToneMidnight', ink: '#F4ECDD', muted: '#B6B0A4' },
 ] as const;
 
 export function getPaperPalette(paperColor?: string) {

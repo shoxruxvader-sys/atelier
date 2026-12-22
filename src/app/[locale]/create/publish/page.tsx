@@ -20,6 +20,7 @@ const CELEBRATION_PETALS = Array.from({ length: 18 }, (_, i) => ({
 
 export default function PublishStepPage() {
   const t = useTranslations('wizard');
+  const tStatus = useTranslations('status');
   const locale = useLocale();
   const { creationId, version, config, isLoading, saveNow, startNewDraft } = useCreation();
 
@@ -43,6 +44,7 @@ export default function PublishStepPage() {
         if (json.status === 'published' && json.shareMeta && !json.shareMeta.revokedAt) {
           setPublishedSlug(json.shareMeta.slug);
           setHasPassword(json.shareMeta.hasPassword);
+          setUsePassword(json.shareMeta.hasPassword);
         }
       })
       .catch(() => {});
@@ -60,7 +62,7 @@ export default function PublishStepPage() {
   }, [showCelebration]);
 
   if (isLoading || !config) {
-    return <p className="text-sm text-[var(--color-text-secondary)]">Loading…</p>;
+    return <p className="text-sm text-[var(--color-text-secondary)]">{tStatus('loading')}</p>;
   }
 
   const missingBody = !config.content.body.trim();
@@ -68,7 +70,10 @@ export default function PublishStepPage() {
   const handlePublish = async () => {
     if (!creationId) return;
     setError(null);
-    if (usePassword && password.trim().length < 4) {
+    const trimmedPassword = password.trim();
+    const keepExisting = Boolean(usePassword && hasPassword && trimmedPassword.length === 0);
+
+    if (usePassword && !keepExisting && trimmedPassword.length < 4) {
       setError(t('publishPasswordMinError'));
       return;
     }
@@ -80,19 +85,22 @@ export default function PublishStepPage() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          password: usePassword ? password.trim() : null,
+          password: usePassword && trimmedPassword.length > 0 ? trimmedPassword : null,
+          keepExistingPassword: keepExisting,
         }),
       });
       const json = (await res.json()) as {
         slug?: string;
         hasPassword?: boolean;
         message?: string;
+        error?: { message?: string };
       };
       if (!res.ok || !json.slug) {
-        throw new Error(json.message || 'Publish failed');
+        throw new Error(json.error?.message || json.message || 'Publish failed');
       }
       setPublishedSlug(json.slug);
       setHasPassword(Boolean(json.hasPassword));
+      setPassword('');
       if (!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
         setShowCelebration(true);
       }
@@ -232,9 +240,18 @@ export default function PublishStepPage() {
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder={t('publishPasswordPlaceholder')}
+                placeholder={
+                  hasPassword
+                    ? t('publishNewPasswordPlaceholder')
+                    : t('publishPasswordPlaceholder')
+                }
                 className="mt-1 min-h-[44px] w-full max-w-sm rounded-[var(--radius-control)] border border-[#b79a62]/50 bg-[#fffdf9] px-3 py-2 text-sm text-[#2d181c]"
               />
+              {hasPassword && (
+                <p className="mt-1 text-xs text-[#5c4347]">
+                  {t('publishKeepExistingPasswordHint')}
+                </p>
+              )}
             </div>
           )}
         </div>

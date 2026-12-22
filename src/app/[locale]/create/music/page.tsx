@@ -1,20 +1,29 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useCreation } from '@/features/creation/CreationProvider';
 import { WizardNavigation } from '@/components/creation/WizardChrome';
 import { SongPlayer } from '@/components/recipient/SongPlayer';
+import { isSafeHttpsUrl } from '@/lib/validation/creation';
 
 export default function MusicStepPage() {
   const t = useTranslations('wizard');
   const tPlayer = useTranslations('musicPlayer');
+  const tStatus = useTranslations('status');
   const { creationId, config, isLoading, updateConfig } = useCreation();
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [externalInput, setExternalInput] = useState('');
+  const [externalError, setExternalError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setExternalInput(config?.music.externalUrl ?? '');
+    setExternalError(null);
+  }, [config?.music.externalUrl, config?.music.type]);
 
   if (isLoading || !config) {
-    return <p className="text-sm text-[var(--color-text-secondary)]">Loading…</p>;
+    return <p className="text-sm text-[var(--color-text-secondary)]">{tStatus('loading')}</p>;
   }
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -135,16 +144,20 @@ export default function MusicStepPage() {
           <button
             type="button"
             aria-pressed={config.music.type === 'external'}
-            onClick={() =>
+            onClick={() => {
+              setExternalError(null);
               updateConfig({
                 music: {
                   ...config.music,
                   type: 'external',
                   mediaId: null,
-                  externalUrl: config.music.externalUrl || '',
+                  externalUrl:
+                    config.music.externalUrl && isSafeHttpsUrl(config.music.externalUrl)
+                      ? config.music.externalUrl
+                      : null,
                 },
-              })
-            }
+              });
+            }}
             style={{ ['--sticker-rot' as string]: '-1deg' }}
             className={`sticker-base sticker-scallop font-label-sans min-h-[44px] px-4 py-2 text-xs uppercase tracking-wider cursor-pointer ${
               config.music.type === 'external' ? 'sticker-selected' : ''
@@ -166,7 +179,7 @@ export default function MusicStepPage() {
               <input
                 id="song-upload-input"
                 type="file"
-                accept="audio/mpeg,audio/mp3,audio/mp4,audio/x-m4a,.mp3,.m4a"
+                accept="audio/mpeg,audio/mp3,audio/mp4,audio/x-m4a,audio/aac,audio/ogg,audio/wav,audio/x-wav,.mp3,.m4a,.aac,.ogg,.wav"
                 onChange={handleFileChange}
                 disabled={uploading}
                 className="mt-2 block w-full text-xs text-[#5c4347] file:mr-3 file:min-h-[44px] file:rounded-[var(--radius-pill)] file:border file:border-[#b79a62] file:bg-[#f1e6d6] file:px-4 file:py-2 file:text-xs file:font-medium file:text-[#2d181c] cursor-pointer"
@@ -298,7 +311,7 @@ export default function MusicStepPage() {
         )}
 
         {config.music.type === 'external' && (
-          <div className="sticker-base sticker-cloud p-5">
+          <div className="sticker-base sticker-cloud space-y-2 p-5">
             <label
               htmlFor="song-external-input"
               className="font-label-sans block text-[11px] uppercase tracking-[0.18em] text-[#5c4347]"
@@ -308,15 +321,35 @@ export default function MusicStepPage() {
             <input
               id="song-external-input"
               type="url"
-              value={config.music.externalUrl || ''}
-              onChange={(e) =>
+              value={externalInput}
+              onChange={(e) => {
+                const rawVal = e.target.value;
+                setExternalInput(rawVal);
+                const trimmed = rawVal.trim();
+                if (!trimmed) {
+                  setExternalError(null);
+                  updateConfig({
+                    music: { ...config.music, type: 'external', mediaId: null, externalUrl: null },
+                  });
+                  return;
+                }
+                if (!isSafeHttpsUrl(trimmed)) {
+                  setExternalError(t('musicExternalHttpsError'));
+                  return;
+                }
+                setExternalError(null);
                 updateConfig({
-                  music: { ...config.music, type: 'external', externalUrl: e.target.value || null },
-                })
-              }
-              placeholder="https://..."
+                  music: { ...config.music, type: 'external', mediaId: null, externalUrl: trimmed },
+                });
+              }}
+              placeholder={t('musicExternalPlaceholder')}
               className="mt-1.5 min-h-[44px] w-full rounded-[var(--radius-control)] border border-[#b79a62]/50 bg-[#fffdf9] px-3 py-2 text-sm text-[#2d181c]"
             />
+            {externalError && (
+              <p role="alert" className="text-xs text-[#8b1e32]">
+                {externalError}
+              </p>
+            )}
           </div>
         )}
       </div>

@@ -13,6 +13,7 @@ const DURATIONS = ['5.8s', '6.9s', '7.4s', '6.1s', '7.8s', '5.5s', '6.6s', '7.1s
 
 export default function OccasionStepPage() {
   const t = useTranslations('wizard');
+  const tStatus = useTranslations('status');
   const locale = useLocale() as AppLocale;
   const { config, isLoading, updateConfig } = useCreation();
   const [occasions, setOccasions] = useState<OccasionItem[]>([]);
@@ -26,7 +27,7 @@ export default function OccasionStepPage() {
   }, []);
 
   if (isLoading || !config) {
-    return <p className="text-sm text-[var(--color-text-secondary)]">Loading…</p>;
+    return <p className="text-sm text-[var(--color-text-secondary)]">{tStatus('loading')}</p>;
   }
 
   return (

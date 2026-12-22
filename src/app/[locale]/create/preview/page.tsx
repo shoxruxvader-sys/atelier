@@ -8,10 +8,11 @@ import { LetterExperience } from '@/components/recipient/LetterExperience';
 
 export default function PreviewStepPage() {
   const t = useTranslations('wizard');
+  const tStatus = useTranslations('status');
   const { config, isLoading } = useCreation();
 
   if (isLoading || !config) {
-    return <p className="text-sm text-[var(--color-text-secondary)]">Loading…</p>;
+    return <p className="text-sm text-[var(--color-text-secondary)]">{tStatus('loading')}</p>;
   }
 
   const missingBody = !config.content.body.trim();

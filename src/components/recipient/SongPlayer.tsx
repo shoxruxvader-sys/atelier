@@ -9,7 +9,7 @@ import React, {
   useState,
 } from 'react';
 import { useTranslations } from 'next-intl';
-import type { CreationConfig } from '@/lib/validation/creation';
+import { isSafeHttpsUrl, type CreationConfig } from '@/lib/validation/creation';
 import {
   calculateKeyboardSeek,
   calculateSeekTimeFromPointer,
@@ -187,9 +187,9 @@ export const SongPlayer = forwardRef<SongPlayerHandle, SongPlayerProps>(
       applySeek(next);
     };
 
-    // If the letter has no uploaded song, render external link pill only if externalUrl exists, else nothing
+    // If the letter has no uploaded song, render external link pill only if externalUrl is a safe https: URL, else nothing
     if (!hasUploadedSong) {
-      if (music.type === 'external' && music.externalUrl) {
+      if (music.type === 'external' && music.externalUrl && isSafeHttpsUrl(music.externalUrl)) {
         return (
           <div className="mx-auto mt-6 flex justify-center">
             <a

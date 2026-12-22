@@ -75,6 +75,10 @@ export default function RecipientLetterPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ password: passcode.trim() }),
       });
+      if (res.status === 429) {
+        setUnlockError(t('rateLimited'));
+        return;
+      }
       if (res.status === 403) {
         setUnlockError(t('wrongPasscode'));
         return;
@@ -134,7 +138,7 @@ export default function RecipientLetterPage() {
               style={{ backgroundColor: data.envelopeColor }}
             >
               <img
-                src={`/assets/seals/${data.sealId}.webp`}
+                src={`/assets/seals/${/^[a-zA-Z0-9_-]+$/.test(data.sealId) ? data.sealId : 'seal0'}.webp`}
                 alt={data.sealId}
                 className="h-14 w-14 object-contain"
               />

@@ -9,11 +9,12 @@ import { LetterCanvasEditor } from '@/components/editor/LetterCanvasEditor';
 
 export default function EditorStepPage() {
   const t = useTranslations('wizard');
+  const tStatus = useTranslations('status');
   const router = useRouter();
   const { config, creationId, isLoading, updateConfig } = useCreation();
 
   if (isLoading || !config) {
-    return <p className="text-sm text-[var(--color-text-secondary)]">Loading…</p>;
+    return <p className="text-sm text-[var(--color-text-secondary)]">{tStatus('loading')}</p>;
   }
 
   const query = creationId ? `?draftId=${creationId}` : '';

@@ -2,8 +2,9 @@ import { NextRequest, NextResponse } from 'next/server';
 import { apiError } from '@/lib/api/errors';
 import { getAudioMediaBinary } from '@/lib/creations/media-repository';
 import { getCreationById } from '@/lib/creations/repository';
-import { getAuthenticatedUser } from '@/lib/security/auth-server';
-import { getGuestTokenHashFromRequest } from '@/lib/security/guest-session';
+import { getShareMetaForCreation, isShareExpired } from '@/lib/creations/share-repository';
+import { canAccessCreation, resolveCreationActor } from '@/lib/security/creation-access';
+import { isRequestUnlockedForSlug } from '@/lib/security/unlock-cookie';
 
 export async function GET(
   req: NextRequest,
@@ -20,19 +21,29 @@ export async function GET(
     return apiError('NOT_FOUND', 'Media not found');
   }
 
-  const isPublished = creation.status === 'published';
-  if (!isPublished) {
-    const guestHash = getGuestTokenHashFromRequest(req);
-    const user = await getAuthenticatedUser();
-    const ownsByGuest = Boolean(guestHash && creation.guestTokenHash === guestHash);
-    const ownsByUser = Boolean(user && creation.ownerId === user.id);
-    if (!ownsByGuest && !ownsByUser) {
+  const actor = await resolveCreationActor(req);
+  const isOwner = canAccessCreation(creation, actor);
+  let isPublicUnprotected = false;
+
+  if (!isOwner) {
+    if (creation.status !== 'published') {
       return apiError('FORBIDDEN', 'You do not have access to this draft media.');
     }
+
+    const shareMeta = await getShareMetaForCreation(creation.id);
+    if (!shareMeta || shareMeta.revokedAt || isShareExpired(shareMeta.expiresAt)) {
+      return apiError('FORBIDDEN', 'This letter media is unavailable.');
+    }
+
+    if (shareMeta.hasPassword && !isRequestUnlockedForSlug(req, shareMeta.slug)) {
+      return apiError('FORBIDDEN', 'Unlock this letter to access attached audio.');
+    }
+
+    isPublicUnprotected = !shareMeta.hasPassword;
   }
 
   const total = media.buffer.byteLength;
-  const cacheControl = isPublished ? 'public, max-age=3600' : 'private, no-store';
+  const cacheControl = isPublicUnprotected ? 'public, max-age=3600' : 'private, no-store';
   const rangeHeader = req.headers.get('range');
 
   if (rangeHeader) {

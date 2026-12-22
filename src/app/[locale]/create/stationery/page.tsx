@@ -16,12 +16,12 @@ const PAPER_STYLES = [
 ] as const;
 
 const ENVELOPE_COLORS = [
-  { hex: '#1B2438', label: 'Midnight Navy' },
-  { hex: '#4A553B', label: 'Olive Sage' },
-  { hex: '#6A2230', label: 'Burgundy' },
-  { hex: '#25422F', label: 'Forest' },
-  { hex: '#7D5F42', label: 'Warm Kraft' },
-];
+  { hex: '#1B2438', labelKey: 'envMidnightNavy' },
+  { hex: '#4A553B', labelKey: 'envOliveSage' },
+  { hex: '#6A2230', labelKey: 'envBurgundy' },
+  { hex: '#25422F', labelKey: 'envForest' },
+  { hex: '#7D5F42', labelKey: 'envWarmKraft' },
+] as const;
 
 const SEALS = ['seal0', 'seal1', 'seal2', 'seal3', 'seal4', 'seal5', 'seal6', 'seal7'];
 
@@ -33,11 +33,12 @@ const FONTS = [
 
 export default function StationeryStepPage() {
   const t = useTranslations('wizard');
+  const tStatus = useTranslations('status');
   const { config, isLoading, updateConfig } = useCreation();
   const { focusedId, triggerFocus } = useStickerFocus();
 
   if (isLoading || !config) {
-    return <p className="text-sm text-[var(--color-text-secondary)]">Loading…</p>;
+    return <p className="text-sm text-[var(--color-text-secondary)]">{tStatus('loading')}</p>;
   }
 
   return (
@@ -152,7 +153,7 @@ export default function StationeryStepPage() {
                       className="h-4 w-4 rounded-full border border-black/25 shadow-inner"
                       style={{ backgroundColor: c.hex }}
                     />
-                    {c.label}
+                    {t(c.labelKey)}
                   </button>
                 );
               })}
@@ -185,7 +186,7 @@ export default function StationeryStepPage() {
                     }`}
                   >
                     <span className="h-4 w-4 rounded-full border border-white/40" style={{ backgroundColor: c.hex }} />
-                    {c.label}
+                    {t(c.labelKey)}
                   </button>
                 );
               })}

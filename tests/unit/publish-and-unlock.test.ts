@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { createCreation, updateCreationWithVersion } from '@/lib/creations/repository';
 import {
   getPublicShareBySlug,
+  isShareExpired,
   publishCreationForGuest,
   unpublishCreationForGuest,
 } from '@/lib/creations/share-repository';
+import { getDevDb } from '@/lib/creations/repository';
 import { verifyPassword } from '@/lib/security/password';
 import { createUnlockToken, verifyUnlockToken } from '@/lib/security/unlock-cookie';
 import en from '../../messages/en.json';
@@ -64,6 +66,65 @@ describe('Publish, password protection & unlock token flow', () => {
 
     const afterUnpub = await getPublicShareBySlug(published.slug);
     expect(afterUnpub).toBeNull();
+  });
+
+  it('preserves existing password on republish with keepExistingPassword and enforces share expiry', async () => {
+    const guestHash = `guest-hash-keep-pass-${Date.now()}`;
+    const { creation } = await createCreation({
+      guestTokenHash: guestHash,
+      locale: 'uz',
+      occasionSlug: 'love',
+      collectionId: 'burgundy-heirloom',
+      templateId: 'crimson-wax',
+    });
+
+    // Template preset applied on creation
+    expect(creation.config.stationery.envelopeColor).toBe('#6A2230');
+    expect(creation.config.stationery.paperColor).toBe('#EFE6D5');
+
+    await updateCreationWithVersion({
+      id: creation.id,
+      guestTokenHash: guestHash,
+      expectedVersion: 1,
+      configPatch: {
+        content: {
+          title: 'Bordo maktub',
+          recipient: 'Azizim,',
+          body: 'Samimiy tilaklar bilan.',
+          signature: 'Atelier',
+        },
+      },
+    });
+
+    const firstPub = await publishCreationForGuest({
+      creationId: creation.id,
+      guestTokenHash: guestHash,
+      password: 'keep-me',
+    });
+    expect(firstPub.ok).toBe(true);
+    if (!firstPub.ok) return;
+    expect(firstPub.hasPassword).toBe(true);
+
+    // Republish without re-entering password while keepExistingPassword is true
+    const secondPub = await publishCreationForGuest({
+      creationId: creation.id,
+      guestTokenHash: guestHash,
+      password: null,
+      keepExistingPassword: true,
+    });
+    expect(secondPub).toEqual({ ok: true, slug: firstPub.slug, hasPassword: true });
+
+    const activeShare = await getPublicShareBySlug(firstPub.slug);
+    expect(activeShare?.share.hasPassword).toBe(true);
+    expect(await verifyPassword('keep-me', activeShare!.share.passwordHash!)).toBe(true);
+
+    // Expired share links are rejected by getPublicShareBySlug
+    const pastIso = new Date(Date.now() - 60_000).toISOString();
+    expect(isShareExpired(pastIso)).toBe(true);
+    getDevDb()
+      .prepare('UPDATE share_links SET expires_at = ? WHERE slug = ?')
+      .run(pastIso, firstPub.slug);
+    expect(await getPublicShareBySlug(firstPub.slug)).toBeNull();
   });
 
   it('signs and verifies slug-scoped unlock tokens', () => {

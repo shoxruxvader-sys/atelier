@@ -22,11 +22,11 @@ describe('Guest session security', () => {
 });
 
 describe('Password hashing', () => {
-  it('hashes and verifies passwords with scrypt', () => {
-    const hashed = hashPassword('my-secret-key');
+  it('hashes and verifies passwords with async scrypt', async () => {
+    const hashed = await hashPassword('my-secret-key');
     expect(hashed).toContain(':');
-    expect(verifyPassword('my-secret-key', hashed)).toBe(true);
-    expect(verifyPassword('wrong-key', hashed)).toBe(false);
+    expect(await verifyPassword('my-secret-key', hashed)).toBe(true);
+    expect(await verifyPassword('wrong-key', hashed)).toBe(false);
   });
 });
 

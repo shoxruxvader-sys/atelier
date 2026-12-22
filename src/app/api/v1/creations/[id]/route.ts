@@ -1,27 +1,25 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { apiError } from '@/lib/api/errors';
 import {
-  deleteCreationForGuest,
+  deleteCreationForActor,
   getCreationById,
   updateCreationWithVersion,
 } from '@/lib/creations/repository';
 import { getShareMetaForCreation } from '@/lib/creations/share-repository';
-import { GUEST_COOKIE_NAME, hashGuestToken } from '@/lib/security/guest-session';
+import {
+  canAccessCreation,
+  hasCreationActor,
+  resolveCreationActor,
+} from '@/lib/security/creation-access';
 import { updateCreationSchema } from '@/lib/validation/creation';
-
-function getGuestHashFromRequest(req: NextRequest): string | null {
-  const rawToken = req.cookies.get(GUEST_COOKIE_NAME)?.value;
-  if (!rawToken || rawToken.length < 32) return null;
-  return hashGuestToken(rawToken);
-}
 
 export async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const guestHash = getGuestHashFromRequest(req);
-  if (!guestHash) {
-    return apiError('UNAUTHORIZED', 'A valid guest session is required.');
+  const actor = await resolveCreationActor(req);
+  if (!hasCreationActor(actor)) {
+    return apiError('UNAUTHORIZED', 'A valid session is required.');
   }
 
   const { id } = await params;
@@ -29,7 +27,7 @@ export async function GET(
   if (!creation) {
     return apiError('NOT_FOUND', 'Creation not found.');
   }
-  if (creation.guestTokenHash !== guestHash) {
+  if (!canAccessCreation(creation, actor)) {
     return apiError('FORBIDDEN', 'You do not have access to this creation.');
   }
 
@@ -49,9 +47,9 @@ export async function PATCH(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const guestHash = getGuestHashFromRequest(req);
-  if (!guestHash) {
-    return apiError('UNAUTHORIZED', 'A valid guest session is required.');
+  const actor = await resolveCreationActor(req);
+  if (!hasCreationActor(actor)) {
+    return apiError('UNAUTHORIZED', 'A valid session is required.');
   }
 
   let body: unknown;
@@ -71,7 +69,8 @@ export async function PATCH(
   const { id } = await params;
   const result = await updateCreationWithVersion({
     id,
-    guestTokenHash: guestHash,
+    guestTokenHash: actor.guestTokenHash,
+    ownerId: actor.ownerId,
     expectedVersion: parsed.data.expectedVersion,
     title: parsed.data.title,
     configPatch: parsed.data.config,
@@ -100,13 +99,13 @@ export async function DELETE(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const guestHash = getGuestHashFromRequest(req);
-  if (!guestHash) {
-    return apiError('UNAUTHORIZED', 'A valid guest session is required.');
+  const actor = await resolveCreationActor(req);
+  if (!hasCreationActor(actor)) {
+    return apiError('UNAUTHORIZED', 'A valid session is required.');
   }
 
   const { id } = await params;
-  const outcome = await deleteCreationForGuest(id, guestHash);
+  const outcome = await deleteCreationForActor(id, actor);
   if (outcome === 'NOT_FOUND') return apiError('NOT_FOUND', 'Creation not found.');
   if (outcome === 'FORBIDDEN') return apiError('FORBIDDEN', 'You do not have access to this creation.');
 

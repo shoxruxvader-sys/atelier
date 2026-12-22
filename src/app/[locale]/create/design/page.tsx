@@ -12,6 +12,7 @@ const ROTATIONS = ['-2.5deg', '1.8deg', '-2deg', '2.8deg'];
 
 export default function DesignStepPage() {
   const t = useTranslations('wizard');
+  const tStatus = useTranslations('status');
   const locale = useLocale() as AppLocale;
   const { config, isLoading, updateConfig } = useCreation();
   const [collections, setCollections] = useState<CollectionItem[]>([]);
@@ -25,7 +26,7 @@ export default function DesignStepPage() {
   }, []);
 
   if (isLoading || !config) {
-    return <p className="text-sm text-[var(--color-text-secondary)]">Loading…</p>;
+    return <p className="text-sm text-[var(--color-text-secondary)]">{tStatus('loading')}</p>;
   }
 
   return (

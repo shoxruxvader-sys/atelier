@@ -16,6 +16,11 @@ export function LanguageSwitcher() {
   const pathname = usePathname();
   const router = useRouter();
 
+  const handleSwitch = (loc: AppLocale) => {
+    const search = typeof window !== 'undefined' ? window.location.search : '';
+    router.replace(`${pathname}${search}`, { locale: loc });
+  };
+
   return (
     <div className="inline-flex items-center gap-1 rounded-[var(--radius-control)] border border-[var(--color-border)] bg-[var(--color-surface)] p-0.5">
       {(['uz', 'en', 'ru'] as AppLocale[]).map((loc) => {
@@ -24,7 +29,7 @@ export function LanguageSwitcher() {
           <button
             key={loc}
             type="button"
-            onClick={() => router.replace(pathname, { locale: loc })}
+            onClick={() => handleSwitch(loc)}
             aria-pressed={active}
             className={`px-2.5 py-1 text-xs tracking-wide transition-colors rounded-[3px] cursor-pointer ${
               active

@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import type { CreationConfig } from '@/lib/validation/creation';
 import { resolveAssetUrl } from '@/lib/catalog/assets';
+import { getLetterBackground } from '@/components/stationery/letter-backgrounds';
 import { getFontFamily, getPaperPalette } from '@/components/stationery/StationeryPreview';
 import {
   clampDecorationSize,
@@ -156,6 +157,7 @@ export function LetterCanvasEditor({
 
   const palette = getPaperPalette(config.stationery.paperColor);
   const paperId = config.stationery.paperId || 'classic';
+  const floralBg = getLetterBackground(paperId);
   const fontFamily = getFontFamily(config.stationery.fontId);
   const hasCenterOverlap = items.some((d) => isOverlappingReadingZone(d));
 
@@ -209,25 +211,30 @@ export function LetterCanvasEditor({
         <div
           ref={canvasRef}
           onClick={() => setSelectedId(null)}
-          className="relative mx-auto aspect-[3/4] w-full max-w-[460px] select-none overflow-hidden rounded-[var(--radius-card)] border border-[var(--color-border)] shadow-sm touch-none"
+          className={`relative mx-auto w-full select-none overflow-hidden rounded-[var(--radius-card)] border border-[var(--color-border)] shadow-sm touch-none ${
+            floralBg ? 'aspect-[9/16] max-w-[390px]' : 'aspect-[3/4] max-w-[460px]'
+          }`}
           style={{
-            backgroundColor: palette.hex,
-            color: palette.ink,
+            backgroundColor: floralBg ? (floralBg.pageBackdrop ?? '#f4ecdd') : palette.hex,
+            color: floralBg ? floralBg.textColor : palette.ink,
             fontFamily,
-            backgroundImage:
-              paperId === 'ruled'
+            backgroundImage: floralBg
+              ? `url(${floralBg.imageUrl})`
+              : paperId === 'ruled'
                 ? `repeating-linear-gradient(transparent, transparent 27px, ${palette.ink}18 28px)`
                 : undefined,
+            backgroundSize: floralBg ? 'cover' : undefined,
+            backgroundPosition: floralBg ? 'center' : undefined,
           }}
         >
-          {paperId === 'lace' && (
+          {!floralBg && paperId === 'lace' && (
             <div
               className="pointer-events-none absolute inset-3 rounded-[var(--radius-control)] border border-dashed opacity-35"
               style={{ borderColor: palette.ink }}
               aria-hidden="true"
             />
           )}
-          {paperId === 'eastern' && (
+          {!floralBg && paperId === 'eastern' && (
             <div
               className="pointer-events-none absolute inset-3 border opacity-45"
               style={{ borderColor: '#B89549' }}
@@ -236,22 +243,45 @@ export function LetterCanvasEditor({
           )}
 
           {/* Non-editable Letter Text Layer */}
-          <div className="pointer-events-none relative z-10 flex h-full flex-col justify-center px-8 py-12 text-center">
+          <div
+            className={`pointer-events-none flex flex-col justify-center text-center ${
+              floralBg ? 'absolute z-10 overflow-hidden' : 'relative z-10 h-full px-8 py-12'
+            }`}
+            style={
+              floralBg
+                ? {
+                    top: floralBg.safeArea.top,
+                    right: floralBg.safeArea.right,
+                    bottom: floralBg.safeArea.bottom,
+                    left: floralBg.safeArea.left,
+                  }
+                : undefined
+            }
+          >
             {config.content.title.trim() && (
-              <p className="text-xs uppercase tracking-[0.18em]" style={{ color: palette.muted }}>
+              <p
+                className="break-words [overflow-wrap:anywhere] text-xs uppercase tracking-[0.18em]"
+                style={{ color: floralBg ? floralBg.mutedColor : palette.muted }}
+              >
                 {config.content.title}
               </p>
             )}
             {config.content.recipient.trim() && (
-              <p className="mt-2 text-base italic" style={{ color: palette.muted }}>
+              <p
+                className="mt-2 break-words [overflow-wrap:anywhere] text-base italic"
+                style={{ color: floralBg ? floralBg.mutedColor : palette.muted }}
+              >
                 {config.content.recipient}
               </p>
             )}
-            <p className="mt-3 line-clamp-6 whitespace-pre-line text-lg leading-7">
+            <p className="mt-3 line-clamp-6 whitespace-pre-line break-words [overflow-wrap:anywhere] text-lg leading-7">
               {config.content.body.trim() || t('sampleBody')}
             </p>
             {config.content.signature.trim() && (
-              <p className="mt-4 text-base italic" style={{ color: palette.muted }}>
+              <p
+                className="mt-4 break-words [overflow-wrap:anywhere] text-base italic"
+                style={{ color: floralBg ? floralBg.mutedColor : palette.muted }}
+              >
                 — {config.content.signature}
               </p>
             )}

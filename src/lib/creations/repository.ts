@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { createServiceRoleClient, isSupabaseConfigured } from '@/lib/supabase/server';
+import { canAccessCreation, type CreationActor } from '@/lib/security/creation-access';
 import type { CreationConfig } from '@/lib/validation/creation';
 
 export interface CreationRecord {
@@ -20,27 +21,70 @@ export interface CreationRecord {
   updatedAt: string;
 }
 
+const TEMPLATE_STATIONERY_PRESETS: Record<
+  string,
+  { paperId?: string; paperColor: string; envelopeColor: string; sealId: string }
+> = {
+  'midnight-classic': {
+    paperId: 'classic',
+    paperColor: '#F4ECDD',
+    envelopeColor: '#1B2438',
+    sealId: 'seal0',
+  },
+  'midnight-ruled': {
+    paperId: 'ruled',
+    paperColor: '#FFFDF7',
+    envelopeColor: '#1B2438',
+    sealId: 'seal4',
+  },
+  'crimson-wax': {
+    paperId: 'classic',
+    paperColor: '#EFE6D5',
+    envelopeColor: '#6A2230',
+    sealId: 'seal1',
+  },
+  'sage-pressed': {
+    paperId: 'classic',
+    paperColor: '#ECE5D2',
+    envelopeColor: '#25422F',
+    sealId: 'seal3',
+  },
+};
+
+const COLLECTION_DEFAULT_TEMPLATES: Record<string, string> = {
+  'midnight-archive': 'midnight-classic',
+  'burgundy-heirloom': 'crimson-wax',
+  'botanical-garden': 'sage-pressed',
+};
+
 export function buildDefaultConfig(overrides?: {
   occasion?: string;
   locale?: 'en' | 'uz' | 'ru';
   collectionId?: string | null;
   templateId?: string | null;
 }): CreationConfig {
+  const collectionId = overrides?.collectionId ?? 'midnight-archive';
+  const templateId =
+    overrides?.templateId ?? COLLECTION_DEFAULT_TEMPLATES[collectionId] ?? 'midnight-classic';
+  const preset =
+    (templateId ? TEMPLATE_STATIONERY_PRESETS[templateId] : undefined) ??
+    TEMPLATE_STATIONERY_PRESETS['midnight-classic'];
+
   return {
     schemaVersion: 1,
     type: 'letter',
     occasion: overrides?.occasion || 'love',
     locale: overrides?.locale || 'uz',
     design: {
-      collectionId: overrides?.collectionId ?? 'midnight-archive',
-      templateId: overrides?.templateId ?? 'midnight-classic',
+      collectionId,
+      templateId,
     },
     stationery: {
-      paperId: 'classic',
+      paperId: preset.paperId ?? 'classic',
       envelopeId: 'classic',
-      paperColor: '#F4ECDD',
-      envelopeColor: '#1B2438',
-      sealId: 'seal0',
+      paperColor: preset.paperColor,
+      envelopeColor: preset.envelopeColor,
+      sealId: preset.sealId,
       fontId: 'cormorant',
     },
     content: {
@@ -68,6 +112,7 @@ export function getDevDb(): DatabaseSync {
   const dataDir = path.join(process.cwd(), 'data');
   fs.mkdirSync(dataDir, { recursive: true });
   const db = new DatabaseSync(path.join(dataDir, 'atelier-dev.db'));
+  db.exec('PRAGMA busy_timeout = 5000;');
   db.exec(`
     CREATE TABLE IF NOT EXISTS creations (
       id TEXT PRIMARY KEY,
@@ -130,12 +175,19 @@ function mapDevRow(row: Record<string, unknown>): CreationRecord {
 }
 
 export async function createCreation(params: {
-  guestTokenHash: string;
+  guestTokenHash?: string | null;
+  ownerId?: string | null;
   locale: 'en' | 'uz' | 'ru';
   occasionSlug?: string;
   collectionId?: string | null;
   templateId?: string | null;
 }): Promise<{ creation: CreationRecord; storage: 'supabase' | 'local-dev-sqlite' }> {
+  const ownerId = params.ownerId ?? null;
+  const guestTokenHash = ownerId ? null : (params.guestTokenHash ?? null);
+  if (!ownerId && !guestTokenHash) {
+    throw new Error('Either ownerId or guestTokenHash is required to create a draft');
+  }
+
   const id = crypto.randomUUID();
   const now = new Date().toISOString();
   const config = buildDefaultConfig({
@@ -149,8 +201,8 @@ export async function createCreation(params: {
     const db = getDevDb();
     db.prepare(
       `INSERT INTO creations (id, owner_id, guest_token_hash, type, occasion_slug, locale, title, config, status, version, created_at, updated_at)
-       VALUES (?, NULL, ?, 'letter', ?, ?, NULL, ?, 'draft', 1, ?, ?)`
-    ).run(id, params.guestTokenHash, config.occasion, params.locale, JSON.stringify(config), now, now);
+       VALUES (?, ?, ?, 'letter', ?, ?, NULL, ?, 'draft', 1, ?, ?)`
+    ).run(id, ownerId, guestTokenHash, config.occasion, params.locale, JSON.stringify(config), now, now);
 
     const row = db.prepare('SELECT * FROM creations WHERE id = ?').get(id) as Record<string, unknown>;
     return { creation: mapDevRow(row), storage: 'local-dev-sqlite' };
@@ -161,7 +213,8 @@ export async function createCreation(params: {
     .from('creations')
     .insert({
       id,
-      guest_token_hash: params.guestTokenHash,
+      owner_id: ownerId,
+      guest_token_hash: guestTokenHash,
       type: 'letter',
       locale: params.locale,
       config,
@@ -229,19 +282,27 @@ export type UpdateCreationResult =
 
 export async function updateCreationWithVersion(params: {
   id: string;
-  guestTokenHash: string;
+  guestTokenHash?: string | null;
+  ownerId?: string | null;
   expectedVersion: number;
   title?: string;
   configPatch: Partial<CreationConfig>;
 }): Promise<UpdateCreationResult> {
   const existing = await getCreationById(params.id);
   if (!existing) return { ok: false, reason: 'NOT_FOUND' };
-  if (!existing.guestTokenHash || existing.guestTokenHash !== params.guestTokenHash) {
+
+  const actor: CreationActor = {
+    guestTokenHash: params.guestTokenHash ?? null,
+    ownerId: params.ownerId ?? null,
+  };
+  if (!canAccessCreation(existing, actor)) {
     return { ok: false, reason: 'FORBIDDEN' };
   }
   if (existing.version !== params.expectedVersion) {
     return { ok: false, reason: 'VERSION_CONFLICT', serverCreation: existing };
   }
+
+  const ownsByOwner = Boolean(actor.ownerId && existing.ownerId === actor.ownerId);
 
   const mergedConfig: CreationConfig = {
     ...existing.config,
@@ -260,23 +321,41 @@ export async function updateCreationWithVersion(params: {
 
   if (!isSupabaseConfigured()) {
     const db = getDevDb();
-    const info = db
-      .prepare(
-        `UPDATE creations
-         SET config = ?, title = ?, occasion_slug = ?, locale = ?, version = ?, updated_at = ?
-         WHERE id = ? AND version = ? AND guest_token_hash = ?`
-      )
-      .run(
-        JSON.stringify(mergedConfig),
-        nextTitle || null,
-        mergedConfig.occasion,
-        mergedConfig.locale,
-        nextVersion,
-        now,
-        params.id,
-        params.expectedVersion,
-        params.guestTokenHash
-      );
+    const info = ownsByOwner
+      ? db
+          .prepare(
+            `UPDATE creations
+             SET config = ?, title = ?, occasion_slug = ?, locale = ?, version = ?, updated_at = ?
+             WHERE id = ? AND version = ? AND owner_id = ?`
+          )
+          .run(
+            JSON.stringify(mergedConfig),
+            nextTitle || null,
+            mergedConfig.occasion,
+            mergedConfig.locale,
+            nextVersion,
+            now,
+            params.id,
+            params.expectedVersion,
+            actor.ownerId!
+          )
+      : db
+          .prepare(
+            `UPDATE creations
+             SET config = ?, title = ?, occasion_slug = ?, locale = ?, version = ?, updated_at = ?
+             WHERE id = ? AND version = ? AND guest_token_hash = ?`
+          )
+          .run(
+            JSON.stringify(mergedConfig),
+            nextTitle || null,
+            mergedConfig.occasion,
+            mergedConfig.locale,
+            nextVersion,
+            now,
+            params.id,
+            params.expectedVersion,
+            actor.guestTokenHash!
+          );
 
     if (info.changes === 0) {
       const latest = await getCreationById(params.id);
@@ -287,7 +366,7 @@ export async function updateCreationWithVersion(params: {
   }
 
   const supabase = createServiceRoleClient();
-  const { data, error } = await supabase
+  let query = supabase
     .from('creations')
     .update({
       config: mergedConfig,
@@ -296,10 +375,13 @@ export async function updateCreationWithVersion(params: {
       version: nextVersion,
     })
     .eq('id', params.id)
-    .eq('version', params.expectedVersion)
-    .eq('guest_token_hash', params.guestTokenHash)
-    .select('*')
-    .maybeSingle();
+    .eq('version', params.expectedVersion);
+
+  query = ownsByOwner
+    ? query.eq('owner_id', actor.ownerId!)
+    : query.eq('guest_token_hash', actor.guestTokenHash!);
+
+  const { data, error } = await query.select('*').maybeSingle();
 
   if (error || !data) {
     const latest = await getCreationById(params.id);
@@ -319,19 +401,65 @@ export async function updateCreationWithVersion(params: {
   };
 }
 
-export async function deleteCreationForGuest(id: string, guestTokenHash: string): Promise<'OK' | 'NOT_FOUND' | 'FORBIDDEN'> {
+export async function deleteCreationForActor(
+  id: string,
+  actor: CreationActor,
+): Promise<'OK' | 'NOT_FOUND' | 'FORBIDDEN'> {
   const existing = await getCreationById(id);
   if (!existing) return 'NOT_FOUND';
-  if (!existing.guestTokenHash || existing.guestTokenHash !== guestTokenHash) return 'FORBIDDEN';
+  if (!canAccessCreation(existing, actor)) return 'FORBIDDEN';
+
+  const ownsByOwner = Boolean(actor.ownerId && existing.ownerId === actor.ownerId);
 
   if (!isSupabaseConfigured()) {
-    getDevDb().prepare('DELETE FROM creations WHERE id = ? AND guest_token_hash = ?').run(id, guestTokenHash);
+    const db = getDevDb();
+    const mediaRows = db
+      .prepare('SELECT storage_path FROM creation_media WHERE creation_id = ?')
+      .all(id) as Array<{ storage_path: string }>;
+
+    db.prepare('DELETE FROM share_links WHERE creation_id = ?').run(id);
+    db.prepare('DELETE FROM creation_events WHERE creation_id = ?').run(id);
+    db.prepare('DELETE FROM creation_media WHERE creation_id = ?').run(id);
+
+    if (ownsByOwner) {
+      db.prepare('DELETE FROM creations WHERE id = ? AND owner_id = ?').run(id, actor.ownerId!);
+    } else {
+      db
+        .prepare('DELETE FROM creations WHERE id = ? AND guest_token_hash = ?')
+        .run(id, actor.guestTokenHash!);
+    }
+
+    const mediaDir = path.join(process.cwd(), 'data', 'media');
+    for (const m of mediaRows) {
+      if (m.storage_path) {
+        try {
+          fs.rmSync(path.join(mediaDir, path.basename(m.storage_path)), { force: true });
+        } catch {
+          // ignore cleanup errors
+        }
+      }
+    }
     return 'OK';
   }
 
   const supabase = createServiceRoleClient();
-  await supabase.from('creations').delete().eq('id', id).eq('guest_token_hash', guestTokenHash);
+  if (ownsByOwner) {
+    await supabase.from('creations').delete().eq('id', id).eq('owner_id', actor.ownerId!);
+  } else {
+    await supabase
+      .from('creations')
+      .delete()
+      .eq('id', id)
+      .eq('guest_token_hash', actor.guestTokenHash!);
+  }
   return 'OK';
+}
+
+export async function deleteCreationForGuest(
+  id: string,
+  guestTokenHash: string,
+): Promise<'OK' | 'NOT_FOUND' | 'FORBIDDEN'> {
+  return deleteCreationForActor(id, { guestTokenHash, ownerId: null });
 }
 
 export interface CreationSummaryItem extends CreationRecord {
@@ -348,17 +476,38 @@ export async function listCreationsForActor(params: {
 
   if (!isSupabaseConfigured()) {
     const db = getDevDb();
-    const rows = params.guestTokenHash
-      ? (db
-          .prepare(
-            `SELECT c.*, s.slug AS share_slug, s.password_hash AS share_password_hash, s.revoked_at AS share_revoked_at
-             FROM creations c
-             LEFT JOIN share_links s ON s.creation_id = c.id
-             WHERE c.guest_token_hash = ?
-             ORDER BY c.updated_at DESC`,
-          )
-          .all(params.guestTokenHash) as Record<string, unknown>[])
-      : [];
+    let rows: Record<string, unknown>[] = [];
+    if (params.ownerId && params.guestTokenHash) {
+      rows = db
+        .prepare(
+          `SELECT c.*, s.slug AS share_slug, s.password_hash AS share_password_hash, s.revoked_at AS share_revoked_at
+           FROM creations c
+           LEFT JOIN share_links s ON s.creation_id = c.id
+           WHERE c.owner_id = ? OR c.guest_token_hash = ?
+           ORDER BY c.updated_at DESC`,
+        )
+        .all(params.ownerId, params.guestTokenHash) as Record<string, unknown>[];
+    } else if (params.ownerId) {
+      rows = db
+        .prepare(
+          `SELECT c.*, s.slug AS share_slug, s.password_hash AS share_password_hash, s.revoked_at AS share_revoked_at
+           FROM creations c
+           LEFT JOIN share_links s ON s.creation_id = c.id
+           WHERE c.owner_id = ?
+           ORDER BY c.updated_at DESC`,
+        )
+        .all(params.ownerId) as Record<string, unknown>[];
+    } else if (params.guestTokenHash) {
+      rows = db
+        .prepare(
+          `SELECT c.*, s.slug AS share_slug, s.password_hash AS share_password_hash, s.revoked_at AS share_revoked_at
+           FROM creations c
+           LEFT JOIN share_links s ON s.creation_id = c.id
+           WHERE c.guest_token_hash = ?
+           ORDER BY c.updated_at DESC`,
+        )
+        .all(params.guestTokenHash) as Record<string, unknown>[];
+    }
 
     return rows.map((row) => ({
       ...mapDevRow(row),
@@ -440,10 +589,11 @@ export async function duplicateCreationForActor(params: {
     const db = getDevDb();
     db.prepare(
       `INSERT INTO creations (id, owner_id, guest_token_hash, type, occasion_slug, locale, title, config, status, version, created_at, updated_at)
-       VALUES (?, NULL, ?, 'letter', ?, ?, ?, ?, 'draft', 1, ?, ?)`,
+       VALUES (?, ?, ?, 'letter', ?, ?, ?, ?, 'draft', 1, ?, ?)`,
     ).run(
       id,
-      params.guestTokenHash,
+      ownsByOwner ? params.ownerId : null,
+      ownsByOwner ? null : params.guestTokenHash,
       clonedConfig.occasion,
       existing.locale,
       clonedTitle,

@@ -23,6 +23,7 @@ const ROTATIONS = ['-3deg', '2.5deg', '-1.8deg', '3deg', '-2.2deg'];
 
 export default function DecorateStepPage() {
   const t = useTranslations('wizard');
+  const tStatus = useTranslations('status');
   const { config, isLoading, updateConfig } = useCreation();
   const [assets, setAssets] = useState<CatalogAsset[]>([]);
   const [loadingAssets, setLoadingAssets] = useState(true);
@@ -60,7 +61,7 @@ export default function DecorateStepPage() {
   }, []);
 
   if (isLoading || !config) {
-    return <p className="text-sm text-[var(--color-text-secondary)]">Loading…</p>;
+    return <p className="text-sm text-[var(--color-text-secondary)]">{tStatus('loading')}</p>;
   }
 
   const visibleAssets =

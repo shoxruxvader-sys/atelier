@@ -15,10 +15,11 @@ const CONTENT_LIMITS = {
 
 export default function ContentStepPage() {
   const t = useTranslations('wizard');
+  const tStatus = useTranslations('status');
   const { config, isLoading, updateConfig } = useCreation();
 
   if (isLoading || !config) {
-    return <p className="text-sm text-[var(--color-text-secondary)]">Loading…</p>;
+    return <p className="text-sm text-[var(--color-text-secondary)]">{tStatus('loading')}</p>;
   }
 
   const palette = getPaperPalette(config.stationery.paperColor);

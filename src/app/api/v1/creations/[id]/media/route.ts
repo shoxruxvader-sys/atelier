@@ -6,23 +6,27 @@ import {
   MAX_AUDIO_BYTES,
   saveAudioMedia,
 } from '@/lib/creations/media-repository';
-import { getGuestTokenHashFromRequest } from '@/lib/security/guest-session';
+import {
+  canAccessCreation,
+  hasCreationActor,
+  resolveCreationActor,
+} from '@/lib/security/creation-access';
 
 export async function POST(
   req: NextRequest,
   context: { params: Promise<{ id: string }> },
 ) {
   const { id } = await context.params;
-  const guestTokenHash = getGuestTokenHashFromRequest(req);
-  if (!guestTokenHash) {
-    return apiError('UNAUTHORIZED', 'Guest session required');
+  const actor = await resolveCreationActor(req);
+  if (!hasCreationActor(actor)) {
+    return apiError('UNAUTHORIZED', 'Session required');
   }
 
   const creation = await getCreationById(id);
   if (!creation) {
     return apiError('NOT_FOUND', 'Creation not found');
   }
-  if (!creation.guestTokenHash || creation.guestTokenHash !== guestTokenHash) {
+  if (!canAccessCreation(creation, actor)) {
     return apiError('FORBIDDEN', 'You do not own this creation');
   }
 

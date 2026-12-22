@@ -6,6 +6,11 @@ import {
   logCreationEvent,
 } from '@/lib/creations/share-repository';
 import { verifyPassword } from '@/lib/security/password';
+import {
+  buildUnlockRateLimitKey,
+  extractClientIp,
+  unlockRateLimiter,
+} from '@/lib/security/rate-limit';
 import { createUnlockToken, unlockCookieName } from '@/lib/security/unlock-cookie';
 
 const unlockSchema = z.object({
@@ -17,6 +22,18 @@ export async function POST(
   context: { params: Promise<{ slug: string }> },
 ) {
   const { slug } = await context.params;
+  const rateLimitKey = buildUnlockRateLimitKey(extractClientIp(req), slug);
+  const limitStatus = unlockRateLimiter.check(rateLimitKey);
+  if (!limitStatus.allowed) {
+    const res = apiError(
+      'RATE_LIMITED',
+      'Too many failed passcode attempts. Please try again later.',
+      { retryAfterSeconds: limitStatus.retryAfterSeconds },
+    );
+    res.headers.set('Retry-After', String(limitStatus.retryAfterSeconds));
+    return res;
+  }
+
   const raw = await req.json().catch(() => null);
   const parsed = unlockSchema.safeParse(raw);
   if (!parsed.success) {
@@ -32,10 +49,12 @@ export async function POST(
   if (share.hasPassword && share.passwordHash) {
     const valid = await verifyPassword(parsed.data.password.trim(), share.passwordHash);
     if (!valid) {
+      unlockRateLimiter.recordFailure(rateLimitKey);
       return apiError('FORBIDDEN', 'Incorrect passcode');
     }
   }
 
+  unlockRateLimiter.reset(rateLimitKey);
   await logCreationEvent(creation.id, 'unlocked');
 
   const response = NextResponse.json({

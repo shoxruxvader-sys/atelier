@@ -322,8 +322,14 @@ export function AppHeader() {
           <button
             type="button"
             onClick={toggleTheme}
-            aria-label={theme === 'ivory' ? 'Switch to Velvet theme' : 'Switch to Ivory theme'}
-            title={theme === 'ivory' ? 'Velvet theme' : 'Ivory theme'}
+            aria-label={
+              theme === 'ivory'
+                ? t('navigation.switchToVelvet')
+                : t('navigation.switchToIvory')
+            }
+            title={
+              theme === 'ivory' ? t('navigation.themeVelvet') : t('navigation.themeIvory')
+            }
             className="font-label-sans inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-[var(--radius-pill)] border border-[var(--color-border)] bg-[var(--color-surface-muted)]/60 px-3 text-[11px] uppercase tracking-wider text-[var(--color-text-primary)] hover:border-[var(--color-accent)] cursor-pointer"
           >
             <span
@@ -331,7 +337,9 @@ export function AppHeader() {
               className="h-3 w-3 rounded-full border border-[var(--color-gold)]"
               style={{ backgroundColor: theme === 'ivory' ? '#6a1628' : '#f1e6d6' }}
             />
-            <span>{theme === 'ivory' ? 'Velvet' : 'Ivory'}</span>
+            <span>
+              {theme === 'ivory' ? t('navigation.themeVelvet') : t('navigation.themeIvory')}
+            </span>
           </button>
 
           <LanguageSwitcher />
@@ -342,7 +350,11 @@ export function AppHeader() {
           <button
             type="button"
             onClick={toggleTheme}
-            aria-label={theme === 'ivory' ? 'Switch to Velvet theme' : 'Switch to Ivory theme'}
+            aria-label={
+              theme === 'ivory'
+                ? t('navigation.switchToVelvet')
+                : t('navigation.switchToIvory')
+            }
             className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[var(--radius-pill)] border border-[var(--color-border)] bg-[var(--color-surface-muted)]/60 cursor-pointer"
           >
             <span
