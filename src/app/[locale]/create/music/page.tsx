@@ -360,6 +360,8 @@ export default function MusicStepPage() {
                 fileName={uploadFileName}
                 errorMessage={uploadError}
                 foldingOut={foldingOut}
+                cancelLabel={t('musicCancelUpload')}
+                retryLabel={t('musicTryAgain')}
                 onCancel={handleCancelUpload}
                 onRetry={handleRetryUpload}
               />

@@ -10,6 +10,8 @@ export interface PaperAudioUploadProgressProps {
   fileName?: string | null;
   errorMessage?: string | null;
   foldingOut?: boolean;
+  cancelLabel?: string;
+  retryLabel?: string;
   onCancel?: () => void;
   onRetry?: () => void;
 }
@@ -37,6 +39,8 @@ export function PaperAudioUploadProgress({
   fileName,
   errorMessage,
   foldingOut = false,
+  cancelLabel = 'Cancel',
+  retryLabel = 'Try again',
   onCancel,
   onRetry,
 }: PaperAudioUploadProgressProps) {
@@ -234,28 +238,47 @@ export function PaperAudioUploadProgress({
           >
             <div key={hopTrigger} className={hopTrigger > 0 && isActive ? 'paper-letter-hop' : ''}>
               {isError ? (
-                /* Ink-blotted crumpled parchment on Error */
+                /* Startled Carrier Pigeon + Dropped Sealed Letter on Error */
                 <svg
-                  width="38"
-                  height="32"
-                  viewBox="0 0 38 32"
+                  width="48"
+                  height="42"
+                  viewBox="0 0 48 42"
                   fill="none"
-                  className="paper-letter-crumple drop-shadow-[0_2px_3px_rgba(44,27,16,0.28)]"
+                  className="drop-shadow-[0_2px_3px_rgba(44,27,16,0.28)]"
                 >
-                  <path
-                    d="M9 6 L19 3 L29 7 L33 15 L27 26 L16 29 L6 24 L4 14 Z"
-                    fill="#DFC89C"
-                    stroke="#2C1B10"
-                    strokeWidth="1.3"
-                    strokeLinejoin="round"
-                  />
-                  <path
-                    d="M9 6 L17 16 L29 7 M17 16 L27 26 M17 16 L6 24"
-                    stroke="#2C1B10"
-                    strokeOpacity="0.55"
-                    strokeWidth="1"
-                  />
-                  <circle cx="20" cy="17" r="3.5" fill="#2C1B10" opacity="0.7" />
+                  {/* Startled pigeon hovering slightly above */}
+                  <g transform="translate(0, -4)">
+                    <path
+                      d="M5 17 L13 15 C16 11, 24 9, 29 11 C32 9, 36 9, 37.5 11.5 C38.5 13, 37.5 15, 35.5 16 C34 19.5, 27 22, 19 21 L8 20.5 Z"
+                      fill="#F4E9D5"
+                      stroke="#2C1B10"
+                      strokeWidth="1.2"
+                      strokeLinejoin="round"
+                    />
+                    <path
+                      d="M22 14 C17 5, 9 1, 6 5 C10 10, 14 13, 21 16 Z"
+                      fill="#FAF2E4"
+                      stroke="#2C1B10"
+                      strokeWidth="1.15"
+                    />
+                    <circle cx="34.2" cy="11.7" r="1.1" fill="#2C1B10" />
+                    <path d="M37.5 12 L41.5 13 L37.3 14 Z" fill="#8C5A32" stroke="#2C1B10" strokeWidth="0.9" />
+                  </g>
+                  {/* Dropped sealed letter falling to the parchment groove */}
+                  <g className="paper-letter-drop">
+                    <rect
+                      x="20"
+                      y="25"
+                      width="16"
+                      height="11"
+                      rx="1.2"
+                      fill="#DFC89C"
+                      stroke="#2C1B10"
+                      strokeWidth="1.15"
+                    />
+                    <path d="M20.5 25.8 L28 31.2 L35.5 25.8" stroke="#2C1B10" strokeWidth="1" />
+                    <circle cx="28" cy="31" r="2.2" fill="#6A1628" />
+                  </g>
                 </svg>
               ) : (
                 /* Hand-drawn Carrier Pigeon carrying a tiny wax-sealed letter */
@@ -395,9 +418,9 @@ export function PaperAudioUploadProgress({
             <button
               type="button"
               onClick={onCancel}
-              className="min-h-[36px] rounded-full border border-[#4F3320]/45 bg-[#F2E4C9]/85 px-4 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-[#2C1B10] shadow-xs hover:bg-[#E7D4B0] cursor-pointer"
+              className="min-h-[44px] rounded-full border border-[#4F3320]/45 bg-[#F2E4C9]/85 px-4 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-[#2C1B10] shadow-xs hover:bg-[#E7D4B0] cursor-pointer"
             >
-              Cancel
+              {cancelLabel}
             </button>
           </div>
         )}
@@ -411,9 +434,9 @@ export function PaperAudioUploadProgress({
               <button
                 type="button"
                 onClick={onRetry}
-                className="min-h-[36px] rounded-full bg-[#2C1B10] px-4 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-[#F2E4C9] shadow-sm hover:opacity-90 cursor-pointer"
+                className="min-h-[44px] rounded-full bg-[#2C1B10] px-4 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-[#F2E4C9] shadow-sm hover:opacity-90 cursor-pointer"
               >
-                Try again
+                {retryLabel}
               </button>
             )}
           </div>

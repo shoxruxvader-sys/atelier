@@ -841,9 +841,48 @@
   }
 }
 
+@keyframes paperLetterDrop {
+  0% {
+    transform: translateY(-10px) rotate(0deg);
+    opacity: 0.9;
+  }
+  55% {
+    transform: translateY(3px) rotate(14deg);
+    opacity: 1;
+  }
+  80% {
+    transform: translateY(-1px) rotate(9deg);
+  }
+  100% {
+    transform: translateY(2px) rotate(12deg);
+    opacity: 1;
+  }
+}
+
+@keyframes ancientParchmentUnfold {
+  0% {
+    opacity: 0;
+    transform: perspective(1000px) rotateX(-22deg) translateY(20px) scaleY(0.9);
+    transform-origin: top center;
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(1000px) rotateX(0deg) translateY(0) scaleY(1);
+    transform-origin: top center;
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .ancient-scroll-unroll {
     animation: ancientScrollUnroll 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .ancient-parchment-unfold {
+    animation: ancientParchmentUnfold 680ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .paper-letter-drop {
+    animation: paperLetterDrop 380ms steps(5, end) both;
   }
 
   .pigeon-wing-front {

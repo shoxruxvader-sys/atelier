@@ -177,6 +177,8 @@
     "musicUploadTab": "Audio yuklash",
     "musicUploadLabel": "MP3, M4A, AAC, OGG yoki WAV (maks. 10 MB)",
     "musicUploading": "Audio yuklanmoqda…",
+    "musicCancelUpload": "Bekor qilish",
+    "musicTryAgain": "Qayta urinish",
     "musicUploadedReady": "Audio biriktirildi va tayyor.",
     "musicExternal": "Qo‘llab-quvvatlanadigan musiqa havolasi",
     "musicExternalPlaceholder": "https://open.spotify.com/...",

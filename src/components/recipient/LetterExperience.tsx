@@ -129,26 +129,42 @@ export function LetterExperience({
                 />
 
                 <div
-                  className={`atelier-card-pocket pointer-events-none absolute inset-x-5 top-3 rounded-[4px] border border-[#B08D57]/45 p-5 text-left shadow-md ${
+                  className={`atelier-card-pocket pointer-events-none absolute inset-x-5 top-3 rounded-[4px] border border-[#8A6634]/55 bg-cover bg-center p-5 text-left shadow-md ${
                     stage === 'opening' ? 'atelier-card-pocket--risen' : ''
                   } h-44`}
                   style={{
-                    backgroundColor: palette.hex,
-                    color: palette.ink,
+                    backgroundColor: floralBg ? (floralBg.pageBackdrop ?? '#e8d7b4') : palette.hex,
+                    backgroundImage: floralBg ? `url(${floralBg.imageUrl})` : undefined,
+                    color: floralBg ? floralBg.textColor : palette.ink,
                     fontFamily,
                     zIndex: 15,
                   }}
                 >
-                  <p className="text-[10px] uppercase tracking-[0.22em] text-[#7C5C34]">
+                  <p
+                    className="text-[10px] uppercase tracking-[0.22em]"
+                    style={{ color: floralBg ? floralBg.mutedColor : '#7C5C34' }}
+                  >
                     {config.occasion}
                   </p>
-                  <p className="mt-2 truncate text-lg italic" style={{ color: palette.muted }}>
+                  <p
+                    className="mt-2 truncate text-lg italic"
+                    style={{ color: floralBg ? floralBg.mutedColor : palette.muted }}
+                  >
                     {config.content.recipient || t('sealedForYou')}
                   </p>
                   <p className="mt-1 line-clamp-2 text-sm opacity-80">
                     {config.content.body || '…'}
                   </p>
                 </div>
+
+                {/* Hemp twine binding that parts when the seal breaks */}
+                <div
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute inset-x-0 top-[121px] h-[2px] bg-[#6e4e2e]/75 transition-opacity duration-300 ${
+                    stage === 'opening' ? 'opacity-0' : 'opacity-100'
+                  }`}
+                  style={{ zIndex: 38 }}
+                />
 
                 <svg
                   viewBox="0 0 420 250"
@@ -195,16 +211,17 @@ export function LetterExperience({
                     <polygon points="0,0 420,0 210,142" fill={envelopeColor} />
                     <polygon
                       points="18,4 402,4 210,132"
-                      fill="#F4ECDD"
-                      stroke="#B08D57"
-                      strokeWidth="1"
+                      fill="#E8D7B4"
+                      stroke="#8A6634"
+                      strokeWidth="1.2"
                     />
+                    <line x1="210" y1="4" x2="210" y2="132" stroke="#4F3320" strokeOpacity="0.16" strokeWidth="1" />
                   </svg>
                 </div>
 
                 <div
-                  className={`pointer-events-none absolute left-1/2 top-[122px] -translate-x-1/2 -translate-y-1/2 transition-all duration-400 ${
-                    stage === 'opening' ? 'scale-125 opacity-0' : ''
+                  className={`pointer-events-none absolute left-1/2 top-[122px] -translate-x-1/2 -translate-y-1/2 ${
+                    stage === 'opening' ? 'atelier-seal-cracking' : ''
                   }`}
                   style={{ zIndex: 45 }}
                 >
@@ -292,7 +309,7 @@ export function LetterExperience({
           </div>
         </div>
       ) : (
-        <div className="atelier-letter-reveal space-y-5">
+        <div className="atelier-perspective ancient-parchment-unfold space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <button
               type="button"

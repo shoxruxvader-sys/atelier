@@ -177,6 +177,8 @@
     "musicUploadTab": "Загрузить аудио",
     "musicUploadLabel": "MP3, M4A, AAC, OGG или WAV (макс. 10 МБ)",
     "musicUploading": "Загрузка аудио…",
+    "musicCancelUpload": "Отмена",
+    "musicTryAgain": "Попробовать снова",
     "musicUploadedReady": "Аудиофайл прикреплён и готов.",
     "musicExternal": "Ссылка на музыку",
     "musicExternalPlaceholder": "https://open.spotify.com/...",
