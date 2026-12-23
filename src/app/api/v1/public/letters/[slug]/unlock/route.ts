@@ -2,6 +2,11 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { apiError } from '@/lib/api/errors';
 import {
+  getPublishedBirthdayLetterByToken,
+  listLetterPhotos,
+  signLetterPhotos,
+} from '@/lib/birthday/repository';
+import {
   getPublicShareBySlug,
   logCreationEvent,
 } from '@/lib/creations/share-repository';
@@ -44,6 +49,65 @@ export async function POST(
   const parsed = unlockSchema.safeParse(raw);
   if (!parsed.success) {
     return apiError('VALIDATION_ERROR', 'Passcode is required');
+  }
+
+  // Birthday photo-story letter unlock path
+  const birthdayLetter = await getPublishedBirthdayLetterByToken(slug);
+  if (birthdayLetter) {
+    if (birthdayLetter.hasPassword && birthdayLetter.passwordHash) {
+      const valid = await verifyPassword(
+        parsed.data.password.trim(),
+        birthdayLetter.passwordHash,
+      );
+      if (!valid) {
+        unlockRateLimiter.recordFailure(rateLimitKey);
+        unlockSlugRateLimiter.recordFailure(slug);
+        return apiError('FORBIDDEN', 'Incorrect passcode');
+      }
+    }
+
+    unlockRateLimiter.reset(rateLimitKey);
+    unlockSlugRateLimiter.reset(slug);
+
+    const rawPhotos = await listLetterPhotos(birthdayLetter.id);
+    const photos = await signLetterPhotos(rawPhotos);
+
+    const response = NextResponse.json(
+      {
+        protected: false,
+        kind: 'birthday',
+        slug,
+        locale: birthdayLetter.locale,
+        occasion: 'birthday',
+        birthdayLetter: {
+          recipientName: birthdayLetter.recipientName,
+          senderName: birthdayLetter.senderName,
+          birthdayDate: birthdayLetter.birthdayDate,
+          wishText: birthdayLetter.wishText,
+          musicTrackId: birthdayLetter.musicTrackId,
+          locale: birthdayLetter.locale,
+          publishedAt: birthdayLetter.updatedAt,
+        },
+        photos,
+      },
+      { headers: { 'Cache-Control': 'private, no-store' } },
+    );
+
+    if (birthdayLetter.hasPassword && birthdayLetter.passwordHash) {
+      response.cookies.set(
+        unlockCookieName(slug),
+        createUnlockToken(slug, birthdayLetter.passwordHash),
+        {
+          httpOnly: true,
+          sameSite: 'lax',
+          secure: process.env.NODE_ENV === 'production',
+          path: '/',
+          maxAge: 60 * 60 * 24 * 7,
+        },
+      );
+    }
+
+    return response;
   }
 
   const found = await getPublicShareBySlug(slug);

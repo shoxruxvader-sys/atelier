@@ -1,0 +1,254 @@
+/* ==========================================================================
+   Birthday ("Tug'ilgan kun") Photo-Story Scoped Design Tokens & Motion
+   Extracted directly from Figma frames (01 Creator..09 Desktop & Component Library).
+   Scoped strictly to .bday-theme so all other Atelier occasions remain untouched.
+   ========================================================================== */
+
+.bday-theme {
+  --bday-bg-studio: #25060f;
+  --bday-bg-recipient: #4a0f1f;
+  --bday-bg-filmstrip: #25060f;
+  --bday-card-cream: #f6ecd9;
+  --bday-field-cream: #e9dac1;
+  --bday-gold: #e3b866;
+  --bday-gold-soft: #eac47b;
+  --bday-gold-muted: #b5894a;
+  --bday-gold-ink: #25060f;
+  --bday-ink-cream: #4a0f1f;
+  --bday-ink-body: #52282d;
+  --bday-ink-date: #6f4b3c;
+  --bday-text-light: #f6ecd9;
+  --bday-text-soft: #f0d9c8;
+  --bday-wax: #8a1a38;
+  --bday-gingham: #bf8187;
+  --bday-envelope-top: #f6e4c8;
+  --bday-envelope-bottom: #e4c59a;
+  --bday-envelope-side: #c99f73;
+  --bday-shadow-polaroid: 0 14px 32px rgba(18, 2, 7, 0.5), 0 4px 10px rgba(18, 2, 7, 0.32);
+  --bday-shadow-card: 0 18px 40px rgba(12, 2, 5, 0.45);
+  --bday-radius-card: 12px;
+  --bday-radius-field: 8px;
+  --bday-radius-pill: 999px;
+
+  font-family: var(--font-cormorant), var(--font-eb-garamond), Georgia, serif;
+  color: var(--bday-text-light);
+}
+
+.bday-script {
+  font-family: var(--font-marck), var(--font-cormorant), Georgia, serif;
+}
+
+.bday-serif {
+  font-family: var(--font-cormorant), var(--font-eb-garamond), Georgia, serif;
+}
+
+.bday-sans {
+  font-family: var(--font-sans), 'Inter', system-ui, -apple-system, sans-serif;
+}
+
+/* Visible accessible focus indicator matching Figma gold palette */
+.bday-theme :where(a:any-link, button, input, textarea, select, [tabindex]):focus-visible {
+  outline: 3px solid var(--bday-gold);
+  outline-offset: 3px;
+}
+
+/* Native <dialog> modal scroll containment (Modern Web Guidance) */
+.bday-dialog:modal {
+  overscroll-behavior: contain;
+  margin: auto;
+  max-width: min(92vw, 440px);
+  width: 100%;
+  border: 1px solid rgba(227, 184, 102, 0.5);
+  border-radius: 16px;
+  background: var(--bday-card-cream);
+  color: var(--bday-ink-cream);
+  padding: 0;
+  box-shadow: 0 24px 60px rgba(10, 1, 4, 0.65);
+}
+
+.bday-dialog::backdrop {
+  background: rgba(24, 3, 9, 0.78);
+  backdrop-filter: blur(3px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+/* Ruled notebook letter paper matching 08 Recipient · Letter */
+.bday-ruled-paper {
+  background-color: var(--bday-card-cream);
+  background-image:
+    linear-gradient(
+      90deg,
+      transparent 0,
+      transparent 28px,
+      rgba(169, 124, 58, 0.28) 28px,
+      rgba(169, 124, 58, 0.28) 29px,
+      transparent 29px
+    ),
+    repeating-linear-gradient(
+      180deg,
+      transparent 0,
+      transparent 31px,
+      rgba(169, 124, 58, 0.22) 31px,
+      rgba(169, 124, 58, 0.22) 32px
+    );
+  box-shadow: var(--bday-shadow-polaroid);
+}
+
+/* Polaroid sepia & color transition (animates only filter & transform) */
+.bday-photo-img {
+  transition: filter 420ms ease, opacity 420ms ease;
+}
+
+.bday-photo-sepia {
+  filter: sepia(0.55) saturate(0.72) contrast(0.96) brightness(0.97);
+}
+
+.bday-photo-color {
+  filter: none;
+}
+
+/* Opt-in compositor animations under prefers-reduced-motion: no-preference */
+@keyframes bday-step-enter {
+  0% {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes bday-polaroid-develop {
+  0% {
+    opacity: 0.35;
+    filter: sepia(0.85) brightness(1.22) contrast(0.82);
+  }
+  100% {
+    opacity: 1;
+    filter: sepia(0.55) saturate(0.72) contrast(0.96) brightness(0.97);
+  }
+}
+
+@keyframes bday-flame-flicker {
+  0%,
+  100% {
+    transform: scale(1) rotate(-1.5deg);
+    opacity: 0.96;
+  }
+  50% {
+    transform: scale(1.06, 0.96) rotate(2deg);
+    opacity: 1;
+  }
+}
+
+@keyframes bday-smoke-rise {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.92);
+  }
+  30% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-16px) scale(1.08);
+  }
+}
+
+@keyframes bday-sparkle-twinkle {
+  0%,
+  100% {
+    opacity: 0.72;
+    transform: scale(0.94);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+}
+
+@keyframes bday-envelope-open {
+  0% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  45% {
+    transform: scale(1.04) translateY(-4px);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(0.96) translateY(-12px);
+    opacity: 0.15;
+  }
+}
+
+@keyframes bday-confetti-fall {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -18px, 0) rotate(0deg);
+  }
+  15% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--bday-drift, 14px), 160px, 0) rotate(210deg);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .bday-step-enter {
+    animation: bday-step-enter 380ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+
+  .bday-polaroid-developing {
+    animation: bday-polaroid-develop 520ms ease-out both;
+  }
+
+  .bday-flame {
+    transform-origin: center bottom;
+    animation: bday-flame-flicker 1.5s ease-in-out infinite;
+  }
+
+  .bday-smoke {
+    animation: bday-smoke-rise 2.4s ease-out infinite;
+  }
+
+  .bday-sparkle {
+    transform-origin: center;
+    animation: bday-sparkle-twinkle 3.2s ease-in-out infinite;
+  }
+
+  .bday-envelope-opening {
+    animation: bday-envelope-open 520ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+  }
+
+  .bday-confetti-piece {
+    animation: bday-confetti-fall 2.6s ease-out forwards;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bday-photo-img {
+    transition: none;
+  }
+  .bday-confetti-layer {
+    display: none;
+  }
+}
+
+/* Scrollbar cleanup for horizontal filmstrip with 7-10 photos on 320px */
+.bday-filmstrip-scroll {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.bday-filmstrip-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+/* Hide global Atelier header/footer/ornaments ONLY while full-bleed Birthday recipient renders */
+body:has([data-birthday-fullscreen="true"]) [data-atelier-chrome="true"] {
+  display: none;
+}

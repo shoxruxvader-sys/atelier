@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { apiError } from '@/lib/api/errors';
+import { claimGuestBirthdayLettersForUser } from '@/lib/birthday/repository';
 import { claimGuestCreationsForUser } from '@/lib/creations/repository';
 import { getAuthenticatedUser } from '@/lib/security/auth-server';
 import { getGuestTokenHashFromRequest } from '@/lib/security/guest-session';
@@ -21,6 +22,10 @@ export async function POST(req: NextRequest) {
   }
 
   const claimed = await claimGuestCreationsForUser({
+    guestTokenHash,
+    userId: user.id,
+  });
+  await claimGuestBirthdayLettersForUser({
     guestTokenHash,
     userId: user.id,
   });

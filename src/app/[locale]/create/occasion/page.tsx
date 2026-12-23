@@ -79,7 +79,10 @@ export default function OccasionStepPage() {
         })}
       </div>
 
-      <WizardNavigation currentStep="occasion" />
+      <WizardNavigation
+        currentStep="occasion"
+        nextHrefOverride={config.occasion === 'birthday' ? '/create/birthday' : undefined}
+      />
     </div>
   );
 }

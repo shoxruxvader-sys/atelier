@@ -11,6 +11,10 @@ export default function CreateIndexPage() {
   const tStatus = useTranslations('status');
 
   useEffect(() => {
+    if (searchParams.get('occasion') === 'birthday') {
+      router.replace('/create/birthday');
+      return;
+    }
     const qs = searchParams.toString();
     router.replace(qs ? `/create/occasion?${qs}` : '/create/occasion');
   }, [router, searchParams]);

@@ -84,7 +84,14 @@ export default function CreateWizardLayout({
 }: {
   children: React.ReactNode;
 }) {
+  const pathname = usePathname();
   const tStatus = useTranslations('status');
+
+  // Dedicated Birthday Photo-Story Studio uses its own Figma studio chrome
+  if (pathname === '/create/birthday' || pathname.startsWith('/create/birthday/')) {
+    return <>{children}</>;
+  }
+
   return (
     <Suspense
       fallback={

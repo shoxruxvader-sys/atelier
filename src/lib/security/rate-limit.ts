@@ -121,6 +121,14 @@ export const unlockSlugRateLimiter = createInMemoryRateLimiter({
   windowMs: 10 * 60 * 1000,
 });
 
+/**
+ * Per-IP+token rate limiter for public birthday letter replies (5 replies / 10 min).
+ */
+export const birthdayReplyRateLimiter = createInMemoryRateLimiter({
+  maxFailures: 5,
+  windowMs: 10 * 60 * 1000,
+});
+
 export function extractClientIp(req: NextRequest): string {
   // Prefer platform-set Vercel header (not spoofable by clients) before generic headers
   const vercelForwarded = req.headers.get('x-vercel-forwarded-for');

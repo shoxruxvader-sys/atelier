@@ -15,10 +15,13 @@ interface CreationListItem {
   hasPassword: boolean;
   revokedAt: string | null;
   updatedAt: string;
+  birthdayLetterId?: string | null;
+  replyCount?: number;
 }
 
 export default function MyCreationsPage() {
   const t = useTranslations('dashboard');
+  const tBirthday = useTranslations('birthday');
   const router = useRouter();
   const [items, setItems] = useState<CreationListItem[]>([]);
   const [authConfigured, setAuthConfigured] = useState(false);
@@ -176,6 +179,11 @@ export default function MyCreationsPage() {
                         {t('protectedBadge')}
                       </span>
                     )}
+                    {item.birthdayLetterId && (item.replyCount ?? 0) > 0 && (
+                      <span className="rounded-full border border-[var(--color-accent-gold)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--color-accent)]">
+                        {tBirthday('myLettersReplyBadge', { count: item.replyCount ?? 0 })}
+                      </span>
+                    )}
                   </div>
                   <p className="text-xs text-[var(--color-text-secondary)]">
                     {item.occasion} · {item.locale.toUpperCase()} · v{item.version} ·{' '}
@@ -186,7 +194,13 @@ export default function MyCreationsPage() {
                 <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
-                    onClick={() => router.push(`/create/content?draftId=${item.id}`)}
+                    onClick={() =>
+                      router.push(
+                        item.birthdayLetterId
+                          ? `/create/birthday?letterId=${item.birthdayLetterId}`
+                          : `/create/content?draftId=${item.id}`,
+                      )
+                    }
                     className="rounded-[var(--radius-control)] border border-[var(--color-border)] px-3 py-1.5 text-xs font-medium cursor-pointer hover:bg-[var(--color-surface-muted)]"
                   >
                     {t('editBtn')}

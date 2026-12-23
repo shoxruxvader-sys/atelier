@@ -12,20 +12,26 @@ import { EnvelopeIntroOverlay } from '@/components/layout/EnvelopeIntroOverlay';
 function ChromeInner({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const isAdminRoute = pathname === '/admin' || pathname.startsWith('/admin/');
+  const isBirthdayStudio =
+    pathname === '/create/birthday' || pathname.startsWith('/create/birthday/');
   // The intro is a welcome, so it only greets people on the home page.
   const showIntroOverlay = pathname === '/';
 
-  if (isAdminRoute) {
+  if (isAdminRoute || isBirthdayStudio) {
     return <>{children}</>;
   }
 
   return (
     <>
       {showIntroOverlay && <EnvelopeIntroOverlay />}
-      <CollageOrnaments />
-      <AppHeader />
+      <div data-atelier-chrome="true">
+        <CollageOrnaments />
+        <AppHeader />
+      </div>
       <main className="relative z-10 flex-1">{children}</main>
-      <AppFooter />
+      <div data-atelier-chrome="true">
+        <AppFooter />
+      </div>
     </>
   );
 }

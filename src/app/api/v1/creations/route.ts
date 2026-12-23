@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { apiError } from '@/lib/api/errors';
+import {
+  listBirthdayLettersForActor,
+  listBirthdayReplies,
+} from '@/lib/birthday/repository';
 import { createCreation, listCreationsForActor } from '@/lib/creations/repository';
 import { getAuthenticatedUser } from '@/lib/security/auth-server';
 import {
@@ -16,24 +20,53 @@ import { localeSchema } from '@/lib/validation/creation';
 export async function GET(req: NextRequest) {
   const guestTokenHash = getGuestTokenHashFromRequest(req);
   const user = await getAuthenticatedUser();
-  const items = await listCreationsForActor({
-    guestTokenHash,
-    ownerId: user?.id ?? null,
-  });
+  const [items, birthdayLetters] = await Promise.all([
+    listCreationsForActor({
+      guestTokenHash,
+      ownerId: user?.id ?? null,
+    }),
+    listBirthdayLettersForActor({
+      guestTokenHash,
+      ownerId: user?.id ?? null,
+    }),
+  ]);
+
+  const birthdayByCreationId = new Map(
+    birthdayLetters
+      .filter((b) => Boolean(b.creationId))
+      .map((b) => [b.creationId!, b]),
+  );
+
+  const replyCounts = new Map<string, number>();
+  await Promise.all(
+    birthdayLetters.map(async (b) => {
+      const replies = await listBirthdayReplies(b.id);
+      replyCounts.set(b.id, replies.length);
+    }),
+  );
 
   return NextResponse.json({
-    creations: items.map((item) => ({
-      id: item.id,
-      title: item.title || item.config.content.title || null,
-      occasion: item.occasionSlug,
-      locale: item.locale,
-      status: item.status,
-      version: item.version,
-      shareSlug: item.shareSlug,
-      hasPassword: item.hasPassword,
-      revokedAt: item.revokedAt,
-      updatedAt: item.updatedAt,
-    })),
+    creations: items.map((item) => {
+      const bday = birthdayByCreationId.get(item.id);
+      return {
+        id: item.id,
+        title:
+          (bday && bday.recipientName ? bday.recipientName : null) ||
+          item.title ||
+          item.config.content.title ||
+          null,
+        occasion: item.occasionSlug,
+        locale: item.locale,
+        status: item.status,
+        version: item.version,
+        shareSlug: bday?.shareToken ?? item.shareSlug,
+        hasPassword: bday ? bday.hasPassword : item.hasPassword,
+        revokedAt: item.revokedAt,
+        updatedAt: item.updatedAt,
+        birthdayLetterId: bday?.id ?? null,
+        replyCount: bday ? (replyCounts.get(bday.id) ?? 0) : 0,
+      };
+    }),
     authConfigured: isSupabaseConfigured(),
     user,
   });

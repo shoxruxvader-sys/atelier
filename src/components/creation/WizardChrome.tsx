@@ -167,9 +167,11 @@ export function WizardProgress() {
 export function WizardNavigation({
   currentStep,
   disableContinue = false,
+  nextHrefOverride,
 }: {
   currentStep: WizardStepKey;
   disableContinue?: boolean;
+  nextHrefOverride?: string;
 }) {
   const t = useTranslations('wizard');
   const { creationId } = useCreation();
@@ -190,9 +192,9 @@ export function WizardNavigation({
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
-        {next && (
+        {(nextHrefOverride || next) && (
           <Link
-            href={`/create/${next}${query}`}
+            href={nextHrefOverride ?? `/create/${next}${query}`}
             aria-disabled={disableContinue}
             className={`font-label-sans inline-flex min-h-[44px] items-center rounded-[var(--radius-pill)] bg-[var(--color-accent)] px-6 py-2 text-xs font-medium uppercase tracking-wider text-[var(--color-accent-contrast)] shadow-sm transition-all ${
               disableContinue ? 'pointer-events-none opacity-45' : 'hover:opacity-90'

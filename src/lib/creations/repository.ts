@@ -409,6 +409,20 @@ export async function deleteCreationForActor(
   if (!existing) return 'NOT_FOUND';
   if (!canAccessCreation(existing, actor)) return 'FORBIDDEN';
 
+  // If this creation is a Birthday photo-story letter, clean up its private
+  // storage objects and birthday_letters / letter_photos / letter_replies first.
+  if (existing.occasionSlug === 'birthday') {
+    const { getBirthdayLetterByCreationId, deleteBirthdayLetterWithStorage } = await import(
+      '@/lib/birthday/repository'
+    );
+    const birthdayLetter = await getBirthdayLetterByCreationId(id);
+    if (birthdayLetter) {
+      const outcome = await deleteBirthdayLetterWithStorage(birthdayLetter.id, actor);
+      if (outcome.status === 'FORBIDDEN') return 'FORBIDDEN';
+      if (outcome.status === 'OK') return 'OK';
+    }
+  }
+
   const ownsByOwner = Boolean(actor.ownerId && existing.ownerId === actor.ownerId);
 
   if (!isSupabaseConfigured()) {

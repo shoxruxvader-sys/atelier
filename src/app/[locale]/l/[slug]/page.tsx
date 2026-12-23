@@ -5,19 +5,38 @@ import { useParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import { LetterExperience } from '@/components/recipient/LetterExperience';
+import {
+  BirthdayPhotoStoryRecipient,
+  type BirthdayRecipientData,
+} from '@/components/birthday/BirthdayPhotoStoryRecipient';
+import type { BirthdayStoryPhoto } from '@/components/birthday/BirthdayStoryPrimitives';
+import { BirthdayTopBar } from '@/components/birthday/BirthdayTopBar';
+import { BirthdayEnvelope } from '@/components/birthday/BirthdaySvgAssets';
 import type { CreationConfig } from '@/lib/validation/creation';
 
 type LetterResponse =
   | {
       protected: true;
+      kind?: 'birthday' | 'classic';
       slug: string;
       locale: string;
       occasion: string;
+      recipientName?: string;
       envelopeColor: string;
       sealId: string;
     }
   | {
       protected: false;
+      kind: 'birthday';
+      slug: string;
+      locale: string;
+      occasion: 'birthday';
+      birthdayLetter: BirthdayRecipientData;
+      photos: BirthdayStoryPhoto[];
+    }
+  | {
+      protected: false;
+      kind?: 'classic';
       slug: string;
       locale: string;
       occasion: string;
@@ -29,6 +48,7 @@ export default function RecipientLetterPage() {
   const params = useParams<{ slug: string }>();
   const slug = params?.slug ?? '';
   const t = useTranslations('recipient');
+  const tBday = useTranslations('birthday');
 
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
@@ -95,6 +115,64 @@ export default function RecipientLetterPage() {
       setUnlocking(false);
     }
   };
+
+  if (!loading && data?.kind === 'birthday' && data.protected) {
+    return (
+      <div
+        data-birthday-fullscreen="true"
+        className="bday-theme min-h-screen w-full bg-[#4A0F1F] text-[#F6ECD9]"
+      >
+        <BirthdayTopBar mode="recipient" hasMusic={false} />
+        <main className="mx-auto flex min-h-[calc(100vh-80px)] max-w-md flex-col items-center justify-center px-4 py-10 text-center">
+          <BirthdayEnvelope state="sealed" width={168} />
+          <h1 className="bday-script mt-6 text-[42px] leading-tight text-[#F6ECD9]">
+            {tBday('passcodeGateTitle')}
+          </h1>
+          <p className="bday-serif mt-2 text-lg text-[#F0D9C8]">
+            {tBday('passcodeGateSubtitle')}
+          </p>
+
+          <form onSubmit={handleUnlock} className="mt-6 w-full max-w-[330px] space-y-3">
+            <input
+              type="password"
+              value={passcode}
+              onChange={(e) => setPasscode(e.target.value)}
+              placeholder={tBday('passcodeGatePlaceholder')}
+              aria-label={tBday('passcodeGatePlaceholder')}
+              data-testid="birthday-unlock-input"
+              className="bday-serif min-h-[46px] w-full rounded-full border border-[#E3B866]/70 bg-[#25060F]/75 px-5 py-2.5 text-center text-base text-[#F6ECD9] placeholder:text-[#F0D9C8]/55"
+              required
+            />
+            {unlockError && (
+              <p role="alert" data-testid="birthday-unlock-error" className="bday-sans text-xs text-[#FFD6DC]">
+                {unlockError}
+              </p>
+            )}
+            <button
+              type="submit"
+              disabled={unlocking}
+              data-testid="birthday-unlock-submit"
+              className="bday-serif min-h-[48px] w-full cursor-pointer rounded-full bg-[#E3B866] px-6 py-2.5 text-[19px] font-medium text-[#25060F] disabled:opacity-45"
+            >
+              {unlocking ? t('unlocking') : tBday('passcodeGateUnlock')}
+            </button>
+          </form>
+        </main>
+      </div>
+    );
+  }
+
+  if (!loading && data && !data.protected && data.kind === 'birthday') {
+    return (
+      <div data-birthday-fullscreen="true">
+        <BirthdayPhotoStoryRecipient
+          data={data.birthdayLetter}
+          photos={data.photos}
+          token={data.slug}
+        />
+      </div>
+    );
+  }
 
   return (
     <main className="min-h-[80vh] px-4 py-12 sm:px-6">
@@ -174,7 +252,7 @@ export default function RecipientLetterPage() {
           </div>
         )}
 
-        {!loading && data && !data.protected && (
+        {!loading && data && !data.protected && data.kind !== 'birthday' && (
           <LetterExperience config={data.config} slug={data.slug} />
         )}
       </div>

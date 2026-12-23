@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { apiError } from '@/lib/api/errors';
 import {
+  getPublishedBirthdayLetterByToken,
+  listLetterPhotos,
+  signLetterPhotos,
+} from '@/lib/birthday/repository';
+import {
   getPublicShareBySlug,
   logCreationEvent,
 } from '@/lib/creations/share-repository';
@@ -11,6 +16,56 @@ export async function GET(
   context: { params: Promise<{ slug: string }> },
 ) {
   const { slug } = await context.params;
+
+  // Dedicated Birthday photo-story letter lookup (token >= 128 bits, private signed photo URLs)
+  const birthdayLetter = await getPublishedBirthdayLetterByToken(slug);
+  if (birthdayLetter) {
+    const unlocked =
+      !birthdayLetter.hasPassword ||
+      (Boolean(birthdayLetter.passwordHash) &&
+        isRequestUnlockedForSlug(req, slug, birthdayLetter.passwordHash!));
+
+    if (!unlocked) {
+      return NextResponse.json(
+        {
+          protected: true,
+          kind: 'birthday',
+          slug,
+          locale: birthdayLetter.locale,
+          occasion: 'birthday',
+          recipientName: birthdayLetter.recipientName,
+          envelopeColor: '#4A0F1F',
+          sealId: 'seal1',
+        },
+        { headers: { 'Cache-Control': 'private, no-store' } },
+      );
+    }
+
+    const rawPhotos = await listLetterPhotos(birthdayLetter.id);
+    const photos = await signLetterPhotos(rawPhotos);
+
+    return NextResponse.json(
+      {
+        protected: false,
+        kind: 'birthday',
+        slug,
+        locale: birthdayLetter.locale,
+        occasion: 'birthday',
+        birthdayLetter: {
+          recipientName: birthdayLetter.recipientName,
+          senderName: birthdayLetter.senderName,
+          birthdayDate: birthdayLetter.birthdayDate,
+          wishText: birthdayLetter.wishText,
+          musicTrackId: birthdayLetter.musicTrackId,
+          locale: birthdayLetter.locale,
+          publishedAt: birthdayLetter.updatedAt,
+        },
+        photos,
+      },
+      { headers: { 'Cache-Control': 'private, no-store' } },
+    );
+  }
+
   const found = await getPublicShareBySlug(slug);
   if (!found) {
     return apiError('NOT_FOUND', 'Letter not found or unavailable');
