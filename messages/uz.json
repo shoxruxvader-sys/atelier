@@ -227,9 +227,13 @@
     "publishCopied": "Nusxalandi!",
     "publishOpenLink": "Xatni ochish",
     "publishShareTelegram": "Telegram",
+    "publishShareInstagram": "Instagram",
     "publishShareWhatsApp": "WhatsApp",
     "publishShareNative": "Ulashish…",
     "publishShareText": "Siz uchun Atelier’da samimiy xat yozdim — muhrni ochish uchun bosing:",
+    "publishInstagramScrollHint": "Ushbu muhrlangan kartani Story uchun saqlang yoki havolani Direct’da yuboring.",
+    "publishDownloadCard": "Kartani yuklab olish",
+    "publishShareCardHeadline": "Sizga xat bor",
     "publishUnpublishBtn": "Nashrdan olish"
   },
   "recipient": {

@@ -16,11 +16,15 @@ export interface PaperAudioUploadProgressProps {
 
 const MILESTONES = [25, 50, 75] as const;
 
-function FlipDigit({ char }: { char: string }) {
+function HandwrittenInkDigit({ char }: { char: string }) {
   return (
     <span
       key={char}
-      className="paper-digit-card inline-flex min-w-[1.05ch] items-center justify-center rounded-[3px] border border-[#2F2A24]/18 bg-[#FAF4E8] px-[3px] py-[1px] text-[#2F2A24] shadow-[0_1px_0_rgba(47,42,36,0.16),0_2px_4px_rgba(47,42,36,0.08)]"
+      className="paper-digit-card inline-flex min-w-[0.85ch] items-center justify-center px-[1px] text-[#2C1B10]"
+      style={{
+        fontFamily: 'var(--font-marck), "Marck Script", Georgia, serif',
+        textShadow: '0 1px 0 rgba(255, 246, 224, 0.45)',
+      }}
     >
       {char}
     </span>
@@ -40,14 +44,12 @@ export function PaperAudioUploadProgress({
   const [hopTrigger, setHopTrigger] = useState(0);
   const crossedMilestonesRef = useRef<Set<number>>(new Set());
 
-  // Reset milestone hops whenever a new upload starts
   useEffect(() => {
     if (status === 'idle' || (status === 'uploading' && clamped === 0)) {
       crossedMilestonesRef.current.clear();
     }
   }, [status, clamped]);
 
-  // Trigger a stop-motion hop when the letter crosses 25, 50, and 75
   useEffect(() => {
     if (status !== 'uploading' && status !== 'processing') return;
     for (const m of MILESTONES) {
@@ -92,30 +94,15 @@ export function PaperAudioUploadProgress({
       data-testid="paper-audio-upload-progress"
       data-upload-status={status}
       data-upload-progress={clamped}
-      className={`paper-upload-card relative overflow-hidden rounded-[14px] border border-[#2F2A24]/20 bg-[#F3EBDD] px-4 py-4 text-[#2F2A24] sm:px-6 sm:py-5 ${
+      className={`ancient-parchment-sheet relative overflow-hidden px-4 py-4 text-[#2C1B10] sm:px-6 sm:py-5 ${
         foldingOut ? 'paper-card-fold-out' : 'paper-card-unfold'
       }`}
       style={{
-        fontFamily: '"Courier New", "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace',
-        boxShadow:
-          '0 1px 0 rgba(255,252,245,0.85) inset, 0 4px 0 #E6DAC5, 0 6px 14px rgba(47,42,36,0.14), 0 14px 28px rgba(47,42,36,0.08)',
+        fontFamily: 'var(--font-eb-garamond), var(--font-cormorant), Georgia, serif',
       }}
     >
-      {/* Subtle paper fiber grain overlay */}
-      <svg
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 h-full w-full opacity-[0.14] mix-blend-multiply"
-      >
-        <filter id="paper-upload-grain">
-          <feTurbulence
-            type="fractalNoise"
-            baseFrequency="0.82"
-            numOctaves="3"
-            stitchTiles="stitch"
-          />
-        </filter>
-        <rect width="100%" height="100%" filter="url(#paper-upload-grain)" />
-      </svg>
+      {/* Subtle parchment crease & water-stain overlay (pure lightweight CSS gradients) */}
+      <div aria-hidden="true" className="ancient-parchment-creases pointer-events-none absolute inset-0" />
 
       {/* Screen-reader live region announcements */}
       <div className="sr-only" aria-live="polite" role="status">
@@ -128,104 +115,91 @@ export function PaperAudioUploadProgress({
       )}
 
       <div className="relative z-10">
-        {/* Top Row: Status label + animated dots (left) & paper flip-card percentage (right) */}
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex min-w-0 items-center gap-1.5">
-            <span className="text-xs font-bold tracking-[0.2em] text-[#2F2A24] sm:text-sm">
+        {/* Top Row: Old-style serif status + animated ink dots (left) & handwritten ink % (right) */}
+        <div className="flex items-baseline justify-between gap-2">
+          <div className="flex min-w-0 items-baseline gap-1.5">
+            <span className="text-sm font-semibold tracking-[0.2em] text-[#2C1B10] sm:text-base">
               {headingLabel}
             </span>
             {isActive && (
               <span
                 aria-hidden="true"
-                className="paper-loading-dots inline-block w-[3ch] text-xs font-bold tracking-[0.12em] text-[#2F2A24] sm:text-sm"
+                className="paper-loading-dots inline-block w-[3ch] text-sm font-semibold tracking-[0.14em] text-[#2C1B10]"
               />
             )}
           </div>
 
           <div
             aria-hidden="true"
-            className="flex shrink-0 items-center gap-[2px] text-sm font-bold tabular-nums sm:text-base"
+            className="flex shrink-0 items-baseline gap-[1px] text-2xl leading-none tabular-nums sm:text-[26px]"
           >
             {digits.map((ch, idx) => (
-              <FlipDigit key={`${digits.length - idx}-${ch}`} char={ch} />
+              <HandwrittenInkDigit key={`${digits.length - idx}-${ch}`} char={ch} />
             ))}
-            <span className="ml-0.5 text-xs font-bold text-[#2F2A24]/80">%</span>
+            <span
+              className="ml-0.5 text-lg text-[#4F3320]"
+              style={{ fontFamily: 'var(--font-marck), "Marck Script", Georgia, serif' }}
+            >
+              %
+            </span>
           </div>
         </div>
 
-        {/* Stage above the progress bar: The Letter (main character) + Trailing Scraps + Destination Envelope */}
-        <div className="relative mt-5 h-12 w-full select-none" aria-hidden="true">
-          {/* Destination Envelope waiting at the right edge (0 -> 100 finish) */}
+        {/* Flight Stage above the ink groove: Carrier Pigeon + Tiny Sealed Letter -> Wax Stamp at 100 */}
+        <div className="relative mt-4 h-14 w-full select-none" aria-hidden="true">
+          {/* Destination Parchment Letter Target at right edge — receives deep wine wax seal at 100% */}
           <div
-            className={`absolute right-0 bottom-0.5 transition-all duration-300 ${
-              isSuccess
-                ? 'scale-105 opacity-100'
-                : clamped >= 85
-                  ? 'scale-100 opacity-95'
-                  : 'scale-95 opacity-60'
+            className={`absolute right-0 bottom-0.5 transition-opacity duration-300 ${
+              isSuccess ? 'opacity-100' : clamped >= 85 ? 'opacity-90' : 'opacity-55'
             }`}
           >
-            <svg width="42" height="32" viewBox="0 0 42 32" fill="none">
-              {/* Envelope back pocket */}
+            <svg width="44" height="34" viewBox="0 0 44 34" fill="none">
               <rect
                 x="2"
-                y="8"
-                width="38"
-                height="22"
-                rx="2.5"
-                fill="#E8DAC3"
-                stroke="#2F2A24"
+                y="7"
+                width="40"
+                height="24"
+                rx="2"
+                fill="#DEC79A"
+                stroke="#2C1B10"
                 strokeWidth="1.2"
               />
-              {/* Open flap behind (when not yet closed) */}
-              {!isSuccess && (
-                <path
-                  d="M2.5 8.5 L21 1 L39.5 8.5"
-                  fill="#F7EFE0"
-                  stroke="#2F2A24"
-                  strokeWidth="1.1"
-                  strokeLinejoin="round"
-                />
-              )}
-              {/* Envelope front folds */}
               <path
-                d="M2.5 9 L21 20 L39.5 9"
-                stroke="#2F2A24"
-                strokeOpacity="0.4"
-                strokeWidth="1"
+                d="M2.5 8 L22 20 L41.5 8"
+                stroke="#2C1B10"
+                strokeOpacity="0.45"
+                strokeWidth="1.1"
               />
               <path
-                d="M2.5 29.5 L16 18 M39.5 29.5 L26 18"
-                stroke="#2F2A24"
-                strokeOpacity="0.32"
+                d="M2.5 30.5 L16 19 M41.5 30.5 L28 19"
+                stroke="#2C1B10"
+                strokeOpacity="0.35"
                 strokeWidth="1"
               />
-              {/* Closing flap animation at 100% */}
               {isSuccess && (
                 <path
                   className="paper-envelope-flap-close"
-                  d="M2.5 8.5 L21 21 L39.5 8.5 Z"
-                  fill="#EFE3CD"
-                  stroke="#2F2A24"
+                  d="M2.5 7.5 L22 21 L41.5 7.5 Z"
+                  fill="#E8D5AF"
+                  stroke="#2C1B10"
                   strokeWidth="1.2"
                   strokeLinejoin="round"
                 />
               )}
-              {/* Wax seal stamping down with checkmark at 100% */}
+              {/* Deep Wine Wax Seal stamping down with checkmark at 100% */}
               {isSuccess && (
                 <g className="paper-wax-stamp">
-                  <circle
-                    cx="21"
-                    cy="20"
-                    r="6.5"
-                    fill="#9A2D38"
-                    stroke="#6B1922"
+                  <path
+                    d="M22 12.5 C25 12.2, 27.6 14, 28.4 16.5 C29.2 19, 28.5 22.3, 26.2 24.1 C23.9 25.9, 20.3 25.8, 17.9 24.2 C15.5 22.6, 14.9 19.2, 15.8 16.6 C16.7 14, 19.2 12.8, 22 12.5 Z"
+                    fill="#6A1628"
+                    stroke="#3F0A16"
                     strokeWidth="1"
                   />
+                  <circle cx="22" cy="19.2" r="4.6" fill="none" stroke="#9B3347" strokeWidth="0.7" opacity="0.75" />
                   <path
-                    d="M18 20.2 L20.1 22.3 L24.3 17.8"
-                    stroke="#FAF4E8"
-                    strokeWidth="1.6"
+                    d="M19.3 19.3 L21.2 21.3 L25.1 17.1"
+                    stroke="#F4E7CF"
+                    strokeWidth="1.5"
                     strokeLinecap="round"
                     strokeLinejoin="round"
                   />
@@ -234,101 +208,119 @@ export function PaperAudioUploadProgress({
             </svg>
           </div>
 
-          {/* Trailing tiny paper scraps behind the moving letter */}
-          {isActive && clamped > 3 && (
+          {/* Trailing tiny ink/feather specks behind the flying carrier pigeon */}
+          {isActive && clamped > 4 && (
             <div
-              className="pointer-events-none absolute bottom-1.5"
+              className="pointer-events-none absolute bottom-3"
               style={{
-                left: `clamp(0px, calc(${progress}% - 34px), calc(100% - 62px))`,
+                left: `clamp(0px, calc(${progress}% - 38px), calc(100% - 66px))`,
               }}
             >
-              <span className="paper-scrap paper-scrap-1 absolute -left-2 top-0 h-1.5 w-2 rotate-12 bg-[#FAF4E8] border border-[#2F2A24]/25" />
-              <span className="paper-scrap paper-scrap-2 absolute -left-5 top-2 h-1.5 w-1.5 -rotate-12 bg-[#D9734E]/75" />
-              <span className="paper-scrap paper-scrap-3 absolute -left-8 top-0.5 h-1 w-2 rotate-6 bg-[#E5D5BC] border border-[#2F2A24]/20" />
+              <span className="paper-scrap paper-scrap-1 absolute -left-2 top-0 h-1 w-2.5 rotate-12 rounded-full bg-[#F5EBDA] border border-[#2C1B10]/30" />
+              <span className="paper-scrap paper-scrap-2 absolute -left-6 top-2.5 h-1 w-2 -rotate-12 rounded-full bg-[#4F3320]/45" />
+              <span className="paper-scrap paper-scrap-3 absolute -left-10 top-1 h-1 w-1.5 rotate-6 rounded-full bg-[#6A1628]/45" />
             </div>
           )}
 
-          {/* Main Character: Folded Paper Letter riding on the leading edge */}
+          {/* Main Character: Carrier Pigeon holding a tiny sealed letter */}
           <div
             className={`absolute bottom-0.5 will-change-transform ${
               isSuccess ? 'paper-letter-fly-in' : ''
             }`}
             style={{
-              left: `clamp(14px, ${progress}%, calc(100% - 22px))`,
+              left: `clamp(20px, ${progress}%, calc(100% - 24px))`,
               transform: 'translateX(-50%)',
             }}
           >
             <div key={hopTrigger} className={hopTrigger > 0 && isActive ? 'paper-letter-hop' : ''}>
               {isError ? (
-                /* Crumpled Paper Ball on Error */
+                /* Ink-blotted crumpled parchment on Error */
                 <svg
-                  width="34"
-                  height="30"
-                  viewBox="0 0 34 30"
+                  width="38"
+                  height="32"
+                  viewBox="0 0 38 32"
                   fill="none"
-                  className="paper-letter-crumple drop-shadow-[0_3px_3px_rgba(47,42,36,0.22)]"
+                  className="paper-letter-crumple drop-shadow-[0_2px_3px_rgba(44,27,16,0.28)]"
                 >
                   <path
-                    d="M8 6 L16 3 L26 6 L30 14 L25 24 L15 27 L6 23 L4 13 Z"
-                    fill="#EFE4D2"
-                    stroke="#2F2A24"
+                    d="M9 6 L19 3 L29 7 L33 15 L27 26 L16 29 L6 24 L4 14 Z"
+                    fill="#DFC89C"
+                    stroke="#2C1B10"
                     strokeWidth="1.3"
                     strokeLinejoin="round"
                   />
                   <path
-                    d="M8 6 L15 15 L26 6 M15 15 L25 24 M15 15 L6 23 M16 3 L19 12 L30 14"
-                    stroke="#2F2A24"
+                    d="M9 6 L17 16 L29 7 M17 16 L27 26 M17 16 L6 24"
+                    stroke="#2C1B10"
                     strokeOpacity="0.55"
                     strokeWidth="1"
                   />
+                  <circle cx="20" cy="17" r="3.5" fill="#2C1B10" opacity="0.7" />
                 </svg>
               ) : (
-                /* Folded Paper Letter with fluttering flap */
+                /* Hand-drawn Carrier Pigeon carrying a tiny wax-sealed letter */
                 <svg
-                  width="34"
-                  height="28"
-                  viewBox="0 0 34 28"
+                  width="46"
+                  height="40"
+                  viewBox="0 0 46 40"
                   fill="none"
                   className={`${
                     isActive ? 'paper-letter-bob' : ''
-                  } drop-shadow-[0_3px_3px_rgba(47,42,36,0.24)]`}
+                  } drop-shadow-[0_3px_3px_rgba(44,27,16,0.25)]`}
                 >
-                  <rect
-                    x="2"
-                    y="7"
-                    width="30"
-                    height="19"
-                    rx="2"
-                    fill="#FCF8F0"
-                    stroke="#2F2A24"
-                    strokeWidth="1.3"
-                  />
-                  {/* Crease lines */}
-                  <path
-                    d="M3 25 L13 16 M31 25 L21 16"
-                    stroke="#2F2A24"
-                    strokeOpacity="0.28"
-                    strokeWidth="1"
-                  />
-                  {/* Fluttering top flap */}
-                  <g className={isActive ? 'paper-flap-flutter' : ''} style={{ transformOrigin: '17px 7px' }}>
+                  {/* Back wing (flapping) */}
+                  <g className={isActive ? 'pigeon-wing-back' : ''} style={{ transformOrigin: '21px 16px' }}>
                     <path
-                      d="M2.5 7.5 L17 17.5 L31.5 7.5 Z"
-                      fill="#F3E7D3"
-                      stroke="#2F2A24"
-                      strokeWidth="1.3"
+                      d="M21 15 C15 6, 8 4, 5 9 C9 12, 14 15, 20 17 Z"
+                      fill="#D4C2A3"
+                      stroke="#2C1B10"
+                      strokeWidth="1.15"
                       strokeLinejoin="round"
                     />
                   </g>
-                  {/* Tiny terracotta stamp dot */}
-                  <circle cx="17" cy="16.5" r="2.3" fill="#D9734E" />
+                  {/* Pigeon body & tail */}
+                  <path
+                    d="M5 20 L13 18 C16 14, 24 12, 29 14 C32 12, 36 12, 37.5 14.5 C38.5 16, 37.5 18, 35.5 19 C34 22.5, 27 25.5, 19 24.5 L8 24 Z"
+                    fill="#F4E9D5"
+                    stroke="#2C1B10"
+                    strokeWidth="1.25"
+                    strokeLinejoin="round"
+                  />
+                  {/* Eye & beak */}
+                  <circle cx="34.2" cy="14.7" r="1" fill="#2C1B10" />
+                  <path d="M37.5 15 L41.5 16 L37.3 17 Z" fill="#8C5A32" stroke="#2C1B10" strokeWidth="0.9" />
+                  {/* Front wing (flapping in ~12fps stop-motion) */}
+                  <g className={isActive ? 'pigeon-wing-front' : ''} style={{ transformOrigin: '22px 17px' }}>
+                    <path
+                      d="M23 17 C18 7, 10 2, 7 6 C11 11, 15 16, 22 19 Z"
+                      fill="#FAF2E4"
+                      stroke="#2C1B10"
+                      strokeWidth="1.2"
+                      strokeLinejoin="round"
+                    />
+                  </g>
+                  {/* Tiny sealed parchment letter held beneath the pigeon */}
+                  <g transform="translate(21, 24)">
+                    <rect
+                      x="0"
+                      y="0"
+                      width="15"
+                      height="10.5"
+                      rx="1.2"
+                      fill="#F7ECD6"
+                      stroke="#2C1B10"
+                      strokeWidth="1.1"
+                    />
+                    <path d="M0.5 0.8 L7.5 6 L14.5 0.8" stroke="#2C1B10" strokeWidth="0.95" />
+                    <circle cx="7.5" cy="5.8" r="1.9" fill="#6A1628" />
+                  </g>
                 </svg>
               )}
             </div>
           </div>
         </div>
 
-        {/* Long Pill-Shaped Hand-Cut Slot Bar with Inner Gap & Torn Kraft Fill */}
+        {/* Carved Parchment Groove Bar filled with flowing Iron-Gall Ink */}
         <div
           role="progressbar"
           aria-label={fileName ? `Uploading ${fileName}` : 'Audio upload progress'}
@@ -336,51 +328,43 @@ export function PaperAudioUploadProgress({
           aria-valuemax={100}
           aria-valuenow={clamped}
           aria-valuetext={`${headingLabel} ${clamped}%`}
-          className="relative mt-1 h-8 w-full rounded-full border-[1.75px] border-[#2F2A24]/75 bg-[#E5D8C3] p-[5px]"
+          className="relative mt-1 h-7 w-full rounded-full border border-[#4F3320]/65 bg-[#D4BC91] p-[4px]"
           style={{
-            borderRadius: '999px 995px 998px 994px / 994px 998px 995px 999px',
+            borderRadius: '998px 992px 996px 990px / 992px 998px 991px 997px',
             boxShadow:
-              'inset 0 2px 6px rgba(47,42,36,0.26), inset 0 -1px 0 rgba(255,253,248,0.7), 0 1px 0 rgba(255,253,248,0.85)',
+              'inset 0 2px 6px rgba(44, 27, 16, 0.38), inset 0 -1px 0 rgba(255, 248, 232, 0.55), 0 1px 0 rgba(255, 248, 232, 0.5)',
           }}
         >
-          {/* Inner track clipping area */}
           <div className="relative h-full w-full overflow-hidden rounded-full">
-            {/* Kraft / Terracotta Paper Strip Fill with Torn Fibrous Leading Edge */}
+            {/* Flowing Iron-Gall Ink Strip */}
             <div
               className="relative h-full will-change-[width]"
               style={{
                 width: `${Math.max(0, Math.min(100, progress))}%`,
-                minWidth: progress > 0 ? '14px' : '0px',
+                minWidth: progress > 0 ? '12px' : '0px',
               }}
             >
               <div
                 className="h-full w-full rounded-l-full"
                 style={{
-                  backgroundColor: isError ? '#9E4B47' : '#D9734E',
-                  backgroundImage:
-                    'repeating-linear-gradient(115deg, rgba(255,248,238,0.08) 0px, rgba(255,248,238,0.08) 2px, transparent 2px, transparent 6px)',
+                  background: isError
+                    ? 'linear-gradient(90deg, #5A1620 0%, #862332 100%)'
+                    : 'linear-gradient(90deg, #24150C 0%, #3A2314 70%, #52331E 100%)',
                   boxShadow:
-                    '0 2px 4px rgba(47,42,36,0.25), inset 0 1px 0 rgba(255,245,232,0.35)',
+                    'inset 0 1px 2px rgba(255, 244, 222, 0.16), 0 1px 3px rgba(44, 27, 16, 0.35)',
                 }}
               />
-              {/* Torn fibrous right edge (visible while < 100%) */}
+              {/* Wet ink-flow organic leading edge */}
               {clamped > 0 && clamped < 100 && (
                 <svg
                   aria-hidden="true"
-                  viewBox="0 0 10 22"
+                  viewBox="0 0 12 18"
                   preserveAspectRatio="none"
-                  className="pointer-events-none absolute right-0 top-0 h-full w-[9px] translate-x-[4px]"
+                  className="pointer-events-none absolute right-0 top-0 h-full w-[10px] translate-x-[4px]"
                 >
                   <path
-                    d="M0 0 L6 2 L3.5 5.5 L7.5 8.5 L4 12 L8 15.5 L3.5 18.5 L6.5 22 L0 22 Z"
-                    fill={isError ? '#9E4B47' : '#D9734E'}
-                  />
-                  <path
-                    d="M6 2 L3.5 5.5 L7.5 8.5 L4 12 L8 15.5 L3.5 18.5 L6.5 22"
-                    fill="none"
-                    stroke="#FAF4E8"
-                    strokeOpacity="0.65"
-                    strokeWidth="0.9"
+                    d="M0 0 C5 0.5, 9 3.5, 7 6.5 C5.5 8.5, 10 10.5, 8 13.5 C6.5 16, 4 17.5, 0 18 Z"
+                    fill={isError ? '#862332' : '#4A2D1A'}
                   />
                 </svg>
               )}
@@ -388,11 +372,17 @@ export function PaperAudioUploadProgress({
           </div>
         </div>
 
-        {/* Labels directly under each end of the bar: "0" on left, "100" on right */}
-        <div className="mt-1.5 flex items-center justify-between text-[11px] font-bold tracking-wider text-[#2F2A24]/75">
+        {/* Handwritten Ink Labels under each end: "0" and "100" */}
+        <div
+          className="mt-1.5 flex items-baseline justify-between text-base text-[#2C1B10]/85"
+          style={{ fontFamily: 'var(--font-marck), "Marck Script", Georgia, serif' }}
+        >
           <span>0</span>
           {fileName && (
-            <span className="mx-2 truncate text-[11px] font-normal text-[#2F2A24]/65">
+            <span
+              className="mx-2 truncate text-xs italic text-[#4F3320]"
+              style={{ fontFamily: 'var(--font-eb-garamond), Georgia, serif' }}
+            >
               {fileName}
             </span>
           )}
@@ -401,11 +391,11 @@ export function PaperAudioUploadProgress({
 
         {/* Action Footer: Cancel while active, Error message + Try Again on failure */}
         {isActive && onCancel && (
-          <div className="mt-3 flex justify-end">
+          <div className="mt-2.5 flex justify-end">
             <button
               type="button"
               onClick={onCancel}
-              className="min-h-[36px] rounded-full border border-[#2F2A24]/30 bg-[#FAF4E8] px-3.5 py-1 text-[11px] font-bold uppercase tracking-wider text-[#2F2A24] shadow-[0_1px_0_rgba(47,42,36,0.14)] hover:bg-[#EFE4D1] cursor-pointer"
+              className="min-h-[36px] rounded-full border border-[#4F3320]/45 bg-[#F2E4C9]/85 px-4 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-[#2C1B10] shadow-xs hover:bg-[#E7D4B0] cursor-pointer"
             >
               Cancel
             </button>
@@ -413,15 +403,15 @@ export function PaperAudioUploadProgress({
         )}
 
         {isError && (
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-[#8b1e32]/25 bg-[#FAF4E8]/85 px-3 py-2">
-            <p className="text-xs text-[#8b1e32]">
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-[#6A1628]/35 bg-[#F2E4C9]/85 px-3 py-2">
+            <p className="text-xs font-medium text-[#6A1628]">
               {errorMessage || 'Upload failed. Please try again.'}
             </p>
             {onRetry && (
               <button
                 type="button"
                 onClick={onRetry}
-                className="min-h-[36px] rounded-full bg-[#2F2A24] px-4 py-1 text-[11px] font-bold uppercase tracking-wider text-[#F3EBDD] shadow-sm hover:opacity-90 cursor-pointer"
+                className="min-h-[36px] rounded-full bg-[#2C1B10] px-4 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-[#F2E4C9] shadow-sm hover:opacity-90 cursor-pointer"
               >
                 Try again
               </button>

@@ -3,9 +3,9 @@
 import React, { useEffect, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useRouter } from '@/i18n/navigation';
-import { Link } from '@/i18n/navigation';
 import { useCreation } from '@/features/creation/CreationProvider';
 import { WizardNavigation } from '@/components/creation/WizardChrome';
+import { AncientShareSection } from '@/components/creation/AncientShareSection';
 import { StationeryPreview } from '@/components/stationery/StationeryPreview';
 
 const CELEBRATION_PETALS = Array.from({ length: 18 }, (_, i) => ({
@@ -289,85 +289,34 @@ export default function PublishStepPage() {
           </button>
         </div>
 
-        {/* Published Share Card */}
+        {/* Ancient Parchment Share Card with Wax Seals & Instagram Scroll */}
         {publishedSlug && (
-          <div className="mt-4 space-y-3 rounded-[14px] border border-[#465824]/40 bg-[#f1e6d6]/75 p-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-sm font-semibold text-[#465824]">{t('publishSuccessTitle')}</p>
-              {hasPassword && (
-                <span className="font-label-sans rounded-full border border-[#b79a62] px-2.5 py-0.5 text-[11px] text-[#2d181c]">
-                  {t('publishProtectedBadge')}
-                </span>
-              )}
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <input
-                type="text"
-                readOnly
-                value={fullShareUrl}
-                className="min-h-[44px] min-w-[220px] flex-1 rounded-[var(--radius-control)] border border-[#b79a62]/50 bg-[#fffdf9] px-3 py-1.5 text-xs text-[#2d181c]"
-              />
-              <button
-                type="button"
-                onClick={handleCopy}
-                className="font-label-sans min-h-[44px] rounded-[var(--radius-pill)] border border-[#b79a62] bg-[#fffdf9] px-4 py-1.5 text-xs font-medium text-[#2d181c] cursor-pointer"
-              >
-                {copied ? t('publishCopied') : t('publishCopyBtn')}
-              </button>
-              <Link
-                href={`/l/${publishedSlug}`}
-                className="font-label-sans inline-flex min-h-[44px] items-center rounded-[var(--radius-pill)] bg-[#6a1628] px-4 py-1.5 text-xs font-medium text-[#fbf6ee]"
-              >
-                {t('publishOpenLink')}
-              </Link>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2 pt-1">
-              <a
-                href={`https://t.me/share/url?url=${encodeURIComponent(fullShareUrl)}&text=${encodeURIComponent(t('publishShareText'))}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-label-sans inline-flex min-h-[40px] items-center gap-1.5 rounded-[var(--radius-pill)] border border-[#b79a62]/60 bg-[#fffdf9] px-3.5 py-1.5 text-xs font-medium text-[#2d181c] hover:bg-[#f1e6d6]"
-              >
-                ✈ {t('publishShareTelegram')}
-              </a>
-              <a
-                href={`https://wa.me/?text=${encodeURIComponent(`${t('publishShareText')} ${fullShareUrl}`)}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-label-sans inline-flex min-h-[40px] items-center gap-1.5 rounded-[var(--radius-pill)] border border-[#b79a62]/60 bg-[#fffdf9] px-3.5 py-1.5 text-xs font-medium text-[#2d181c] hover:bg-[#f1e6d6]"
-              >
-                💬 {t('publishShareWhatsApp')}
-              </a>
-              {typeof navigator !== 'undefined' && typeof navigator.share === 'function' && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    void navigator
-                      .share({
-                        title: config.content.title || 'Atelier',
-                        text: t('publishShareText'),
-                        url: fullShareUrl,
-                      })
-                      .catch(() => {});
-                  }}
-                  className="font-label-sans inline-flex min-h-[40px] items-center gap-1.5 rounded-[var(--radius-pill)] border border-[#b79a62]/60 bg-[#fffdf9] px-3.5 py-1.5 text-xs font-medium text-[#2d181c] hover:bg-[#f1e6d6] cursor-pointer"
-                >
-                  ↗ {t('publishShareNative')}
-                </button>
-              )}
-            </div>
-
-            <button
-              type="button"
-              disabled={unpublishing}
-              onClick={handleUnpublish}
-              className="font-label-sans min-h-[44px] px-1 text-xs text-[#8b1e32] underline cursor-pointer"
-            >
-              {unpublishing ? '…' : t('publishUnpublishBtn')}
-            </button>
-          </div>
+          <AncientShareSection
+            publishedSlug={publishedSlug}
+            fullShareUrl={fullShareUrl}
+            hasPassword={hasPassword}
+            copied={copied}
+            unpublishing={unpublishing}
+            letterTitle={config.content.title}
+            labels={{
+              successTitle: t('publishSuccessTitle'),
+              protectedBadge: t('publishProtectedBadge'),
+              copyBtn: t('publishCopyBtn'),
+              copied: t('publishCopied'),
+              openLink: t('publishOpenLink'),
+              telegram: t('publishShareTelegram'),
+              instagram: t('publishShareInstagram'),
+              whatsapp: t('publishShareWhatsApp'),
+              nativeShare: t('publishShareNative'),
+              shareText: t('publishShareText'),
+              instagramScrollHint: t('publishInstagramScrollHint'),
+              downloadCard: t('publishDownloadCard'),
+              shareCardHeadline: t('publishShareCardHeadline'),
+              unpublishBtn: t('publishUnpublishBtn'),
+            }}
+            onCopy={handleCopy}
+            onUnpublish={handleUnpublish}
+          />
         )}
         {/* Live 9:16 letter background preview inside Publish step (mobile only; desktop shows sticky sidebar) */}
         <div className="pt-2 lg:hidden">

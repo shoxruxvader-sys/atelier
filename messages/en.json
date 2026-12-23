@@ -227,9 +227,13 @@
     "publishCopied": "Copied!",
     "publishOpenLink": "Open letter",
     "publishShareTelegram": "Telegram",
+    "publishShareInstagram": "Instagram",
     "publishShareWhatsApp": "WhatsApp",
     "publishShareNative": "Share…",
     "publishShareText": "I wrote a personal letter for you in Atelier — tap to break the seal:",
+    "publishInstagramScrollHint": "Save this sealed card for your Story or paste the link in a DM.",
+    "publishDownloadCard": "Save card image",
+    "publishShareCardHeadline": "You have a letter",
     "publishUnpublishBtn": "Unpublish & revoke link"
   },
   "recipient": {

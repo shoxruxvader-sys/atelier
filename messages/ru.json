@@ -227,9 +227,13 @@
     "publishCopied": "Скопировано!",
     "publishOpenLink": "Открыть письмо",
     "publishShareTelegram": "Telegram",
+    "publishShareInstagram": "Instagram",
     "publishShareWhatsApp": "WhatsApp",
     "publishShareNative": "Поделиться…",
     "publishShareText": "Я написал(а) для вас личное письмо в Atelier — нажмите, чтобы открыть печать:",
+    "publishInstagramScrollHint": "Сохраните эту карточку для Stories или отправьте ссылку в Директ.",
+    "publishDownloadCard": "Сохранить карточку",
+    "publishShareCardHeadline": "Вам письмо",
     "publishUnpublishBtn": "Снять с публикации"
   },
   "recipient": {
