@@ -257,7 +257,7 @@ export function AppHeader() {
           {!isLoading && !user && (
             <Link
               href="/auth/sign-in"
-              className="rounded-[var(--radius-control)] border border-[var(--color-border)] px-3 py-1.5 text-xs uppercase tracking-wider text-[var(--color-text-primary)] hover:bg-[var(--color-surface-muted)] transition-colors"
+              className="shrink-0 whitespace-nowrap rounded-[var(--radius-control)] border border-[var(--color-border)] px-3 py-1.5 text-xs uppercase tracking-wider text-[var(--color-text-primary)] hover:bg-[var(--color-surface-muted)] transition-colors"
             >
               {t('navigation.signIn')}
             </Link>
@@ -330,11 +330,11 @@ export function AppHeader() {
             title={
               theme === 'ivory' ? t('navigation.themeVelvet') : t('navigation.themeIvory')
             }
-            className="font-label-sans inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-[var(--radius-pill)] border border-[var(--color-border)] bg-[var(--color-surface-muted)]/60 px-3 text-[11px] uppercase tracking-wider text-[var(--color-text-primary)] hover:border-[var(--color-accent)] cursor-pointer"
+            className="font-label-sans inline-flex min-h-[44px] shrink-0 whitespace-nowrap items-center justify-center gap-1.5 rounded-[var(--radius-pill)] border border-[var(--color-border)] bg-[var(--color-surface-muted)]/60 px-3 text-[11px] uppercase tracking-wider text-[var(--color-text-primary)] hover:border-[var(--color-accent)] cursor-pointer"
           >
             <span
               aria-hidden="true"
-              className="h-3 w-3 rounded-full border border-[var(--color-gold)]"
+              className="h-3 w-3 shrink-0 rounded-full border border-[var(--color-gold)]"
               style={{ backgroundColor: theme === 'ivory' ? '#6a1628' : '#f1e6d6' }}
             />
             <span>

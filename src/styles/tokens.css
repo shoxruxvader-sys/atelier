@@ -1,50 +1,74 @@
 :root,
 [data-theme="ivory"] {
-  /* Palette — Ivory Paper Default (ref-1 & ref-2 direction) */
-  --color-olive: #6f7a3a;
-  --color-olive-dark: #4f5827;
-  --color-blush: #e9b9c0;
-  --color-blush-soft: #f5dce0;
-  --color-burgundy: #6a1628;
-  --color-burgundy-deep: #4c0c1b;
-  --color-ivory: #f1e6d6;
-  --color-ivory-bright: #fbf6ee;
-  --color-gold: #b79a62;
-  --color-gold-deep: #856a38;
+  /* ==========================================================================
+     Shared Ancient Manuscript Design Tokens (One Visual World)
+     Aged Parchment · Iron-Gall Ink · Deep Wine Wax · Ragged Edges
+     ========================================================================== */
+  --parchment-bg: #e8d7b4;
+  --parchment-light: #f4e7ce;
+  --parchment-deep: #d7be90;
+  --parchment-edge: rgba(74, 42, 18, 0.55);
+  --parchment-stain: rgba(114, 72, 32, 0.22);
+  --ink-gall: #2c1b10;
+  --ink-gall-muted: #523522;
+  --wax-wine: #6a1628;
+  --wax-wine-light: #94263c;
+  --wax-wine-dark: #420a16;
+  --wax-text: #f5e6cc;
+  --twine-hemp: #6e4e2e;
+  --radius-ragged: 10px 14px 9px 13px / 13px 9px 14px 10px;
+  --shadow-parchment:
+    inset 0 0 26px rgba(74, 42, 18, 0.34),
+    inset 0 0 4px rgba(44, 27, 16, 0.28),
+    0 3px 0 #c7ad81,
+    0 8px 20px rgba(34, 18, 8, 0.22);
+  --shadow-wax: 0 4px 8px rgba(38, 10, 16, 0.42);
 
-  /* Semantic tokens */
-  --color-background: #f1e6d6;
-  --color-surface: #fbf6ee;
-  --color-surface-muted: #e9dcc7;
-  --color-text-primary: #2d181c;
-  --color-text-secondary: #5c4347;
-  --color-border: rgba(90, 15, 31, 0.18);
-  --color-accent: #6a1628;
-  --color-accent-contrast: #fbf6ee;
-  --color-accent-gold: #856a38;
-  --color-success: #465824;
-  --color-warning: #8f6420;
-  --color-danger: #8b1e32;
+  /* Palette accents */
+  --color-olive: #5b6530;
+  --color-olive-dark: #434b21;
+  --color-blush: #e5b7bd;
+  --color-blush-soft: #f2d8dc;
+  --color-burgundy: var(--wax-wine);
+  --color-burgundy-deep: var(--wax-wine-dark);
+  --color-ivory: var(--parchment-bg);
+  --color-ivory-bright: var(--parchment-light);
+  --color-gold: #a9894f;
+  --color-gold-deep: #7a5c2c;
 
-  /* Sticker & collage tokens */
-  --sticker-bg: #fbf6ee;
-  --sticker-bg-alt: #f5dce0;
-  --sticker-bg-olive: #6f7a3a;
-  --sticker-edge: rgba(255, 253, 249, 0.92);
-  --sticker-hairline: rgba(183, 154, 98, 0.55);
-  --sticker-shadow: 0 10px 24px rgba(58, 22, 28, 0.14), 0 2px 6px rgba(58, 22, 28, 0.08);
-  --sticker-shadow-hover: 0 18px 36px rgba(58, 22, 28, 0.2), 0 4px 10px rgba(58, 22, 28, 0.12);
+  /* Semantic tokens (WCAG AA/AAA iron-gall ink on aged parchment) */
+  --color-background: #ead9b8;
+  --color-surface: var(--parchment-light);
+  --color-surface-muted: #dfca9f;
+  --color-text-primary: var(--ink-gall);
+  --color-text-secondary: var(--ink-gall-muted);
+  --color-border: rgba(74, 42, 18, 0.24);
+  --color-accent: var(--wax-wine);
+  --color-accent-contrast: var(--wax-text);
+  --color-accent-gold: #7a5c2c;
+  --color-success: #3e5220;
+  --color-warning: #845819;
+  --color-danger: #821a2d;
+
+  /* Sticker & parchment card tokens */
+  --sticker-bg: var(--parchment-light);
+  --sticker-bg-alt: #ecd9bc;
+  --sticker-bg-olive: #5b6530;
+  --sticker-edge: rgba(248, 238, 218, 0.9);
+  --sticker-hairline: rgba(138, 102, 52, 0.55);
+  --sticker-shadow: 0 10px 24px rgba(44, 27, 16, 0.16), 0 2px 6px rgba(44, 27, 16, 0.1);
+  --sticker-shadow-hover: 0 18px 36px rgba(44, 27, 16, 0.22), 0 4px 10px rgba(44, 27, 16, 0.14);
   --sticker-radius-arch: 999px 999px 14px 14px;
-  --sticker-radius-scallop: 28px 18px 28px 18px;
+  --sticker-radius-scallop: 26px 16px 26px 16px;
   --sticker-radius-polaroid: 4px;
-  --sticker-radius-cloud: 34px 26px 38px 22px;
+  --sticker-radius-cloud: 30px 22px 34px 20px;
 
-  /* Typography */
-  --font-display: var(--font-cormorant), Georgia, serif;
-  --font-body: var(--font-cormorant), var(--font-eb-garamond), Georgia, serif;
+  /* Typography — Old-style serif with full Uzbek Latin + English + Russian Cyrillic support */
+  --font-display: var(--font-eb-garamond), var(--font-cormorant), Georgia, serif;
+  --font-body: var(--font-eb-garamond), var(--font-cormorant), Georgia, serif;
   --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
-  --font-script: 'Pinyon Script', var(--font-marck), cursive;
-  --font-handwriting: var(--font-marck), cursive;
+  --font-script: var(--font-marck), var(--font-cormorant), Georgia, serif;
+  --font-handwriting: var(--font-marck), Georgia, serif;
 
   /* Shape */
   --radius-card: 12px;
@@ -60,34 +84,34 @@
   --space-6: 36px;
 
   /* Elevation */
-  --shadow-soft: 0 10px 28px rgba(58, 22, 28, 0.1);
-  --shadow-card: 0 22px 50px rgba(58, 22, 28, 0.16);
+  --shadow-soft: 0 10px 26px rgba(44, 27, 16, 0.13);
+  --shadow-card: 0 20px 44px rgba(44, 27, 16, 0.19);
 }
 
 /* Cyrillic-capable script font for Russian locale */
 html[lang="ru"] {
-  --font-script: var(--font-marck), var(--font-cormorant), cursive;
+  --font-script: var(--font-marck), var(--font-eb-garamond), cursive;
 }
 
-/* Second Theme — Burgundy Velvet (ref-2 direction) */
+/* Second Theme — Deep Wine Velvet & Candlelit Parchment */
 [data-theme="velvet"] {
-  --color-background: #470a18;
-  --color-surface: #5b1021;
-  --color-surface-muted: #6e172b;
-  --color-text-primary: #f7ede0;
-  --color-text-secondary: #e2cbd0;
-  --color-border: rgba(233, 185, 192, 0.24);
-  --color-accent: #e9b9c0;
-  --color-accent-contrast: #3b0814;
-  --color-accent-gold: #d9be86;
+  --color-background: #420916;
+  --color-surface: #550f20;
+  --color-surface-muted: #681629;
+  --color-text-primary: #f6ead4;
+  --color-text-secondary: #e2ccb8;
+  --color-border: rgba(235, 206, 170, 0.25);
+  --color-accent: #e9c2be;
+  --color-accent-contrast: #3a0814;
+  --color-accent-gold: #dfc38a;
   --color-success: #b6c97c;
   --color-warning: #e6be78;
   --color-danger: #ff9eab;
 
-  --sticker-bg: #f6ecde;
-  --sticker-bg-alt: #f0d2d7;
-  --sticker-bg-olive: #6f7a3a;
-  --sticker-edge: rgba(247, 237, 224, 0.92);
+  --sticker-bg: var(--parchment-light);
+  --sticker-bg-alt: #ecd9bc;
+  --sticker-bg-olive: #5b6530;
+  --sticker-edge: rgba(246, 234, 212, 0.9);
   --sticker-hairline: rgba(217, 190, 134, 0.65);
   --sticker-shadow: 0 14px 32px rgba(18, 2, 6, 0.5), 0 3px 10px rgba(18, 2, 6, 0.35);
   --sticker-shadow-hover: 0 22px 44px rgba(14, 1, 5, 0.62), 0 6px 14px rgba(14, 1, 5, 0.42);
@@ -97,23 +121,23 @@ html[lang="ru"] {
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="ivory"]):not([data-theme="velvet"]) {
-    --color-background: #470a18;
-    --color-surface: #5b1021;
-    --color-surface-muted: #6e172b;
-    --color-text-primary: #f7ede0;
-    --color-text-secondary: #e2cbd0;
-    --color-border: rgba(233, 185, 192, 0.24);
-    --color-accent: #e9b9c0;
-    --color-accent-contrast: #3b0814;
-    --color-accent-gold: #d9be86;
+    --color-background: #420916;
+    --color-surface: #550f20;
+    --color-surface-muted: #681629;
+    --color-text-primary: #f6ead4;
+    --color-text-secondary: #e2ccb8;
+    --color-border: rgba(235, 206, 170, 0.25);
+    --color-accent: #e9c2be;
+    --color-accent-contrast: #3a0814;
+    --color-accent-gold: #dfc38a;
     --color-success: #b6c97c;
     --color-warning: #e6be78;
     --color-danger: #ff9eab;
 
-    --sticker-bg: #f6ecde;
-    --sticker-bg-alt: #f0d2d7;
-    --sticker-bg-olive: #6f7a3a;
-    --sticker-edge: rgba(247, 237, 224, 0.92);
+    --sticker-bg: var(--parchment-light);
+    --sticker-bg-alt: #ecd9bc;
+    --sticker-bg-olive: #5b6530;
+    --sticker-edge: rgba(246, 234, 212, 0.9);
     --sticker-hairline: rgba(217, 190, 134, 0.65);
     --sticker-shadow: 0 14px 32px rgba(18, 2, 6, 0.5), 0 3px 10px rgba(18, 2, 6, 0.35);
     --sticker-shadow-hover: 0 22px 44px rgba(14, 1, 5, 0.62), 0 6px 14px rgba(14, 1, 5, 0.42);
