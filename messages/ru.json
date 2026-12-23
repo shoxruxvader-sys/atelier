@@ -233,7 +233,12 @@
     "publishShareWhatsApp": "WhatsApp",
     "publishShareNative": "Поделиться…",
     "publishShareText": "Я написал(а) для вас личное письмо в Atelier — нажмите, чтобы открыть печать:",
-    "publishInstagramScrollHint": "Сохраните эту карточку для Stories или отправьте ссылку в Директ.",
+    "publishInstagramScrollHint": "Выберите способ отправки в Instagram (текст письма и пароль никогда не попадают на карточку):",
+    "publishInstagramChat": "Чат (Директ)",
+    "publishInstagramStory": "Сторис (9:16)",
+    "publishInstagramPost": "Пост (1:1)",
+    "publishInstagramChatOpened": "Ссылка скопирована — открываем Instagram.",
+    "publishInstagramCardSaved": "Карточка конверта сохранена — готова для Instagram.",
     "publishDownloadCard": "Сохранить карточку",
     "publishShareCardHeadline": "Вам письмо",
     "publishUnpublishBtn": "Снять с публикации"

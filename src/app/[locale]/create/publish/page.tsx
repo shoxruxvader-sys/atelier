@@ -310,7 +310,11 @@ export default function PublishStepPage() {
               nativeShare: t('publishShareNative'),
               shareText: t('publishShareText'),
               instagramScrollHint: t('publishInstagramScrollHint'),
-              downloadCard: t('publishDownloadCard'),
+              instagramChat: t('publishInstagramChat'),
+              instagramStory: t('publishInstagramStory'),
+              instagramPost: t('publishInstagramPost'),
+              instagramChatOpened: t('publishInstagramChatOpened'),
+              instagramCardSaved: t('publishInstagramCardSaved'),
               shareCardHeadline: t('publishShareCardHeadline'),
               unpublishBtn: t('publishUnpublishBtn'),
             }}

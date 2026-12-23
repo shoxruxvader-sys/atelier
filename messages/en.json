@@ -233,7 +233,12 @@
     "publishShareWhatsApp": "WhatsApp",
     "publishShareNative": "Share…",
     "publishShareText": "I wrote a personal letter for you in Atelier — tap to break the seal:",
-    "publishInstagramScrollHint": "Save this sealed card for your Story or paste the link in a DM.",
+    "publishInstagramScrollHint": "Choose how to share on Instagram (envelope image never includes letter text or passcode):",
+    "publishInstagramChat": "Chat",
+    "publishInstagramStory": "Story (9:16)",
+    "publishInstagramPost": "Post (1:1)",
+    "publishInstagramChatOpened": "Link copied — opening Instagram Chat.",
+    "publishInstagramCardSaved": "Envelope card downloaded — ready to post on Instagram.",
     "publishDownloadCard": "Save card image",
     "publishShareCardHeadline": "You have a letter",
     "publishUnpublishBtn": "Unpublish & revoke link"
