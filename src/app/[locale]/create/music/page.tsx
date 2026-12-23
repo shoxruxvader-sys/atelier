@@ -1,10 +1,19 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useCreation } from '@/features/creation/CreationProvider';
 import { WizardNavigation } from '@/components/creation/WizardChrome';
+import { PaperAudioUploadProgress } from '@/components/creation/PaperAudioUploadProgress';
 import { SongPlayer } from '@/components/recipient/SongPlayer';
+import {
+  clampMonotonicProgress,
+  FOLD_OUT_MS,
+  MIN_UPLOAD_ANIMATION_MS,
+  SUCCESS_HOLD_MS,
+  uploadAudioWithProgress,
+  type AudioUploadStatus,
+} from '@/lib/audio/upload-progress';
 import { isSafeHttpsUrl } from '@/lib/validation/creation';
 
 export default function MusicStepPage() {
@@ -12,58 +21,214 @@ export default function MusicStepPage() {
   const tPlayer = useTranslations('musicPlayer');
   const tStatus = useTranslations('status');
   const { creationId, config, isLoading, updateConfig } = useCreation();
-  const [uploading, setUploading] = useState(false);
+  const [uploadStatus, setUploadStatus] = useState<AudioUploadStatus>('idle');
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const [uploadFileName, setUploadFileName] = useState<string | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [foldingOut, setFoldingOut] = useState(false);
   const [externalInput, setExternalInput] = useState('');
   const [externalError, setExternalError] = useState<string | null>(null);
+
+  const abortRef = useRef<AbortController | null>(null);
+  const rafRef = useRef<number | null>(null);
+  const timersRef = useRef<number[]>([]);
+  const lastFileRef = useRef<File | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const clearScheduledWork = useCallback(() => {
+    if (rafRef.current !== null) {
+      window.cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
+    for (const id of timersRef.current) {
+      window.clearTimeout(id);
+    }
+    timersRef.current = [];
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      abortRef.current?.abort();
+      clearScheduledWork();
+    };
+  }, [clearScheduledWork]);
 
   useEffect(() => {
     setExternalInput(config?.music.externalUrl ?? '');
     setExternalError(null);
   }, [config?.music.externalUrl, config?.music.type]);
 
+  const startUpload = useCallback(
+    async (file: File) => {
+      if (!creationId || !config) return;
+      abortRef.current?.abort();
+      clearScheduledWork();
+
+      const controller = new AbortController();
+      abortRef.current = controller;
+      lastFileRef.current = file;
+
+      setUploadError(null);
+      setFoldingOut(false);
+      setUploadFileName(file.name);
+      setUploadProgress(0);
+      setUploadStatus('uploading');
+
+      const startedAt = performance.now();
+      let realProgress = 0;
+      let displayProgress = 0;
+      let transferDone = false;
+      let serverDone = false;
+      let resolvedMediaId: string | null = null;
+      let finishTriggered = false;
+
+      const finishToSuccess = () => {
+        if (finishTriggered || controller.signal.aborted) return;
+        finishTriggered = true;
+        if (rafRef.current !== null) {
+          window.cancelAnimationFrame(rafRef.current);
+          rafRef.current = null;
+        }
+        displayProgress = 100;
+        setUploadProgress(100);
+        setUploadStatus('success');
+
+        const holdTimer = window.setTimeout(() => {
+          if (controller.signal.aborted) return;
+          setFoldingOut(true);
+          const foldTimer = window.setTimeout(() => {
+            if (controller.signal.aborted) return;
+            if (resolvedMediaId) {
+              updateConfig({
+                music: {
+                  ...config.music,
+                  type: 'uploaded',
+                  mediaId: resolvedMediaId,
+                  externalUrl: null,
+                  fileName: file.name,
+                },
+              });
+            }
+            setUploadStatus('idle');
+            setFoldingOut(false);
+            setUploadProgress(0);
+          }, FOLD_OUT_MS);
+          timersRef.current.push(foldTimer);
+        }, SUCCESS_HOLD_MS);
+        timersRef.current.push(holdTimer);
+      };
+
+      const tick = () => {
+        if (controller.signal.aborted) return;
+        const elapsed = performance.now() - startedAt;
+        const minTimePct = Math.min(99, (elapsed / MIN_UPLOAD_ANIMATION_MS) * 99);
+
+        // Smoothly advance toward real progress, capped by min-duration pacing for fast uploads
+        const target = serverDone
+          ? minTimePct
+          : Math.min(realProgress, Math.max(minTimePct, realProgress * 0.92));
+
+        // Never go backwards and never show 100% before server confirms
+        const step = Math.max(displayProgress, displayProgress + (target - displayProgress) * 0.22);
+        displayProgress = clampMonotonicProgress(displayProgress, step, false);
+        setUploadProgress(displayProgress);
+
+        if (transferDone && !serverDone && displayProgress >= 98.5) {
+          displayProgress = 99;
+          setUploadProgress(99);
+          setUploadStatus('processing');
+        }
+
+        if (serverDone && elapsed >= MIN_UPLOAD_ANIMATION_MS && displayProgress >= 98) {
+          finishToSuccess();
+          return;
+        }
+
+        rafRef.current = window.requestAnimationFrame(tick);
+      };
+
+      rafRef.current = window.requestAnimationFrame(tick);
+
+      try {
+        const result = await uploadAudioWithProgress({
+          url: `/api/v1/creations/${creationId}/media`,
+          file,
+          signal: controller.signal,
+          onProgress: (pct) => {
+            realProgress = clampMonotonicProgress(realProgress, pct, false);
+          },
+          onTransferComplete: () => {
+            transferDone = true;
+            realProgress = 99;
+            if (!serverDone && performance.now() - startedAt >= MIN_UPLOAD_ANIMATION_MS * 0.75) {
+              setUploadStatus('processing');
+            }
+          },
+        });
+
+        if (controller.signal.aborted) return;
+        resolvedMediaId = result.mediaId;
+        serverDone = true;
+        realProgress = 99;
+      } catch (err) {
+        if (rafRef.current !== null) {
+          window.cancelAnimationFrame(rafRef.current);
+          rafRef.current = null;
+        }
+        if (controller.signal.aborted || (err instanceof Error && err.name === 'AbortError')) {
+          return;
+        }
+        setUploadStatus('error');
+        setUploadError(err instanceof Error ? err.message : tPlayer('loadError'));
+      }
+    },
+    [clearScheduledWork, config, creationId, tPlayer, updateConfig],
+  );
+
+  const handleCancelUpload = useCallback(() => {
+    abortRef.current?.abort();
+    clearScheduledWork();
+    setUploadStatus('cancelled');
+    setFoldingOut(true);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+    const timer = window.setTimeout(() => {
+      setUploadStatus('idle');
+      setFoldingOut(false);
+      setUploadProgress(0);
+    }, FOLD_OUT_MS);
+    timersRef.current.push(timer);
+  }, [clearScheduledWork]);
+
+  const handleRetryUpload = useCallback(() => {
+    if (lastFileRef.current) {
+      void startUpload(lastFileRef.current);
+    }
+  }, [startUpload]);
+
   if (isLoading || !config) {
     return <p className="text-sm text-[var(--color-text-secondary)]">{tStatus('loading')}</p>;
   }
 
-  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const uploading = uploadStatus === 'uploading' || uploadStatus === 'processing' || uploadStatus === 'success';
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file || !creationId) return;
-    setUploadError(null);
-    setUploading(true);
-    try {
-      const formData = new FormData();
-      formData.append('file', file);
-      const res = await fetch(`/api/v1/creations/${creationId}/media`, {
-        method: 'POST',
-        body: formData,
-      });
-      const json = (await res.json()) as {
-        mediaId?: string;
-        error?: { message?: string };
-        message?: string;
-      };
-      if (!res.ok || !json.mediaId) {
-        throw new Error(json.error?.message || json.message || tPlayer('loadError'));
-      }
-      updateConfig({
-        music: {
-          ...config.music,
-          type: 'uploaded',
-          mediaId: json.mediaId,
-          externalUrl: null,
-          fileName: file.name,
-        },
-      });
-    } catch (err) {
-      setUploadError(err instanceof Error ? err.message : tPlayer('loadError'));
-    } finally {
-      setUploading(false);
-    }
+    void startUpload(file);
   };
 
   const handleRemoveSong = () => {
+    abortRef.current?.abort();
+    clearScheduledWork();
+    setUploadStatus('idle');
+    setUploadProgress(0);
     setUploadError(null);
+    setFoldingOut(false);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
     updateConfig({
       music: {
         type: 'none',
@@ -177,6 +342,7 @@ export default function MusicStepPage() {
                 {t('musicUploadLabel')}
               </label>
               <input
+                ref={fileInputRef}
                 id="song-upload-input"
                 type="file"
                 accept="audio/mpeg,audio/mp3,audio/mp4,audio/x-m4a,audio/aac,audio/ogg,audio/wav,audio/x-wav,.mp3,.m4a,.aac,.ogg,.wav"
@@ -187,11 +353,16 @@ export default function MusicStepPage() {
               <p className="mt-2 text-xs text-[#5c4347]">{tPlayer('rightsNote')}</p>
             </div>
 
-            {uploading && <p className="text-xs text-[#5c4347]">{t('musicUploading')}</p>}
-            {uploadError && (
-              <p role="alert" className="text-xs text-[#8b1e32]">
-                {uploadError}
-              </p>
+            {uploadStatus !== 'idle' && (
+              <PaperAudioUploadProgress
+                status={uploadStatus}
+                progress={uploadProgress}
+                fileName={uploadFileName}
+                errorMessage={uploadError}
+                foldingOut={foldingOut}
+                onCancel={handleCancelUpload}
+                onRetry={handleRetryUpload}
+              />
             )}
 
             {/* Optional Song Title & Artist */}

@@ -495,3 +495,257 @@
     color 200ms ease,
     border-color 200ms ease;
 }
+
+/* ============================================================================
+   Handmade Paper-Craft / Stop-Motion Audio Upload Progress
+   ============================================================================ */
+@keyframes paperLoadingDots {
+  0%, 24% {
+    content: '';
+  }
+  25%, 49% {
+    content: '.';
+  }
+  50%, 74% {
+    content: '..';
+  }
+  75%, 100% {
+    content: '...';
+  }
+}
+
+.paper-loading-dots::after {
+  content: '...';
+}
+
+@keyframes paperCardUnfold {
+  0% {
+    opacity: 0;
+    transform: perspective(700px) rotateX(-24deg) scaleY(0.84);
+    transform-origin: top center;
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(700px) rotateX(0deg) scaleY(1);
+    transform-origin: top center;
+  }
+}
+
+@keyframes paperCardFoldOut {
+  0% {
+    opacity: 1;
+    transform: perspective(700px) rotateX(0deg) scaleY(1);
+    transform-origin: top center;
+  }
+  100% {
+    opacity: 0;
+    transform: perspective(700px) rotateX(28deg) scaleY(0.78);
+    transform-origin: top center;
+  }
+}
+
+@keyframes paperDigitFlip {
+  0% {
+    transform: perspective(200px) rotateX(-26deg) translateY(-1px);
+    opacity: 0.85;
+  }
+  100% {
+    transform: perspective(200px) rotateX(0deg) translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes paperLetterBob {
+  0% {
+    transform: translateY(0px) rotate(-3deg);
+  }
+  25% {
+    transform: translateY(-3px) rotate(2deg);
+  }
+  50% {
+    transform: translateY(0px) rotate(4deg);
+  }
+  75% {
+    transform: translateY(-2px) rotate(-2deg);
+  }
+  100% {
+    transform: translateY(0px) rotate(-3deg);
+  }
+}
+
+@keyframes paperFlapFlutter {
+  0% {
+    transform: scaleY(1);
+  }
+  50% {
+    transform: scaleY(0.78);
+  }
+  100% {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes paperLetterHop {
+  0% {
+    transform: translateY(0) scale(1);
+  }
+  40% {
+    transform: translateY(-13px) rotate(-7deg) scale(1.06);
+  }
+  75% {
+    transform: translateY(-4px) rotate(4deg) scale(0.98);
+  }
+  100% {
+    transform: translateY(0) rotate(0deg) scale(1);
+  }
+}
+
+@keyframes paperScrapDrift {
+  0% {
+    opacity: 0.9;
+    transform: translate(0px, 0px) rotate(0deg);
+  }
+  50% {
+    opacity: 0.65;
+    transform: translate(-8px, -4px) rotate(-20deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-18px, 3px) rotate(-42deg);
+  }
+}
+
+@keyframes paperLetterFlyIn {
+  0% {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0) scale(1);
+  }
+  45% {
+    opacity: 1;
+    transform: translateX(-35%) translateY(-12px) rotate(8deg) scale(0.86);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(-18%) translateY(5px) rotate(0deg) scale(0.55);
+  }
+}
+
+@keyframes paperFlapClose {
+  0% {
+    transform: scaleY(-1);
+    transform-origin: 21px 8.5px;
+    opacity: 0.4;
+  }
+  100% {
+    transform: scaleY(1);
+    transform-origin: 21px 8.5px;
+    opacity: 1;
+  }
+}
+
+@keyframes paperWaxStamp {
+  0% {
+    opacity: 0;
+    transform: scale(1.8);
+    transform-origin: 21px 20px;
+  }
+  65% {
+    opacity: 1;
+    transform: scale(0.92);
+    transform-origin: 21px 20px;
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+    transform-origin: 21px 20px;
+  }
+}
+
+@keyframes paperCrumple {
+  0% {
+    transform: scale(1.12) rotate(0deg);
+  }
+  33% {
+    transform: scale(0.86) rotate(-14deg);
+  }
+  66% {
+    transform: scale(1.04) rotate(10deg);
+  }
+  100% {
+    transform: scale(0.95) rotate(-4deg);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .paper-loading-dots::after {
+    animation: paperLoadingDots 1.2s steps(4, end) infinite;
+  }
+
+  .paper-card-unfold {
+    animation: paperCardUnfold 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .paper-card-fold-out {
+    animation: paperCardFoldOut 400ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  }
+
+  .paper-digit-card {
+    animation: paperDigitFlip 110ms steps(2, end) both;
+  }
+
+  /* ~12fps stop-motion feel via steps() */
+  .paper-letter-bob {
+    animation: paperLetterBob 500ms steps(6, end) infinite;
+  }
+
+  .paper-flap-flutter {
+    animation: paperFlapFlutter 333ms steps(4, end) infinite;
+  }
+
+  .paper-letter-hop {
+    animation: paperLetterHop 360ms steps(5, end) both;
+  }
+
+  .paper-scrap-1 {
+    animation: paperScrapDrift 580ms steps(7, end) infinite;
+  }
+
+  .paper-scrap-2 {
+    animation: paperScrapDrift 640ms steps(7, end) 160ms infinite;
+  }
+
+  .paper-scrap-3 {
+    animation: paperScrapDrift 520ms steps(6, end) 300ms infinite;
+  }
+
+  .paper-letter-fly-in {
+    animation: paperLetterFlyIn 260ms steps(4, end) forwards;
+  }
+
+  .paper-envelope-flap-close {
+    animation: paperFlapClose 200ms steps(4, end) 150ms both;
+  }
+
+  .paper-wax-stamp {
+    animation: paperWaxStamp 240ms steps(4, end) 280ms both;
+  }
+
+  .paper-letter-crumple {
+    animation: paperCrumple 320ms steps(4, end) both;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .paper-letter-bob,
+  .paper-flap-flutter,
+  .paper-letter-hop,
+  .paper-scrap,
+  .paper-digit-card,
+  .paper-card-unfold,
+  .paper-card-fold-out {
+    animation: none !important;
+  }
+  .paper-scrap {
+    display: none;
+  }
+}
