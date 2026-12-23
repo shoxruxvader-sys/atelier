@@ -226,6 +226,10 @@
     "publishCopyBtn": "Копировать ссылку",
     "publishCopied": "Скопировано!",
     "publishOpenLink": "Открыть письмо",
+    "publishShareTelegram": "Telegram",
+    "publishShareWhatsApp": "WhatsApp",
+    "publishShareNative": "Поделиться…",
+    "publishShareText": "Я написал(а) для вас личное письмо в Atelier — нажмите, чтобы открыть печать:",
     "publishUnpublishBtn": "Снять с публикации"
   },
   "recipient": {

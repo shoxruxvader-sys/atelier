@@ -226,6 +226,10 @@
     "publishCopyBtn": "Copy link",
     "publishCopied": "Copied!",
     "publishOpenLink": "Open letter",
+    "publishShareTelegram": "Telegram",
+    "publishShareWhatsApp": "WhatsApp",
+    "publishShareNative": "Share…",
+    "publishShareText": "I wrote a personal letter for you in Atelier — tap to break the seal:",
     "publishUnpublishBtn": "Unpublish & revoke link"
   },
   "recipient": {

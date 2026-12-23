@@ -226,6 +226,10 @@
     "publishCopyBtn": "Nusxalash",
     "publishCopied": "Nusxalandi!",
     "publishOpenLink": "Xatni ochish",
+    "publishShareTelegram": "Telegram",
+    "publishShareWhatsApp": "WhatsApp",
+    "publishShareNative": "Ulashish…",
+    "publishShareText": "Siz uchun Atelier’da samimiy xat yozdim — muhrni ochish uchun bosing:",
     "publishUnpublishBtn": "Nashrdan olish"
   },
   "recipient": {

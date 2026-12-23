@@ -3,9 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import type { CreationConfig } from '@/lib/validation/creation';
-import { resolveAssetUrl } from '@/lib/catalog/assets';
-import { getLetterBackground } from '@/components/stationery/letter-backgrounds';
-import { getFontFamily, getPaperPalette } from '@/components/stationery/StationeryPreview';
+import { LetterCanvas } from '@/components/letter/LetterCanvas';
 import {
   clampDecorationSize,
   clampNormalizedCoord,
@@ -155,10 +153,6 @@ export function LetterCanvasEditor({
     setDragState(null);
   };
 
-  const palette = getPaperPalette(config.stationery.paperColor);
-  const paperId = config.stationery.paperId || 'classic';
-  const floralBg = getLetterBackground(paperId);
-  const fontFamily = getFontFamily(config.stationery.fontId);
   const hasCenterOverlap = items.some((d) => isOverlappingReadingZone(d));
 
   return (
@@ -207,133 +201,21 @@ export function LetterCanvasEditor({
       )}
 
       <div className="grid gap-6 lg:grid-cols-[1fr_290px] lg:items-start">
-        {/* Interactive Canvas */}
-        <div
-          ref={canvasRef}
-          onClick={() => setSelectedId(null)}
-          className={`relative mx-auto w-full select-none overflow-hidden rounded-[var(--radius-card)] border border-[var(--color-border)] shadow-sm touch-none ${
-            floralBg ? 'aspect-[9/16] max-w-[390px]' : 'aspect-[3/4] max-w-[460px]'
-          }`}
-          style={{
-            backgroundColor: floralBg ? (floralBg.pageBackdrop ?? '#f4ecdd') : palette.hex,
-            color: floralBg ? floralBg.textColor : palette.ink,
-            fontFamily,
-            backgroundImage: floralBg
-              ? `url(${floralBg.imageUrl})`
-              : paperId === 'ruled'
-                ? `repeating-linear-gradient(transparent, transparent 27px, ${palette.ink}18 28px)`
-                : undefined,
-            backgroundSize: floralBg ? 'cover' : undefined,
-            backgroundPosition: floralBg ? 'center' : undefined,
-          }}
-        >
-          {!floralBg && paperId === 'lace' && (
-            <div
-              className="pointer-events-none absolute inset-3 rounded-[var(--radius-control)] border border-dashed opacity-35"
-              style={{ borderColor: palette.ink }}
-              aria-hidden="true"
-            />
-          )}
-          {!floralBg && paperId === 'eastern' && (
-            <div
-              className="pointer-events-none absolute inset-3 border opacity-45"
-              style={{ borderColor: '#B89549' }}
-              aria-hidden="true"
-            />
-          )}
-
-          {/* Non-editable Letter Text Layer */}
-          <div
-            className={`pointer-events-none flex flex-col justify-center text-center ${
-              floralBg ? 'absolute z-10 overflow-hidden' : 'relative z-10 h-full px-8 py-12'
-            }`}
-            style={
-              floralBg
-                ? {
-                    top: floralBg.safeArea.top,
-                    right: floralBg.safeArea.right,
-                    bottom: floralBg.safeArea.bottom,
-                    left: floralBg.safeArea.left,
-                  }
-                : undefined
-            }
-          >
-            {config.content.title.trim() && (
-              <p
-                className="break-words [overflow-wrap:anywhere] text-xs uppercase tracking-[0.18em]"
-                style={{ color: floralBg ? floralBg.mutedColor : palette.muted }}
-              >
-                {config.content.title}
-              </p>
-            )}
-            {config.content.recipient.trim() && (
-              <p
-                className="mt-2 break-words [overflow-wrap:anywhere] text-base italic"
-                style={{ color: floralBg ? floralBg.mutedColor : palette.muted }}
-              >
-                {config.content.recipient}
-              </p>
-            )}
-            <p className="mt-3 line-clamp-6 whitespace-pre-line break-words [overflow-wrap:anywhere] text-lg leading-7">
-              {config.content.body.trim() || t('sampleBody')}
-            </p>
-            {config.content.signature.trim() && (
-              <p
-                className="mt-4 break-words [overflow-wrap:anywhere] text-base italic"
-                style={{ color: floralBg ? floralBg.mutedColor : palette.muted }}
-              >
-                — {config.content.signature}
-              </p>
-            )}
-          </div>
-
-          {/* Draggable Decorations */}
-          {[...items]
-            .sort((a, b) => a.zIndex - b.zIndex)
-            .map((item) => {
-              const src = resolveAssetUrl(item.assetId);
-              const isSelected = item.id === selectedId;
-              return (
-                <div
-                  key={item.id}
-                  role="button"
-                  tabIndex={0}
-                  aria-label={`Decoration ${item.assetId}`}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setSelectedId(item.id);
-                  }}
-                  onPointerDown={(e) => handlePointerDownItem(e, item)}
-                  onPointerMove={handlePointerMoveItem}
-                  onPointerUp={handlePointerUpItem}
-                  onPointerCancel={handlePointerUpItem}
-                  className={`absolute -translate-x-1/2 -translate-y-1/2 cursor-grab active:cursor-grabbing ${
-                    isSelected
-                      ? 'ring-2 ring-[var(--color-accent)] ring-offset-2 ring-offset-transparent rounded-sm'
-                      : 'hover:ring-1 hover:ring-[var(--color-accent)]/60 rounded-sm'
-                  }`}
-                  style={{
-                    left: `${item.x * 100}%`,
-                    top: `${item.y * 100}%`,
-                    width: `${item.width * 100}%`,
-                    height: `${item.height * 100}%`,
-                    zIndex: 20 + item.zIndex,
-                    transform: `translate(-50%, -50%) rotate(${item.rotation}deg)`,
-                  }}
-                >
-                  {src ? (
-                    <img
-                      src={src}
-                      alt={item.assetId}
-                      draggable={false}
-                      className="h-full w-full object-contain pointer-events-none"
-                    />
-                  ) : (
-                    <span className="text-xs">{item.assetId}</span>
-                  )}
-                </div>
-              );
-            })}
+        {/* Shared 3:4 LetterCanvas with Editor Drag & Selection Overlays */}
+        <div className="mx-auto w-full max-w-[460px]">
+          <LetterCanvas
+            config={config}
+            fallbackBody={t('sampleBody')}
+            editor={{
+              canvasRef,
+              selectedId,
+              onClearSelection: () => setSelectedId(null),
+              onSelect: (id) => setSelectedId(id),
+              onPointerDownItem: handlePointerDownItem,
+              onPointerMoveItem: handlePointerMoveItem,
+              onPointerUpItem: handlePointerUpItem,
+            }}
+          />
         </div>
 
         {/* Properties Panel (Desktop side / Mobile bottom) */}
