@@ -27,6 +27,10 @@ import {
   isHeicFile,
   readJpegExifOrientation,
 } from '@/lib/birthday/image-processor';
+import {
+  formatMediaTime,
+  pickNextShuffleIndex,
+} from '@/components/birthday/useBirthdayAudio';
 import { verifyPassword } from '@/lib/security/password';
 
 // Minimal valid JPEG header bytes for storage/upload tests
@@ -258,5 +262,121 @@ describe('Birthday Photo-Story — Security, Limits, EXIF, Countdown & Storage D
     expect(sql).toContain("'birthday-letter-photos'");
     expect(sql).toContain("false");
     expect(sql.toLowerCase()).not.toContain('for select to anon');
+  });
+
+  it('persists ordered 1-5 playlist tracks, formats real durations, shuffles without immediate repeat, and meets clean-plate WebP budgets', async () => {
+    const actor = { ownerId: null, guestTokenHash: `test-playlist-${Date.now()}` };
+    const letter = await createBirthdayLetter({
+      actor,
+      locale: 'uz',
+      recipientName: 'Aziza',
+      senderName: 'Lola',
+      birthdayDate: '2027-06-01',
+      wishText: 'Tabrik!',
+      musicTrackIds: ['music-box-lullaby', 'velvet-cello-nocturne', 'autumn-harp-reminiscence'],
+    });
+    expect(letter.musicTrackIds).toEqual([
+      'music-box-lullaby',
+      'velvet-cello-nocturne',
+      'autumn-harp-reminiscence',
+    ]);
+
+    const updated = await updateBirthdayLetter({
+      id: letter.id,
+      actor,
+      patch: {
+        musicTrackIds: [
+          'autumn-harp-reminiscence',
+          'music-box-lullaby',
+          'candlelight-piano',
+          'midnight-vinyl-waltz',
+          'velvet-cello-nocturne',
+        ],
+      },
+    });
+    expect(updated.ok).toBe(true);
+    if (updated.ok) {
+      expect(updated.letter.musicTrackIds).toEqual([
+        'autumn-harp-reminiscence',
+        'music-box-lullaby',
+        'candlelight-piano',
+        'midnight-vinyl-waltz',
+        'velvet-cello-nocturne',
+      ]);
+      expect(updated.letter.musicTrackId).toBe('autumn-harp-reminiscence');
+    }
+
+    // Clean up test letter
+    const del = await deleteBirthdayLetterWithStorage(letter.id, actor);
+    expect(del.status).toBe('OK');
+
+    // Time formatter never shows fake timestamps
+    expect(formatMediaTime(0)).toBe('0:00');
+    expect(formatMediaTime(Number.NaN)).toBe('0:00');
+    expect(formatMediaTime(-3)).toBe('0:00');
+    expect(formatMediaTime(24.9)).toBe('0:24');
+    expect(formatMediaTime(65)).toBe('1:05');
+
+    // Shuffle never immediately repeats current index for 2+ tracks
+    for (let cur = 0; cur < 3; cur += 1) {
+      for (const r of [0, 0.25, 0.5, 0.99]) {
+        expect(pickNextShuffleIndex(cur, 3, () => r)).not.toBe(cur);
+      }
+    }
+
+    // Migration 0005 and responsive clean-plate WebP weight budgets
+    const sql0005 = fs.readFileSync(
+      path.resolve(__dirname, '../../supabase/migrations/0005_birthday_playlist_tracks.sql'),
+      'utf8',
+    );
+    expect(sql0005).toContain('create table if not exists public.letter_tracks');
+    expect(sql0005).toContain('alter table public.letter_tracks enable row level security');
+
+    const mobileWebp = fs.statSync(
+      path.resolve(__dirname, '../../public/assets/birthday/player/floral-clean-736.webp'),
+    );
+    const desktopWebp = fs.statSync(
+      path.resolve(__dirname, '../../public/assets/birthday/player/floral-clean-1472.webp'),
+    );
+    expect(mobileWebp.size).toBeLessThanOrEqual(350 * 1024);
+    expect(desktopWebp.size).toBeLessThanOrEqual(700 * 1024);
+  });
+
+  it('supports optional Dark Persian Vintage Cassette playerStyle alongside default floral style and meets WebP budgets', async () => {
+    const actor = { ownerId: null, guestTokenHash: `test-cassette-${Date.now()}` };
+    const created = await createBirthdayLetter({
+      actor,
+      locale: 'en',
+      recipientName: 'Laylo',
+      senderName: 'Timur',
+      birthdayDate: '2027-04-12',
+      wishText: 'Happy birthday!',
+      musicTrackIds: ['velvet-cello-nocturne', 'autumn-harp-reminiscence'],
+    });
+    expect(created.playerStyle).toBe('floral');
+
+    const switched = await updateBirthdayLetter({
+      id: created.id,
+      actor,
+      patch: { playerStyle: 'cassette' },
+    });
+    expect(switched.ok).toBe(true);
+    if (switched.ok) {
+      expect(switched.letter.playerStyle).toBe('cassette');
+    }
+
+    const fetched = await getBirthdayLetterById(created.id);
+    expect(fetched?.playerStyle).toBe('cassette');
+
+    await deleteBirthdayLetterWithStorage(created.id, actor);
+
+    const cassette720 = fs.statSync(
+      path.resolve(__dirname, '../../public/assets/birthday/cassette/persian-cassette-720.webp'),
+    );
+    const cassette1440 = fs.statSync(
+      path.resolve(__dirname, '../../public/assets/birthday/cassette/persian-cassette-1440.webp'),
+    );
+    expect(cassette720.size).toBeLessThanOrEqual(350 * 1024);
+    expect(cassette1440.size).toBeLessThanOrEqual(700 * 1024);
   });
 });

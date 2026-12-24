@@ -52,6 +52,8 @@ export async function GET(
       birthdayDate: letter.birthdayDate,
       wishText: letter.wishText,
       musicTrackId: letter.musicTrackId,
+      musicTrackIds: letter.musicTrackIds,
+      playerStyle: letter.playerStyle,
       locale: letter.locale,
       shareToken: letter.shareToken,
       hasPassword: letter.hasPassword,
@@ -103,6 +105,8 @@ export async function PATCH(
         parsed.data.birthdayDate === '' ? null : parsed.data.birthdayDate,
       wishText: parsed.data.wishText,
       musicTrackId: parsed.data.musicTrackId,
+      musicTrackIds: parsed.data.musicTrackIds,
+      playerStyle: parsed.data.playerStyle,
     },
   });
 
@@ -120,6 +124,8 @@ export async function PATCH(
       birthdayDate: result.letter.birthdayDate,
       wishText: result.letter.wishText,
       musicTrackId: result.letter.musicTrackId,
+      musicTrackIds: result.letter.musicTrackIds,
+      playerStyle: result.letter.playerStyle,
       locale: result.letter.locale,
       shareToken: result.letter.shareToken,
       hasPassword: result.letter.hasPassword,

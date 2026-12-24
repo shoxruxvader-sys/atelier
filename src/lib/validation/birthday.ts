@@ -3,6 +3,7 @@ import { localeSchema } from '@/lib/validation/creation';
 
 export const BIRTHDAY_MIN_PHOTOS = 4;
 export const BIRTHDAY_MAX_PHOTOS = 10;
+export const BIRTHDAY_MAX_TRACKS = 5;
 export const BIRTHDAY_MAX_RAW_PHOTO_BYTES = 10 * 1024 * 1024; // 10 MB client input cap
 export const BIRTHDAY_MAX_STORED_PHOTO_BYTES = 1572864; // 1.5 MB stored file cap
 export const BIRTHDAY_MAX_DIMENSION = 1600;
@@ -20,7 +21,12 @@ export interface BirthdayMusicTrack {
   id: string;
   src: string;
   durationSec: number;
-  labelKey: 'trackMusicBox' | 'trackCandlelight' | 'trackVinylWaltz';
+  labelKey:
+    | 'trackMusicBox'
+    | 'trackCandlelight'
+    | 'trackVinylWaltz'
+    | 'trackVelvetCello'
+    | 'trackAutumnHarp';
 }
 
 export const BIRTHDAY_MUSIC_TRACKS: readonly BirthdayMusicTrack[] = [
@@ -42,9 +48,25 @@ export const BIRTHDAY_MUSIC_TRACKS: readonly BirthdayMusicTrack[] = [
     durationSec: 24,
     labelKey: 'trackVinylWaltz',
   },
+  {
+    id: 'velvet-cello-nocturne',
+    src: '/assets/birthday/tracks/velvet-cello-nocturne.mp3',
+    durationSec: 28,
+    labelKey: 'trackVelvetCello',
+  },
+  {
+    id: 'autumn-harp-reminiscence',
+    src: '/assets/birthday/tracks/autumn-harp-reminiscence.mp3',
+    durationSec: 32,
+    labelKey: 'trackAutumnHarp',
+  },
 ] as const;
 
 export const BIRTHDAY_TRACK_IDS = BIRTHDAY_MUSIC_TRACKS.map((t) => t.id);
+
+export const BIRTHDAY_PLAYER_STYLES = ['floral', 'cassette'] as const;
+export type BirthdayPlayerStyle = (typeof BIRTHDAY_PLAYER_STYLES)[number];
+export const birthdayPlayerStyleSchema = z.enum(BIRTHDAY_PLAYER_STYLES);
 
 export function getBirthdayTrackById(id: string | null | undefined): BirthdayMusicTrack | null {
   if (!id) return null;
@@ -52,6 +74,15 @@ export function getBirthdayTrackById(id: string | null | undefined): BirthdayMus
 }
 
 const isoDateRegex = /^\d{4}-\d{2}-\d{2}$/;
+
+const trackKeySchema = z
+  .string()
+  .refine((v) => BIRTHDAY_TRACK_IDS.includes(v), 'Unknown music track');
+
+export const musicTrackIdsSchema = z
+  .array(trackKeySchema)
+  .max(BIRTHDAY_MAX_TRACKS)
+  .refine((ids) => new Set(ids).size === ids.length, 'Duplicate music tracks');
 
 export const createBirthdayLetterSchema = z.object({
   locale: localeSchema.default('uz'),
@@ -63,11 +94,9 @@ export const createBirthdayLetterSchema = z.object({
     .nullable()
     .optional(),
   wishText: z.string().max(4000).default(''),
-  musicTrackId: z
-    .string()
-    .refine((v) => BIRTHDAY_TRACK_IDS.includes(v), 'Unknown music track')
-    .nullable()
-    .optional(),
+  musicTrackId: trackKeySchema.nullable().optional(),
+  musicTrackIds: musicTrackIdsSchema.optional(),
+  playerStyle: birthdayPlayerStyleSchema.default('floral'),
 });
 
 export const updateBirthdayLetterSchema = z.object({
@@ -78,12 +107,9 @@ export const updateBirthdayLetterSchema = z.object({
     .union([z.string().regex(isoDateRegex, 'Birthday date must be YYYY-MM-DD'), z.literal(''), z.null()])
     .optional(),
   wishText: z.string().max(4000).optional(),
-  musicTrackId: z
-    .union([
-      z.string().refine((v) => BIRTHDAY_TRACK_IDS.includes(v), 'Unknown music track'),
-      z.null(),
-    ])
-    .optional(),
+  musicTrackId: z.union([trackKeySchema, z.null()]).optional(),
+  musicTrackIds: musicTrackIdsSchema.optional(),
+  playerStyle: birthdayPlayerStyleSchema.optional(),
 });
 
 export const updateBirthdayPhotoMetaSchema = z.object({

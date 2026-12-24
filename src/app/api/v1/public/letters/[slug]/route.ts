@@ -57,6 +57,8 @@ export async function GET(
           birthdayDate: birthdayLetter.birthdayDate,
           wishText: birthdayLetter.wishText,
           musicTrackId: birthdayLetter.musicTrackId,
+          musicTrackIds: birthdayLetter.musicTrackIds,
+          playerStyle: birthdayLetter.playerStyle,
           locale: birthdayLetter.locale,
           publishedAt: birthdayLetter.updatedAt,
         },

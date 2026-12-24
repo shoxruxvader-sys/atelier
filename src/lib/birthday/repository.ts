@@ -17,6 +17,7 @@ import {
   BIRTHDAY_SIGNED_URL_TTL_SECONDS,
   BIRTHDAY_STORAGE_BUCKET,
   type BirthdayAllowedMime,
+  type BirthdayPlayerStyle,
 } from '@/lib/validation/birthday';
 import {
   buildSignedDevPhotoUrl,
@@ -33,6 +34,8 @@ export interface BirthdayLetterRecord {
   birthdayDate: string | null;
   wishText: string;
   musicTrackId: string | null;
+  musicTrackIds: string[];
+  playerStyle: BirthdayPlayerStyle;
   locale: 'en' | 'uz' | 'ru';
   shareToken: string | null;
   hasPassword: boolean;
@@ -81,6 +84,7 @@ function ensureDevBirthdayTables() {
       birthday_date TEXT,
       wish_text TEXT NOT NULL DEFAULT '',
       music_track_id TEXT,
+      player_style TEXT NOT NULL DEFAULT 'floral',
       locale TEXT NOT NULL DEFAULT 'uz',
       share_token TEXT UNIQUE,
       password_hash TEXT,
@@ -108,7 +112,20 @@ function ensureDevBirthdayTables() {
       message TEXT NOT NULL,
       created_at TEXT NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS letter_tracks (
+      id TEXT PRIMARY KEY,
+      letter_id TEXT NOT NULL,
+      track_key TEXT NOT NULL,
+      position INTEGER NOT NULL,
+      created_at TEXT NOT NULL
+    );
   `);
+  // Upgrade existing local SQLite dev databases seamlessly if player_style column is missing
+  try {
+    db.exec(`ALTER TABLE birthday_letters ADD COLUMN player_style TEXT NOT NULL DEFAULT 'floral'`);
+  } catch {
+    // Column already exists
+  }
   return db;
 }
 
@@ -116,7 +133,17 @@ function getDevPhotosRoot(): string {
   return path.join(process.cwd(), 'data', 'birthday-photos');
 }
 
-function mapLetterRow(row: Record<string, unknown>): BirthdayLetterRecord {
+function mapLetterRow(
+  row: Record<string, unknown>,
+  trackKeys?: string[],
+): BirthdayLetterRecord {
+  const legacyTrackId = row.music_track_id ? String(row.music_track_id) : null;
+  const resolvedTracks =
+    trackKeys && trackKeys.length > 0
+      ? trackKeys
+      : legacyTrackId
+        ? [legacyTrackId]
+        : [];
   return {
     id: String(row.id),
     creationId: row.creation_id ? String(row.creation_id) : null,
@@ -126,7 +153,9 @@ function mapLetterRow(row: Record<string, unknown>): BirthdayLetterRecord {
     senderName: String(row.sender_name ?? ''),
     birthdayDate: row.birthday_date ? String(row.birthday_date).slice(0, 10) : null,
     wishText: String(row.wish_text ?? ''),
-    musicTrackId: row.music_track_id ? String(row.music_track_id) : null,
+    musicTrackId: resolvedTracks[0] ?? legacyTrackId,
+    musicTrackIds: resolvedTracks,
+    playerStyle: row.player_style === 'cassette' ? 'cassette' : 'floral',
     locale: ((row.locale as string) || 'uz') as 'en' | 'uz' | 'ru',
     shareToken: row.share_token ? String(row.share_token) : null,
     hasPassword: Boolean(row.password_hash),
@@ -135,6 +164,68 @@ function mapLetterRow(row: Record<string, unknown>): BirthdayLetterRecord {
     createdAt: String(row.created_at),
     updatedAt: String(row.updated_at),
   };
+}
+
+export async function listLetterTrackKeys(letterId: string): Promise<string[]> {
+  if (!isSupabaseConfigured()) {
+    const db = ensureDevBirthdayTables();
+    const rows = db
+      .prepare('SELECT track_key FROM letter_tracks WHERE letter_id = ? ORDER BY position ASC')
+      .all(letterId) as Array<{ track_key: string }>;
+    return rows.map((r) => String(r.track_key));
+  }
+
+  const supabase = createServiceRoleClient();
+  const { data, error } = await supabase
+    .from('letter_tracks')
+    .select('track_key')
+    .eq('letter_id', letterId)
+    .order('position', { ascending: true });
+  if (error || !data) return [];
+  return data.map((row) => String(row.track_key));
+}
+
+export async function replaceLetterTrackKeys(
+  letterId: string,
+  trackKeys: string[],
+): Promise<void> {
+  const uniqueClean = [...new Set(trackKeys)].slice(0, 5);
+  const now = new Date().toISOString();
+
+  if (!isSupabaseConfigured()) {
+    const db = ensureDevBirthdayTables();
+    db.prepare('DELETE FROM letter_tracks WHERE letter_id = ?').run(letterId);
+    uniqueClean.forEach((trackKey, position) => {
+      db.prepare(
+        `INSERT INTO letter_tracks (id, letter_id, track_key, position, created_at)
+         VALUES (?, ?, ?, ?, ?)`,
+      ).run(crypto.randomUUID(), letterId, trackKey, position, now);
+    });
+    return;
+  }
+
+  const supabase = createServiceRoleClient();
+  const { error: delErr } = await supabase
+    .from('letter_tracks')
+    .delete()
+    .eq('letter_id', letterId);
+  if (delErr) {
+    // Gracefully ignore missing-table errors until migration 0005 is applied remotely
+    if (delErr.code === '42P01' || delErr.code === 'PGRST205') return;
+    throw new Error(delErr.message);
+  }
+  if (uniqueClean.length === 0) return;
+
+  const { error: insErr } = await supabase.from('letter_tracks').insert(
+    uniqueClean.map((trackKey, position) => ({
+      letter_id: letterId,
+      track_key: trackKey,
+      position,
+    })),
+  );
+  if (insErr && insErr.code !== '42P01' && insErr.code !== 'PGRST205') {
+    throw new Error(insErr.message);
+  }
 }
 
 function mapPhotoRow(row: Record<string, unknown>): LetterPhotoRecord {
@@ -182,6 +273,8 @@ export async function createBirthdayLetter(params: {
   birthdayDate?: string | null;
   wishText?: string;
   musicTrackId?: string | null;
+  musicTrackIds?: string[];
+  playerStyle?: BirthdayPlayerStyle;
 }): Promise<BirthdayLetterRecord> {
   const ownerId = params.actor.ownerId ?? null;
   const guestTokenHash = ownerId ? null : (params.actor.guestTokenHash ?? null);
@@ -196,7 +289,15 @@ export async function createBirthdayLetter(params: {
   const senderName = params.senderName?.trim() ?? '';
   const wishText = params.wishText ?? '';
   const birthdayDate = params.birthdayDate || null;
-  const musicTrackId = params.musicTrackId ?? null;
+  const trackIds =
+    params.musicTrackIds !== undefined
+      ? [...new Set(params.musicTrackIds)].slice(0, 5)
+      : params.musicTrackId
+        ? [params.musicTrackId]
+        : [];
+  const musicTrackId = trackIds[0] ?? null;
+  const playerStyle: BirthdayPlayerStyle =
+    params.playerStyle === 'cassette' ? 'cassette' : 'floral';
 
   const baseConfig = buildDefaultConfig({
     occasion: 'birthday',
@@ -224,8 +325,8 @@ export async function createBirthdayLetter(params: {
     );
 
     db.prepare(
-      `INSERT INTO birthday_letters (id, creation_id, owner_id, guest_token_hash, recipient_name, sender_name, birthday_date, wish_text, music_track_id, locale, share_token, password_hash, status, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL, 'draft', ?, ?)`,
+      `INSERT INTO birthday_letters (id, creation_id, owner_id, guest_token_hash, recipient_name, sender_name, birthday_date, wish_text, music_track_id, player_style, locale, share_token, password_hash, status, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL, 'draft', ?, ?)`,
     ).run(
       letterId,
       creationId,
@@ -236,15 +337,20 @@ export async function createBirthdayLetter(params: {
       birthdayDate,
       wishText,
       musicTrackId,
+      playerStyle,
       params.locale,
       now,
       now,
     );
 
+    if (trackIds.length > 0) {
+      await replaceLetterTrackKeys(letterId, trackIds);
+    }
+
     const row = db
       .prepare('SELECT * FROM birthday_letters WHERE id = ?')
       .get(letterId) as Record<string, unknown>;
-    return mapLetterRow(row);
+    return mapLetterRow(row, trackIds);
   }
 
   const supabase = createServiceRoleClient();
@@ -261,30 +367,49 @@ export async function createBirthdayLetter(params: {
   });
   if (creationErr) throw new Error(creationErr.message);
 
-  const { data, error } = await supabase
+  const insertPayload: Record<string, unknown> = {
+    id: letterId,
+    creation_id: creationId,
+    owner_id: ownerId,
+    guest_token_hash: guestTokenHash,
+    recipient_name: recipientName,
+    sender_name: senderName,
+    birthday_date: birthdayDate,
+    wish_text: wishText,
+    music_track_id: musicTrackId,
+    player_style: playerStyle,
+    locale: params.locale,
+    status: 'draft',
+  };
+
+  let { data, error } = await supabase
     .from('birthday_letters')
-    .insert({
-      id: letterId,
-      creation_id: creationId,
-      owner_id: ownerId,
-      guest_token_hash: guestTokenHash,
-      recipient_name: recipientName,
-      sender_name: senderName,
-      birthday_date: birthdayDate,
-      wish_text: wishText,
-      music_track_id: musicTrackId,
-      locale: params.locale,
-      status: 'draft',
-    })
+    .insert(insertPayload)
     .select('*')
     .single();
+
+  // Gracefully retry without player_style until migration 0005 is applied remotely
+  if (error && (error.code === '42703' || error.code === 'PGRST204')) {
+    delete insertPayload.player_style;
+    const retry = await supabase
+      .from('birthday_letters')
+      .insert(insertPayload)
+      .select('*')
+      .single();
+    data = retry.data;
+    error = retry.error;
+  }
 
   if (error || !data) {
     await supabase.from('creations').delete().eq('id', creationId);
     throw new Error(error?.message || 'Failed to create birthday letter');
   }
 
-  return mapLetterRow(data as Record<string, unknown>);
+  if (trackIds.length > 0) {
+    await replaceLetterTrackKeys(letterId, trackIds);
+  }
+
+  return mapLetterRow(data as Record<string, unknown>, trackIds);
 }
 
 export async function getBirthdayLetterById(id: string): Promise<BirthdayLetterRecord | null> {
@@ -293,7 +418,9 @@ export async function getBirthdayLetterById(id: string): Promise<BirthdayLetterR
     const row = db
       .prepare('SELECT * FROM birthday_letters WHERE id = ?')
       .get(id) as Record<string, unknown> | undefined;
-    return row ? mapLetterRow(row) : null;
+    if (!row) return null;
+    const tracks = await listLetterTrackKeys(id);
+    return mapLetterRow(row, tracks);
   }
 
   const supabase = createServiceRoleClient();
@@ -303,7 +430,8 @@ export async function getBirthdayLetterById(id: string): Promise<BirthdayLetterR
     .eq('id', id)
     .maybeSingle();
   if (error || !data) return null;
-  return mapLetterRow(data as Record<string, unknown>);
+  const tracks = await listLetterTrackKeys(String(data.id));
+  return mapLetterRow(data as Record<string, unknown>, tracks);
 }
 
 export async function getBirthdayLetterByCreationId(
@@ -314,7 +442,9 @@ export async function getBirthdayLetterByCreationId(
     const row = db
       .prepare('SELECT * FROM birthday_letters WHERE creation_id = ?')
       .get(creationId) as Record<string, unknown> | undefined;
-    return row ? mapLetterRow(row) : null;
+    if (!row) return null;
+    const tracks = await listLetterTrackKeys(String(row.id));
+    return mapLetterRow(row, tracks);
   }
 
   const supabase = createServiceRoleClient();
@@ -324,7 +454,8 @@ export async function getBirthdayLetterByCreationId(
     .eq('creation_id', creationId)
     .maybeSingle();
   if (error || !data) return null;
-  return mapLetterRow(data as Record<string, unknown>);
+  const tracks = await listLetterTrackKeys(String(data.id));
+  return mapLetterRow(data as Record<string, unknown>, tracks);
 }
 
 export async function getPublishedBirthdayLetterByToken(
@@ -339,7 +470,9 @@ export async function getPublishedBirthdayLetterByToken(
         "SELECT * FROM birthday_letters WHERE share_token = ? AND status = 'published'",
       )
       .get(token) as Record<string, unknown> | undefined;
-    return row ? mapLetterRow(row) : null;
+    if (!row) return null;
+    const tracks = await listLetterTrackKeys(String(row.id));
+    return mapLetterRow(row, tracks);
   }
 
   const supabase = createServiceRoleClient();
@@ -350,7 +483,8 @@ export async function getPublishedBirthdayLetterByToken(
     .eq('status', 'published')
     .maybeSingle();
   if (error || !data) return null;
-  return mapLetterRow(data as Record<string, unknown>);
+  const tracks = await listLetterTrackKeys(String(data.id));
+  return mapLetterRow(data as Record<string, unknown>, tracks);
 }
 
 export async function listBirthdayLettersForActor(
@@ -376,7 +510,7 @@ export async function listBirthdayLettersForActor(
         .prepare('SELECT * FROM birthday_letters WHERE guest_token_hash = ? ORDER BY updated_at DESC')
         .all(actor.guestTokenHash) as Record<string, unknown>[];
     }
-    return rows.map(mapLetterRow);
+    return rows.map((row) => mapLetterRow(row));
   }
 
   const supabase = createServiceRoleClient();
@@ -395,7 +529,7 @@ export async function listBirthdayLettersForActor(
 
   const { data, error } = await query;
   if (error || !data) return [];
-  return (data as Record<string, unknown>[]).map(mapLetterRow);
+  return (data as Record<string, unknown>[]).map((row) => mapLetterRow(row));
 }
 
 export async function listLetterPhotos(letterId: string): Promise<LetterPhotoRecord[]> {
@@ -495,6 +629,8 @@ export async function updateBirthdayLetter(params: {
     birthdayDate?: string | null;
     wishText?: string;
     musicTrackId?: string | null;
+    musicTrackIds?: string[];
+    playerStyle?: BirthdayPlayerStyle;
   };
 }): Promise<{ ok: true; letter: BirthdayLetterRecord } | { ok: false; reason: 'NOT_FOUND' | 'FORBIDDEN' }> {
   const existing = await getBirthdayLetterById(params.id);
@@ -510,18 +646,41 @@ export async function updateBirthdayLetter(params: {
       ? existing.birthdayDate
       : params.patch.birthdayDate || null;
   const nextWish = params.patch.wishText ?? existing.wishText;
-  const nextMusic =
-    params.patch.musicTrackId === undefined ? existing.musicTrackId : params.patch.musicTrackId;
+  const hasExplicitTrackList = params.patch.musicTrackIds !== undefined;
+  const nextTrackIds = hasExplicitTrackList
+    ? [...new Set(params.patch.musicTrackIds!)].slice(0, 5)
+    : params.patch.musicTrackId !== undefined
+      ? params.patch.musicTrackId
+        ? [params.patch.musicTrackId]
+        : []
+      : existing.musicTrackIds;
+  const nextMusic = nextTrackIds[0] ?? null;
+  const nextPlayerStyle: BirthdayPlayerStyle =
+    params.patch.playerStyle ?? existing.playerStyle;
   const nextLocale = params.patch.locale ?? existing.locale;
   const now = new Date().toISOString();
+
+  if (hasExplicitTrackList || params.patch.musicTrackId !== undefined) {
+    await replaceLetterTrackKeys(existing.id, nextTrackIds);
+  }
 
   if (!isSupabaseConfigured()) {
     const db = ensureDevBirthdayTables();
     db.prepare(
       `UPDATE birthday_letters
-       SET recipient_name = ?, sender_name = ?, birthday_date = ?, wish_text = ?, music_track_id = ?, locale = ?, updated_at = ?
+       SET recipient_name = ?, sender_name = ?, birthday_date = ?, wish_text = ?, music_track_id = ?, player_style = ?, locale = ?, updated_at = ?
        WHERE id = ?`,
-    ).run(nextRecipient, nextSender, nextDate, nextWish, nextMusic, nextLocale, now, existing.id);
+    ).run(
+      nextRecipient,
+      nextSender,
+      nextDate,
+      nextWish,
+      nextMusic,
+      nextPlayerStyle,
+      nextLocale,
+      now,
+      existing.id,
+    );
 
     if (existing.creationId) {
       db.prepare('UPDATE creations SET title = ?, locale = ?, updated_at = ? WHERE id = ?').run(
@@ -537,19 +696,35 @@ export async function updateBirthdayLetter(params: {
   }
 
   const supabase = createServiceRoleClient();
-  const { data, error } = await supabase
+  const updatePayload: Record<string, unknown> = {
+    recipient_name: nextRecipient,
+    sender_name: nextSender,
+    birthday_date: nextDate,
+    wish_text: nextWish,
+    music_track_id: nextMusic,
+    player_style: nextPlayerStyle,
+    locale: nextLocale,
+  };
+
+  let { data, error } = await supabase
     .from('birthday_letters')
-    .update({
-      recipient_name: nextRecipient,
-      sender_name: nextSender,
-      birthday_date: nextDate,
-      wish_text: nextWish,
-      music_track_id: nextMusic,
-      locale: nextLocale,
-    })
+    .update(updatePayload)
     .eq('id', existing.id)
     .select('*')
     .single();
+
+  if (error && (error.code === '42703' || error.code === 'PGRST204')) {
+    delete updatePayload.player_style;
+    const retry = await supabase
+      .from('birthday_letters')
+      .update(updatePayload)
+      .eq('id', existing.id)
+      .select('*')
+      .single();
+    data = retry.data;
+    error = retry.error;
+  }
+
   if (error || !data) throw new Error(error?.message || 'Failed to update birthday letter');
 
   if (existing.creationId) {
@@ -559,7 +734,7 @@ export async function updateBirthdayLetter(params: {
       .eq('id', existing.creationId);
   }
 
-  return { ok: true, letter: mapLetterRow(data as Record<string, unknown>) };
+  return { ok: true, letter: mapLetterRow(data as Record<string, unknown>, nextTrackIds) };
 }
 
 export async function addBirthdayPhoto(params: {
@@ -1101,6 +1276,7 @@ export async function deleteBirthdayLetterWithStorage(
     const db = ensureDevBirthdayTables();
     db.prepare('DELETE FROM letter_photos WHERE letter_id = ?').run(letter.id);
     db.prepare('DELETE FROM letter_replies WHERE letter_id = ?').run(letter.id);
+    db.prepare('DELETE FROM letter_tracks WHERE letter_id = ?').run(letter.id);
     db.prepare('DELETE FROM birthday_letters WHERE id = ?').run(letter.id);
     if (letter.creationId) {
       db.prepare('DELETE FROM share_links WHERE creation_id = ?').run(letter.creationId);

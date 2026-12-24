@@ -2,11 +2,16 @@
 
 import React, { useMemo, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { getBirthdayCountdownDays } from '@/lib/validation/birthday';
 import {
-  useBirthdayAudio,
+  getBirthdayCountdownDays,
+  type BirthdayPlayerStyle,
+} from '@/lib/validation/birthday';
+import {
+  useBirthdayPlaylistAudio,
   usePrefersReducedMotion,
 } from '@/components/birthday/useBirthdayAudio';
+import { BurgundyVintagePlayer } from '@/components/birthday/BurgundyVintagePlayer';
+import { PersianVintageCassettePlayer } from '@/components/birthday/PersianVintageCassettePlayer';
 import {
   BirthdayCake,
   BirthdayEnvelope,
@@ -32,6 +37,8 @@ export interface BirthdayRecipientData {
   birthdayDate: string | null;
   wishText: string;
   musicTrackId: string | null;
+  musicTrackIds?: string[];
+  playerStyle?: BirthdayPlayerStyle;
   locale: 'en' | 'uz' | 'ru';
 }
 
@@ -62,13 +69,23 @@ export function BirthdayPhotoStoryRecipient({
 }) {
   const t = useTranslations('birthday');
   const reducedMotion = usePrefersReducedMotion();
-  const audio = useBirthdayAudio(data.musicTrackId);
+  const resolvedTrackIds = useMemo(
+    () =>
+      data.musicTrackIds && data.musicTrackIds.length > 0
+        ? data.musicTrackIds
+        : data.musicTrackId
+          ? [data.musicTrackId]
+          : [],
+    [data.musicTrackId, data.musicTrackIds],
+  );
+  const audio = useBirthdayPlaylistAudio(resolvedTrackIds, token || 'preview');
 
   const [stage, setStage] = useState<StoryStage>('cover');
   const [openingEnvelope, setOpeningEnvelope] = useState(false);
   const [photoIndex, setPhotoIndex] = useState(0);
   const [colorPhotoIds, setColorPhotoIds] = useState<Record<string, boolean>>({});
   const [replyOpen, setReplyOpen] = useState(false);
+  const [playerOpen, setPlayerOpen] = useState(false);
   const [showConfetti, setShowConfetti] = useState(false);
   const touchStartXRef = useRef<number | null>(null);
 
@@ -170,7 +187,7 @@ export function BirthdayPhotoStoryRecipient({
         hasMusic={audio.hasMusic}
         isPlaying={audio.isPlaying}
         reducedMotion={reducedMotion}
-        onTogglePlay={() => void audio.togglePlay()}
+        onTogglePlay={() => setPlayerOpen(true)}
       />
 
       <main className="mx-auto flex min-h-[calc(100vh-76px)] w-full max-w-[1440px] flex-col items-center justify-between px-4 pt-2 pb-5 sm:px-6">
@@ -599,6 +616,22 @@ export function BirthdayPhotoStoryRecipient({
         defaultRecipientName={data.recipientName}
         previewMode={previewMode}
       />
+
+      {audio.hasMusic &&
+        (data.playerStyle === 'cassette' ? (
+          <PersianVintageCassettePlayer
+            open={playerOpen}
+            onClose={() => setPlayerOpen(false)}
+            audio={audio}
+            reducedMotion={reducedMotion}
+          />
+        ) : (
+          <BurgundyVintagePlayer
+            open={playerOpen}
+            onClose={() => setPlayerOpen(false)}
+            audio={audio}
+          />
+        ))}
     </div>
   );
 }

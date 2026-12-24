@@ -3,7 +3,7 @@ import React from 'react';
 import { NextIntlClientProvider } from 'next-intl';
 import { getMessages, setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
-import { Cormorant_Garamond, EB_Garamond, Marck_Script } from 'next/font/google';
+import { Cinzel, Cormorant_Garamond, EB_Garamond, Marck_Script } from 'next/font/google';
 import { routing, type AppLocale } from '@/i18n/routing';
 import { SiteChrome } from '@/components/layout/SiteChrome';
 import '../globals.css';
@@ -16,6 +16,12 @@ export const metadata: Metadata = {
   description:
     'Craft tactile, wax-sealed digital letters and invitations with bespoke stationery, botanicals, and music.',
 };
+
+const cinzel = Cinzel({
+  subsets: ['latin', 'latin-ext'],
+  weight: ['400', '500', '600'],
+  variable: '--font-cinzel',
+});
 
 const cormorant = Cormorant_Garamond({
   subsets: ['latin', 'cyrillic'],
@@ -58,7 +64,7 @@ export default async function LocaleLayout({
     <html
       lang={locale}
       suppressHydrationWarning
-      className={`${cormorant.variable} ${ebGaramond.variable} ${marckScript.variable}`}
+      className={`${cinzel.variable} ${cormorant.variable} ${ebGaramond.variable} ${marckScript.variable}`}
     >
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />

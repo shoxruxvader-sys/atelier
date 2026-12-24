@@ -85,6 +85,8 @@ export async function POST(req: NextRequest) {
     birthdayDate: parsed.data.birthdayDate ?? null,
     wishText: parsed.data.wishText,
     musicTrackId: parsed.data.musicTrackId ?? null,
+    musicTrackIds: parsed.data.musicTrackIds,
+    playerStyle: parsed.data.playerStyle,
   });
 
   const res = NextResponse.json(
@@ -97,6 +99,8 @@ export async function POST(req: NextRequest) {
         birthdayDate: letter.birthdayDate,
         wishText: letter.wishText,
         musicTrackId: letter.musicTrackId,
+        musicTrackIds: letter.musicTrackIds,
+        playerStyle: letter.playerStyle,
         locale: letter.locale,
         shareToken: letter.shareToken,
         hasPassword: letter.hasPassword,

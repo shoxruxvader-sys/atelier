@@ -7,9 +7,11 @@ import { Link } from '@/i18n/navigation';
 import type { AppLocale } from '@/i18n/routing';
 import {
   BIRTHDAY_MAX_PHOTOS,
+  BIRTHDAY_MAX_TRACKS,
   BIRTHDAY_MIN_PHOTOS,
   BIRTHDAY_MUSIC_TRACKS,
   getBirthdayTrackById,
+  type BirthdayPlayerStyle,
 } from '@/lib/validation/birthday';
 import {
   PhotoProcessError,
@@ -27,6 +29,8 @@ interface BirthdayLetterState {
   birthdayDate: string | null;
   wishText: string;
   musicTrackId: string | null;
+  musicTrackIds: string[];
+  playerStyle: BirthdayPlayerStyle;
   locale: 'en' | 'uz' | 'ru';
   shareToken: string | null;
   hasPassword: boolean;
@@ -146,7 +150,18 @@ export function BirthdayCreatorStudio() {
               if (!queryLetterId && json.letter.status === 'published') {
                 // Start fresh draft if no explicit ID requested and stored session draft was published
               } else {
-                setLetter(json.letter);
+                const resolvedTracks: string[] = Array.isArray(json.letter.musicTrackIds)
+                  ? json.letter.musicTrackIds
+                  : json.letter.musicTrackId
+                    ? [json.letter.musicTrackId]
+                    : [];
+                const resolvedStyle: BirthdayPlayerStyle =
+                  json.letter.playerStyle === 'cassette' ? 'cassette' : 'floral';
+                setLetter({
+                  ...json.letter,
+                  musicTrackIds: resolvedTracks,
+                  playerStyle: resolvedStyle,
+                });
                 setPhotos(json.photos ?? []);
                 setReplies(json.replies ?? []);
                 setProtectEnabled(Boolean(json.letter.hasPassword));
@@ -170,7 +185,18 @@ export function BirthdayCreatorStudio() {
         if (!res.ok) throw new Error('Failed to create birthday studio draft');
         const json = await res.json();
         if (!cancelled) {
-          setLetter(json.letter);
+          const resolvedTracks: string[] = Array.isArray(json.letter.musicTrackIds)
+            ? json.letter.musicTrackIds
+            : json.letter.musicTrackId
+              ? [json.letter.musicTrackId]
+              : [];
+          const resolvedStyle: BirthdayPlayerStyle =
+            json.letter.playerStyle === 'cassette' ? 'cassette' : 'floral';
+          setLetter({
+            ...json.letter,
+            musicTrackIds: resolvedTracks,
+            playerStyle: resolvedStyle,
+          });
           setPhotos(json.photos ?? []);
           setReplies(json.replies ?? []);
           setProtectEnabled(Boolean(json.letter.hasPassword));
@@ -209,6 +235,8 @@ export function BirthdayCreatorStudio() {
             birthdayDate: patch.birthdayDate,
             wishText: patch.wishText,
             musicTrackId: patch.musicTrackId,
+            musicTrackIds: patch.musicTrackIds,
+            playerStyle: patch.playerStyle,
             locale: patch.locale,
           }),
         });
@@ -234,6 +262,8 @@ export function BirthdayCreatorStudio() {
           birthdayDate: next.birthdayDate,
           wishText: next.wishText,
           musicTrackId: next.musicTrackId,
+          musicTrackIds: next.musicTrackIds,
+          playerStyle: next.playerStyle,
           locale: next.locale,
         });
       }, 450);
@@ -389,6 +419,53 @@ export function BirthdayCreatorStudio() {
     } catch {
       setPhotos(prevPhotos);
     }
+  };
+
+  const updatePlaylist = (nextTrackIds: string[]) => {
+    const clean = [...new Set(nextTrackIds)].slice(0, BIRTHDAY_MAX_TRACKS);
+    setLetter((prev) => {
+      if (!prev) return prev;
+      const next: BirthdayLetterState = {
+        ...prev,
+        musicTrackId: clean[0] ?? null,
+        musicTrackIds: clean,
+      };
+      if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = window.setTimeout(() => {
+        void persistLetterPatch(next.id, {
+          recipientName: next.recipientName,
+          senderName: next.senderName,
+          birthdayDate: next.birthdayDate,
+          wishText: next.wishText,
+          musicTrackId: next.musicTrackId,
+          musicTrackIds: next.musicTrackIds,
+          playerStyle: next.playerStyle,
+          locale: next.locale,
+        });
+      }, 300);
+      return next;
+    });
+  };
+
+  const togglePlaylistTrack = (trackId: string) => {
+    if (!letter) return;
+    const exists = letter.musicTrackIds.includes(trackId);
+    if (exists) {
+      updatePlaylist(letter.musicTrackIds.filter((id) => id !== trackId));
+    } else if (letter.musicTrackIds.length < BIRTHDAY_MAX_TRACKS) {
+      updatePlaylist([...letter.musicTrackIds, trackId]);
+    }
+  };
+
+  const movePlaylistTrack = (trackId: string, delta: -1 | 1) => {
+    if (!letter) return;
+    const idx = letter.musicTrackIds.indexOf(trackId);
+    const target = idx + delta;
+    if (idx < 0 || target < 0 || target >= letter.musicTrackIds.length) return;
+    const next = [...letter.musicTrackIds];
+    const [moved] = next.splice(idx, 1);
+    next.splice(target, 0, moved);
+    updatePlaylist(next);
   };
 
   const toggleSampleTrack = (trackId: string) => {
@@ -557,6 +634,8 @@ export function BirthdayCreatorStudio() {
           birthdayDate: letter.birthdayDate,
           wishText: letter.wishText,
           musicTrackId: letter.musicTrackId,
+          musicTrackIds: letter.musicTrackIds,
+          playerStyle: letter.playerStyle,
           locale: letter.locale,
         }}
         photos={photos}
@@ -928,23 +1007,31 @@ export function BirthdayCreatorStudio() {
               )}
             </section>
 
-            {/* 2. Optional Vinyl Soundtrack */}
+            {/* 2. Optional Vinyl Playlist (1–5 ordered tracks, or none) */}
             <section className="rounded-[12px] border border-[#E3B866]/30 bg-[#350A16] p-4 sm:p-5">
-              <h2 className="bday-serif text-[22px] text-[#F6ECD9]">{t('musicHeading')}</h2>
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h2 className="bday-serif text-[22px] text-[#F6ECD9]">{t('musicHeading')}</h2>
+                <span className="bday-sans text-[11px] uppercase tracking-[0.14em] text-[#EAC47B]">
+                  {t('musicSelectedCount', {
+                    count: letter.musicTrackIds.length,
+                    max: BIRTHDAY_MAX_TRACKS,
+                  })}
+                </span>
+              </div>
               <p className="mt-1 text-sm text-[#F0D9C8]/85">{t('musicHint')}</p>
 
-              <div className="mt-3 grid gap-2 sm:grid-cols-2">
+              <div className="mt-3 space-y-2">
                 <button
                   type="button"
                   onClick={() => {
                     sampleAudioRef.current?.pause();
                     setPreviewTrackId(null);
-                    patchField('musicTrackId', null);
+                    updatePlaylist([]);
                   }}
-                  aria-pressed={!letter.musicTrackId}
+                  aria-pressed={letter.musicTrackIds.length === 0}
                   data-testid="birthday-music-none"
-                  className={`bday-serif flex min-h-[44px] cursor-pointer items-center justify-between rounded-[8px] border px-3.5 py-2 text-left text-[16px] ${
-                    !letter.musicTrackId
+                  className={`bday-serif flex min-h-[44px] w-full cursor-pointer items-center justify-between rounded-[8px] border px-3.5 py-2 text-left text-[16px] ${
+                    letter.musicTrackIds.length === 0
                       ? 'border-[#E3B866] bg-[#4A0F1F] text-[#F6ECD9]'
                       : 'border-[#E3B866]/25 bg-[#25060F]/70 text-[#F0D9C8]/85'
                   }`}
@@ -953,8 +1040,10 @@ export function BirthdayCreatorStudio() {
                 </button>
 
                 {BIRTHDAY_MUSIC_TRACKS.map((track) => {
-                  const selected = letter.musicTrackId === track.id;
+                  const pos = letter.musicTrackIds.indexOf(track.id);
+                  const selected = pos >= 0;
                   const samplePlaying = previewTrackId === track.id;
+                  const atMax = !selected && letter.musicTrackIds.length >= BIRTHDAY_MAX_TRACKS;
                   return (
                     <div
                       key={track.id}
@@ -966,24 +1055,130 @@ export function BirthdayCreatorStudio() {
                     >
                       <button
                         type="button"
-                        onClick={() => patchField('musicTrackId', track.id)}
+                        disabled={atMax}
+                        onClick={() => togglePlaylistTrack(track.id)}
                         aria-pressed={selected}
                         data-testid={`birthday-music-${track.id}`}
-                        className="bday-serif flex-1 cursor-pointer text-left text-[16px] text-[#F6ECD9]"
+                        className={`bday-serif flex flex-1 items-center gap-2.5 text-left text-[16px] ${
+                          atMax
+                            ? 'cursor-not-allowed text-[#F0D9C8]/45'
+                            : 'cursor-pointer text-[#F6ECD9]'
+                        }`}
                       >
-                        {t(track.labelKey)}
+                        <span
+                          aria-hidden="true"
+                          className={`bday-sans inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-[11px] font-semibold ${
+                            selected
+                              ? 'border-[#E3B866] bg-[#E3B866] text-[#25060F]'
+                              : 'border-[#E3B866]/45 text-[#EAC47B]'
+                          }`}
+                        >
+                          {selected ? pos + 1 : '+'}
+                        </span>
+                        <span className="truncate">{t(track.labelKey)}</span>
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => toggleSampleTrack(track.id)}
-                        aria-label={samplePlaying ? t('vinylPauseLabel') : t('vinylPlayLabel')}
-                        className="bday-sans min-h-[34px] min-w-[34px] cursor-pointer rounded-full border border-[#E3B866]/70 text-xs text-[#E3B866]"
-                      >
-                        {samplePlaying ? '❚❚' : '▶'}
-                      </button>
+
+                      <div className="flex shrink-0 items-center gap-1">
+                        {selected && letter.musicTrackIds.length > 1 && (
+                          <>
+                            <button
+                              type="button"
+                              disabled={pos === 0}
+                              onClick={() => movePlaylistTrack(track.id, -1)}
+                              aria-label={t('musicOrderUp')}
+                              data-testid={`birthday-music-up-${track.id}`}
+                              className="bday-sans min-h-[32px] min-w-[32px] cursor-pointer rounded-full border border-[#E3B866]/45 text-[11px] text-[#F6ECD9] disabled:opacity-30"
+                            >
+                              ↑
+                            </button>
+                            <button
+                              type="button"
+                              disabled={pos === letter.musicTrackIds.length - 1}
+                              onClick={() => movePlaylistTrack(track.id, 1)}
+                              aria-label={t('musicOrderDown')}
+                              data-testid={`birthday-music-down-${track.id}`}
+                              className="bday-sans min-h-[32px] min-w-[32px] cursor-pointer rounded-full border border-[#E3B866]/45 text-[11px] text-[#F6ECD9] disabled:opacity-30"
+                            >
+                              ↓
+                            </button>
+                          </>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => toggleSampleTrack(track.id)}
+                          aria-label={samplePlaying ? t('vinylPauseLabel') : t('vinylPlayLabel')}
+                          className="bday-sans min-h-[34px] min-w-[34px] cursor-pointer rounded-full border border-[#E3B866]/70 text-xs text-[#E3B866]"
+                        >
+                          {samplePlaying ? '❚❚' : '▶'}
+                        </button>
+                      </div>
                     </div>
                   );
                 })}
+              </div>
+
+              {/* Optional Player Atmosphere (Burgundy Floral default | Dark Persian Cassette bonus) */}
+              <div className="mt-4 border-t border-[#E3B866]/20 pt-3.5">
+                <p className="bday-sans text-[10px] font-medium uppercase tracking-[0.16em] text-[#EAC47B]">
+                  {t('playerStyleHeading')}
+                </p>
+                <div className="mt-2 grid grid-cols-2 gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => patchField('playerStyle', 'floral')}
+                    aria-pressed={letter.playerStyle === 'floral'}
+                    data-testid="birthday-player-style-floral"
+                    className={`flex min-h-[56px] cursor-pointer items-center gap-2.5 rounded-[8px] border p-2 text-left transition-colors ${
+                      letter.playerStyle === 'floral'
+                        ? 'border-[#E3B866] bg-[#4A0F1F]'
+                        : 'border-[#E3B866]/25 bg-[#25060F]/70 hover:border-[#E3B866]/50'
+                    }`}
+                  >
+                    <img
+                      src="/assets/birthday/player/floral-clean-736.webp"
+                      alt=""
+                      loading="lazy"
+                      decoding="async"
+                      className="h-11 w-7 shrink-0 rounded-[4px] border border-[#E3B866]/35 object-cover"
+                    />
+                    <span className="min-w-0">
+                      <span className="bday-serif block text-[15px] leading-tight text-[#F6ECD9]">
+                        {t('playerStyleFloral')}
+                      </span>
+                      <span className="bday-sans mt-0.5 block text-[10px] text-[#F0D9C8]/75">
+                        {t('playerStyleFloralHint')}
+                      </span>
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => patchField('playerStyle', 'cassette')}
+                    aria-pressed={letter.playerStyle === 'cassette'}
+                    data-testid="birthday-player-style-cassette"
+                    className={`flex min-h-[56px] cursor-pointer items-center gap-2.5 rounded-[8px] border p-2 text-left transition-colors ${
+                      letter.playerStyle === 'cassette'
+                        ? 'border-[#E3B866] bg-[#4A0F1F]'
+                        : 'border-[#E3B866]/25 bg-[#25060F]/70 hover:border-[#E3B866]/50'
+                    }`}
+                  >
+                    <img
+                      src="/assets/birthday/cassette/persian-cassette-720.webp"
+                      alt=""
+                      loading="lazy"
+                      decoding="async"
+                      className="h-11 w-7 shrink-0 rounded-[4px] border border-[#E3B866]/35 object-cover"
+                    />
+                    <span className="min-w-0">
+                      <span className="bday-serif block text-[15px] leading-tight text-[#F6ECD9]">
+                        {t('playerStyleCassette')}
+                      </span>
+                      <span className="bday-sans mt-0.5 block text-[10px] text-[#F0D9C8]/75">
+                        {t('playerStyleCassetteHint')}
+                      </span>
+                    </span>
+                  </button>
+                </div>
               </div>
             </section>
 

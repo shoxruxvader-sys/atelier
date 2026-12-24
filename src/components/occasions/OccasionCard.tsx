@@ -14,7 +14,9 @@ export function OccasionCard({ occasion, locale, actionLabel }: OccasionCardProp
   const href =
     occasion.slug === 'birthday'
       ? '/create/birthday'
-      : `/collections?occasion=${encodeURIComponent(occasion.slug)}`;
+      : occasion.slug === 'wedding'
+        ? '/invitation'
+        : `/collections?occasion=${encodeURIComponent(occasion.slug)}`;
 
   return (
     <Link

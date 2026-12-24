@@ -90,7 +90,9 @@
   },
   "footer": {
     "note": "Atelier — Digital stationery for meaningful words.",
-    "languages": "Available in English, O‘zbekcha, Русский"
+    "languages": "Available in English, O‘zbekcha, Русский",
+    "vintageCassette": "Vintage Cassette",
+    "weddingInvitation": "Wedding Invitation"
   },
   "wizard": {
     "steps": {
@@ -400,12 +402,38 @@
     "photoMoveUp": "Move photo earlier",
     "photoMoveDown": "Move photo later",
     "photoRemove": "Remove photo",
-    "musicHeading": "Vinyl soundtrack (optional)",
-    "musicHint": "Music never autoplays — your friend activates it on tap.",
+    "musicHeading": "Vinyl playlist (optional, 1–5 tracks)",
+    "musicHint": "Pick up to 5 tracks in playback order, or leave silent. Music starts only after a user tap.",
     "musicNone": "No music (silent)",
+    "musicSelectedCount": "{count} of {max} tracks selected",
+    "musicOrderUp": "Move track earlier",
+    "musicOrderDown": "Move track later",
+    "musicAddTrack": "Add to playlist",
+    "musicRemoveTrack": "Remove from playlist",
     "trackMusicBox": "Warm Music Box",
     "trackCandlelight": "Candlelight Piano",
     "trackVinylWaltz": "Midnight Vinyl Waltz",
+    "trackVelvetCello": "Velvet Cello Nocturne",
+    "trackAutumnHarp": "Autumn Harp Reminiscence",
+    "playerNowPlaying": "NOW PLAYING",
+    "playerClose": "Close music player",
+    "playerOpenLabel": "Open music player",
+    "playerShuffle": "Toggle shuffle",
+    "playerPrevious": "Previous track",
+    "playerNext": "Next track",
+    "playerFavorite": "Favorite track",
+    "playerUnfavorite": "Remove track from favorites",
+    "playerSeek": "Seek track position",
+    "playerTrackAnnounce": "Now playing: {title} ({index} of {total})",
+    "playerStyleHeading": "Player atmosphere",
+    "playerStyleFloral": "Burgundy Floral",
+    "playerStyleFloralHint": "Oil-painted roses & glass",
+    "playerStyleCassette": "Persian Cassette",
+    "playerStyleCassetteHint": "Antique carpet & tape",
+    "cassettePlayZone": "Play vintage cassette",
+    "cassettePauseZone": "Pause vintage cassette",
+    "cassetteRoomTitle": "Dark Persian Vintage Cassette",
+    "cassetteBackHome": "Back to Atelier",
     "passcodeHeading": "Private passcode (optional)",
     "passcodeToggle": "Protect this birthday story with a passcode",
     "passcodePlaceholder": "At least 4 characters",
@@ -475,6 +503,9 @@
     "passcodeGateRateLimited": "Too many attempts. Please wait a few minutes.",
     "backToStudioNote": "Private birthday photo-story studio",
     "myLettersReplyBadge": "{count, plural, one {# reply} other {# replies}}"
+  },
+  "invitation": {
+    "backToAtelier": "Atelier"
   },
   "status": {
     "loading": "Loading…",

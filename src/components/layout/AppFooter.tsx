@@ -24,6 +24,12 @@ export function AppFooter() {
           <Link href="/create" className="hover:text-[var(--color-text-primary)]">
             {t('navigation.create')}
           </Link>
+          <Link href="/tape" className="hover:text-[var(--color-text-primary)]">
+            {t('footer.vintageCassette')}
+          </Link>
+          <Link href="/invitation" className="hover:text-[var(--color-text-primary)]">
+            {t('footer.weddingInvitation')}
+          </Link>
         </div>
       </div>
     </footer>

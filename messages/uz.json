@@ -90,7 +90,9 @@
   },
   "footer": {
     "note": "Atelier — Samimiy so‘zlar uchun raqamli xat ustaxonasi.",
-    "languages": "O‘zbekcha, English va Русский tillarida"
+    "languages": "O‘zbekcha, English va Русский tillarida",
+    "vintageCassette": "Vintaj kasseta",
+    "weddingInvitation": "To‘y taklifnomasi"
   },
   "wizard": {
     "steps": {
@@ -400,12 +402,38 @@
     "photoMoveUp": "Oldinga surish",
     "photoMoveDown": "Orqaga surish",
     "photoRemove": "Suratni o‘chirish",
-    "musicHeading": "Vinil musiqasi (ixtiyoriy)",
-    "musicHint": "Musiqa o‘z-o‘zidan boshlanmaydi — do‘stingiz bosgandagina chaladi.",
+    "musicHeading": "Vinil pleylisti (ixtiyoriy, 1–5 qo‘shiq)",
+    "musicHint": "Ijro tartibida 5 tagacha kuy tanlang yoki jim qoldiring. Musiqa faqat bosilganda boshlanadi.",
     "musicNone": "Musiqasiz (jim)",
+    "musicSelectedCount": "{count} / {max} ta kuy tanlandi",
+    "musicOrderUp": "Kuyni oldinga surish",
+    "musicOrderDown": "Kuyni orqaga surish",
+    "musicAddTrack": "Pleylistga qo‘shish",
+    "musicRemoveTrack": "Pleylistdan olib tashlash",
     "trackMusicBox": "Iliq musiqa qutisi",
     "trackCandlelight": "Sham yorug‘ida fortepiano",
     "trackVinylWaltz": "Tungi vinil valsi",
+    "trackVelvetCello": "Baxmal violonchel noktyurni",
+    "trackAutumnHarp": "Kuzgi arfa xotirasi",
+    "playerNowPlaying": "QO‘SHIQ IJRODA",
+    "playerClose": "Musiqa pleyerini yopish",
+    "playerOpenLabel": "Musiqa pleyerini ochish",
+    "playerShuffle": "Aralashtirib ijro etish",
+    "playerPrevious": "Oldingi kuy",
+    "playerNext": "Keyingi kuy",
+    "playerFavorite": "Sevimlilarga qo‘shish",
+    "playerUnfavorite": "Sevimlilardan olib tashlash",
+    "playerSeek": "Kuy vaqtini tanlash",
+    "playerTrackAnnounce": "Hozir ijroda: {title} ({index} / {total})",
+    "playerStyleHeading": "Pleyer muhiti",
+    "playerStyleFloral": "Bordo atirgullar",
+    "playerStyleFloralHint": "Moybo‘yoq gullar va shisha",
+    "playerStyleCassette": "Fors gilami va kasseta",
+    "playerStyleCassetteHint": "Qadimiy gilam va analog lenta",
+    "cassettePlayZone": "Vintaj kassetani ijro etish",
+    "cassettePauseZone": "Vintaj kassetani to‘xtatish",
+    "cassetteRoomTitle": "To‘q forscha vintaj kasseta",
+    "cassetteBackHome": "Atelierga qaytish",
     "passcodeHeading": "Shaxsiy parol (ixtiyoriy)",
     "passcodeToggle": "Bu tug‘ilgan kun xatini parol bilan himoyalash",
     "passcodePlaceholder": "Kamida 4 ta belgi",
@@ -475,6 +503,9 @@
     "passcodeGateRateLimited": "Juda ko‘p urinish. Bir necha daqiqa kuting.",
     "backToStudioNote": "Shaxsiy tug‘ilgan kun foto-xat studiyasi",
     "myLettersReplyBadge": "{count, plural, one {# ta javob} other {# ta javob}}"
+  },
+  "invitation": {
+    "backToAtelier": "Atelier"
   },
   "status": {
     "loading": "Yuklanmoqda…",

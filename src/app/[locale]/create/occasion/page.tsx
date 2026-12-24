@@ -81,7 +81,13 @@ export default function OccasionStepPage() {
 
       <WizardNavigation
         currentStep="occasion"
-        nextHrefOverride={config.occasion === 'birthday' ? '/create/birthday' : undefined}
+        nextHrefOverride={
+          config.occasion === 'birthday'
+            ? '/create/birthday'
+            : config.occasion === 'wedding'
+              ? '/invitation'
+              : undefined
+        }
       />
     </div>
   );

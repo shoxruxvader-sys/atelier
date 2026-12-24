@@ -14,10 +14,13 @@ function ChromeInner({ children }: { children: React.ReactNode }) {
   const isAdminRoute = pathname === '/admin' || pathname.startsWith('/admin/');
   const isBirthdayStudio =
     pathname === '/create/birthday' || pathname.startsWith('/create/birthday/');
+  const isVintageTapeRoom = pathname === '/tape' || pathname.startsWith('/tape/');
+  const isInvitationPage =
+    pathname === '/invitation' || pathname.startsWith('/invitation/');
   // The intro is a welcome, so it only greets people on the home page.
   const showIntroOverlay = pathname === '/';
 
-  if (isAdminRoute || isBirthdayStudio) {
+  if (isAdminRoute || isBirthdayStudio || isVintageTapeRoom || isInvitationPage) {
     return <>{children}</>;
   }
 

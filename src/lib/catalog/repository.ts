@@ -134,6 +134,17 @@ const FALLBACK_OCCASIONS: OccasionItem[] = [
     },
     sortOrder: 8,
   },
+  {
+    id: 'occ-wedding',
+    slug: 'wedding',
+    title: { en: 'Wedding Invitation', uz: 'To‘y taklifnomasi', ru: 'Свадебное приглашение' },
+    description: {
+      en: 'Embossed burgundy digital invitation with butterfly reveal & RSVP.',
+      uz: 'Naqshli bordo konvert, kapalak va RSVP bilan raqamli to‘y taklifnomasi.',
+      ru: 'Цифровое приглашение в бордовом конверте с бабочкой и RSVP.',
+    },
+    sortOrder: 9,
+  },
 ];
 
 const FALLBACK_COLLECTIONS: CollectionItem[] = [
@@ -237,14 +248,21 @@ export async function getOccasions(): Promise<CatalogResult<OccasionItem[]>> {
       return { data: FALLBACK_OCCASIONS, source: 'seed-fallback' };
     }
 
+    const mapped: OccasionItem[] = data.map((row) => ({
+      id: row.id,
+      slug: row.slug,
+      title: row.title_i18n as LocalizedText,
+      description: row.description_i18n as LocalizedText,
+      sortOrder: row.sort_order,
+    }));
+
+    const weddingFallback = FALLBACK_OCCASIONS.find((o) => o.slug === 'wedding');
+    if (weddingFallback && !mapped.some((o) => o.slug === 'wedding')) {
+      mapped.push(weddingFallback);
+    }
+
     return {
-      data: data.map((row) => ({
-        id: row.id,
-        slug: row.slug,
-        title: row.title_i18n as LocalizedText,
-        description: row.description_i18n as LocalizedText,
-        sortOrder: row.sort_order,
-      })),
+      data: mapped,
       source: 'supabase',
     };
   } catch {

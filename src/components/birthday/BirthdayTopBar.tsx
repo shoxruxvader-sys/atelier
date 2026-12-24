@@ -107,17 +107,19 @@ export function BirthdayTopBar({
           <span className="bday-sans text-[11px] font-medium uppercase tracking-[0.18em] text-[#E3B866]">
             {t('studioBadge')}
           </span>
-        ) : (
+        ) : hasMusic ? (
           <VinylPlayButton
             hasMusic={hasMusic}
             isPlaying={isPlaying}
             reducedMotion={reducedMotion}
-            playLabel={t('vinylPlayLabel')}
-            pauseLabel={t('vinylPauseLabel')}
+            playLabel={t('playerOpenLabel')}
+            pauseLabel={t('playerOpenLabel')}
             silentLabel={t('vinylSilentLabel')}
             playingBadge={t('vinylPlayingBadge')}
             onToggle={() => onTogglePlay?.()}
           />
+        ) : (
+          <span className="h-11 w-11" aria-hidden="true" />
         )}
       </div>
     </header>
