@@ -6,16 +6,82 @@ import { notFound } from 'next/navigation';
 import { Cinzel, Cormorant_Garamond, EB_Garamond, Marck_Script } from 'next/font/google';
 import { routing, type AppLocale } from '@/i18n/routing';
 import { SiteChrome } from '@/components/layout/SiteChrome';
+import {
+  getGoogleSiteVerification,
+  getLocalizedSiteMeta,
+  getSiteUrl,
+} from '@/lib/seo/site-url';
 import '../globals.css';
 
-export const metadata: Metadata = {
-  title: {
-    default: 'Letters Atelier — Digital Stationery & Keepsake Invitations',
-    template: '%s | Letters Atelier',
-  },
-  description:
-    'Craft tactile, wax-sealed digital letters and invitations with bespoke stationery, botanicals, and music.',
-};
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  const appLocale: AppLocale = routing.locales.includes(locale as AppLocale)
+    ? (locale as AppLocale)
+    : 'uz';
+  const baseUrl = getSiteUrl();
+  const meta = getLocalizedSiteMeta(appLocale);
+  const googleVerification = getGoogleSiteVerification();
+
+  return {
+    metadataBase: new URL(baseUrl),
+    title: {
+      default: meta.title,
+      template: '%s | Letters Atelier',
+    },
+    description: meta.description,
+    keywords: meta.keywords,
+    applicationName: 'Letters Atelier',
+    alternates: {
+      canonical: `${baseUrl}/${appLocale}`,
+      languages: {
+        uz: `${baseUrl}/uz`,
+        en: `${baseUrl}/en`,
+        ru: `${baseUrl}/ru`,
+        'x-default': `${baseUrl}/uz`,
+      },
+    },
+    openGraph: {
+      type: 'website',
+      siteName: 'Letters Atelier',
+      locale: meta.ogLocale,
+      alternateLocale: ['uz_UZ', 'en_US', 'ru_RU'].filter((l) => l !== meta.ogLocale),
+      url: `${baseUrl}/${appLocale}`,
+      title: meta.title,
+      description: meta.description,
+      images: [
+        {
+          url: '/assets/editorial/hero-white-roses.webp',
+          width: 1200,
+          height: 630,
+          alt: 'Letters Atelier — Digital Stationery & Keepsake Invitations',
+        },
+      ],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: meta.title,
+      description: meta.description,
+      images: ['/assets/editorial/hero-white-roses.webp'],
+    },
+    robots: {
+      index: true,
+      follow: true,
+      googleBot: {
+        index: true,
+        follow: true,
+        'max-image-preview': 'large',
+        'max-snippet': -1,
+      },
+    },
+    ...(googleVerification
+      ? { verification: { google: googleVerification } }
+      : {}),
+  };
+}
 
 const cinzel = Cinzel({
   subsets: ['latin', 'latin-ext'],
@@ -59,6 +125,17 @@ export default async function LocaleLayout({
 
   setRequestLocale(locale);
   const messages = await getMessages();
+  const baseUrl = getSiteUrl();
+  const siteMeta = getLocalizedSiteMeta(locale as AppLocale);
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    name: 'Letters Atelier',
+    alternateName: 'Atelier',
+    url: `${baseUrl}/${locale}`,
+    description: siteMeta.description,
+    inLanguage: ['uz', 'en', 'ru'],
+  };
 
   return (
     <html
@@ -72,6 +149,10 @@ export default async function LocaleLayout({
         <link
           rel="stylesheet"
           href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Pinyon+Script&display=swap"
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
       </head>
       <body className="min-h-screen flex flex-col">

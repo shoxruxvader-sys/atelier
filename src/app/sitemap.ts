@@ -1,37 +1,56 @@
 import type { MetadataRoute } from 'next';
 import { getCollections } from '@/lib/catalog/repository';
-
-function getBaseUrl(): string {
-  if (process.env.NEXT_PUBLIC_APP_URL) {
-    return process.env.NEXT_PUBLIC_APP_URL.replace(/\/$/, '');
-  }
-  if (process.env.VERCEL_PROJECT_PRODUCTION_URL) {
-    return `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`;
-  }
-  return 'https://atelier-five-pearl.vercel.app';
-}
+import { getSiteUrl } from '@/lib/seo/site-url';
 
 const LOCALES = ['uz', 'en', 'ru'] as const;
 
+function buildAlternates(baseUrl: string, suffix: string) {
+  return {
+    languages: {
+      uz: `${baseUrl}/uz${suffix}`,
+      en: `${baseUrl}/en${suffix}`,
+      ru: `${baseUrl}/ru${suffix}`,
+    },
+  };
+}
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl = getBaseUrl();
+  const baseUrl = getSiteUrl();
+  const lastModified = new Date();
   const entries: MetadataRoute.Sitemap = [];
 
-  for (const locale of LOCALES) {
-    entries.push(
-      { url: `${baseUrl}/${locale}`, changeFrequency: 'weekly', priority: 1.0 },
-      { url: `${baseUrl}/${locale}/occasions`, changeFrequency: 'weekly', priority: 0.8 },
-      { url: `${baseUrl}/${locale}/collections`, changeFrequency: 'weekly', priority: 0.8 },
-    );
+  const staticPages: Array<{ suffix: string; priority: number; freq: 'weekly' | 'monthly' }> = [
+    { suffix: '', priority: 1.0, freq: 'weekly' },
+    { suffix: '/occasions', priority: 0.85, freq: 'weekly' },
+    { suffix: '/collections', priority: 0.85, freq: 'weekly' },
+    { suffix: '/invitation', priority: 0.85, freq: 'monthly' },
+    { suffix: '/tape', priority: 0.75, freq: 'monthly' },
+  ];
+
+  for (const page of staticPages) {
+    const alternates = buildAlternates(baseUrl, page.suffix);
+    for (const locale of LOCALES) {
+      entries.push({
+        url: `${baseUrl}/${locale}${page.suffix}`,
+        lastModified,
+        changeFrequency: page.freq,
+        priority: page.priority,
+        alternates,
+      });
+    }
   }
 
   const { data: collections } = await getCollections();
   for (const col of collections) {
+    const suffix = `/collections/${col.slug}`;
+    const alternates = buildAlternates(baseUrl, suffix);
     for (const locale of LOCALES) {
       entries.push({
-        url: `${baseUrl}/${locale}/collections/${col.slug}`,
+        url: `${baseUrl}/${locale}${suffix}`,
+        lastModified,
         changeFrequency: 'weekly',
         priority: 0.7,
+        alternates,
       });
     }
   }

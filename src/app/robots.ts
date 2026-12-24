@@ -1,22 +1,29 @@
 import type { MetadataRoute } from 'next';
-
-function getBaseUrl(): string {
-  if (process.env.NEXT_PUBLIC_APP_URL) {
-    return process.env.NEXT_PUBLIC_APP_URL.replace(/\/$/, '');
-  }
-  if (process.env.VERCEL_PROJECT_PRODUCTION_URL) {
-    return `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`;
-  }
-  return 'https://atelier-five-pearl.vercel.app';
-}
+import { getSiteUrl } from '@/lib/seo/site-url';
 
 export default function robots(): MetadataRoute.Robots {
-  const baseUrl = getBaseUrl();
+  const baseUrl = getSiteUrl();
   return {
     rules: [
       {
         userAgent: '*',
-        allow: ['/uz', '/en', '/ru', '/uz/occasions', '/en/occasions', '/ru/occasions', '/uz/collections', '/en/collections', '/ru/collections'],
+        allow: [
+          '/uz',
+          '/en',
+          '/ru',
+          '/uz/occasions',
+          '/en/occasions',
+          '/ru/occasions',
+          '/uz/collections',
+          '/en/collections',
+          '/ru/collections',
+          '/uz/invitation',
+          '/en/invitation',
+          '/ru/invitation',
+          '/uz/tape',
+          '/en/tape',
+          '/ru/tape',
+        ],
         disallow: [
           '/api/',
           '/*/l/',
@@ -29,5 +36,6 @@ export default function robots(): MetadataRoute.Robots {
       },
     ],
     sitemap: `${baseUrl}/sitemap.xml`,
+    host: baseUrl,
   };
 }
