@@ -323,6 +323,39 @@ body:has(.bday-vintage-dialog[open]) {
   touch-action: pan-x;
 }
 
+/* Inline embedded 9:16 card version for classic letters & /create/music */
+.bday-vintage-card {
+  --vp-panel-base: #501116;
+  --vp-panel-deep: #3b0d12;
+  --vp-panel-shadow: #1b080b;
+  --vp-panel-highlight: #74212a;
+  --vp-gold-outer: #c5a36b;
+  --vp-rose-inner: #b87a82;
+  --vp-gold-text: #d7bd91;
+  --vp-champagne: #e5c98d;
+  --vp-heading-font: var(--font-cinzel), var(--font-cormorant), Georgia, serif;
+
+  position: relative;
+  width: 100%;
+  aspect-ratio: 9 / 16;
+  overflow: hidden;
+  border-radius: 20px;
+  background: #1b080b;
+  container-type: inline-size;
+  user-select: none;
+  box-shadow: 0 22px 54px rgba(18, 2, 7, 0.52);
+  border: 1px solid rgba(197, 163, 107, 0.35);
+}
+
+html[lang="ru"] .bday-vintage-card {
+  --vp-heading-font: var(--font-cormorant), var(--font-eb-garamond), Georgia, serif;
+}
+
+.bday-vintage-card :where(button, label, [role="slider"]):focus-visible {
+  outline: 2px solid var(--vp-champagne);
+  outline-offset: 2px;
+}
+
 .bday-vintage-panel {
   position: absolute;
   left: 50%;

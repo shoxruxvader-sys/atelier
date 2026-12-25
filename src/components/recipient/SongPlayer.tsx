@@ -16,9 +16,7 @@ import {
   formatAudioTime,
   resolveSongTitle,
 } from '@/lib/audio/player-helpers';
-
-const BAR_COUNT = 20;
-const FLAT_BARS = Array.from({ length: BAR_COUNT }, () => 6);
+import { FloralVintagePlayerCard } from '@/components/birthday/FloralVintagePlayerCard';
 
 export interface SongPlayerHandle {
   tryPlayFromGesture: () => Promise<void>;
@@ -43,10 +41,9 @@ export const SongPlayer = forwardRef<SongPlayerHandle, SongPlayerProps>(
     const [hasError, setHasError] = useState(false);
     const [currentTime, setCurrentTime] = useState(0);
     const [duration, setDuration] = useState(0);
-    const [bars, setBars] = useState<number[]>(FLAT_BARS);
     const [cardVisible, setCardVisible] = useState(true);
     const [isSeeking, setIsSeeking] = useState(false);
-    const [reducedMotion, setReducedMotion] = useState(false);
+    const [isFavorite, setIsFavorite] = useState(false);
 
     const hasUploadedSong = music.type === 'uploaded' && Boolean(music.mediaId);
     const audioSrc = hasUploadedSong ? `/api/v1/media/${music.mediaId}` : null;
@@ -58,34 +55,7 @@ export const SongPlayer = forwardRef<SongPlayerHandle, SongPlayerProps>(
       setHasError(false);
       setCurrentTime(0);
       setDuration(0);
-      setBars(FLAT_BARS);
     }, [audioSrc]);
-
-    // Detect prefers-reduced-motion
-    useEffect(() => {
-      if (typeof window === 'undefined' || !window.matchMedia) return;
-      const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
-      setReducedMotion(mq.matches);
-      const onChange = (e: MediaQueryListEvent) => setReducedMotion(e.matches);
-      mq.addEventListener('change', onChange);
-      return () => mq.removeEventListener('change', onChange);
-    }, []);
-
-    // Decorative 20-bar visualizer (160ms interval while playing, flat when paused or reduced-motion)
-    useEffect(() => {
-      if (!isPlaying || reducedMotion) {
-        setBars(FLAT_BARS);
-        return;
-      }
-      const tick = () => {
-        setBars(
-          Array.from({ length: BAR_COUNT }, () => Math.floor(6 + Math.random() * 21)),
-        );
-      };
-      tick();
-      const id = window.setInterval(tick, 160);
-      return () => window.clearInterval(id);
-    }, [isPlaying, reducedMotion]);
 
     // IntersectionObserver so floating mini player is hidden while main card is visible
     useEffect(() => {
@@ -243,137 +213,37 @@ export const SongPlayer = forwardRef<SongPlayerHandle, SongPlayerProps>(
           }}
         />
 
-        {/* Main Song Player Card — Vinyl Record Collage Sticker */}
+        {/* Main Song Player Card — Burgundy Floral Vintage Player */}
         <section
           ref={cardRef}
           aria-label={t('cardLabel')}
-          className="mx-auto mt-8 w-full max-w-[380px] md:max-w-[460px] rounded-[28px] border-2 border-[#f1e6d6]/75 bg-[#5a0f1f] px-[26px] py-[30px] text-[#f1e6d6] shadow-[0_18px_45px_rgba(32,4,12,0.42)]"
+          className="mx-auto mt-8 flex w-full justify-center"
         >
-          {hasError ? (
-            <p className="text-center text-sm text-[#f1e6d6]/85">{t('loadError')}</p>
-          ) : (
-            <div className="flex flex-col items-center text-center">
-              {/* Round Spinning Vinyl Record (slow while idle, faster when playing) */}
-              <div
-                aria-hidden="true"
-                className="relative flex h-[144px] w-[144px] items-center justify-center rounded-full shadow-[0_12px_30px_rgba(0,0,0,0.48)] ring-2 ring-[#b79a62]/55"
-              >
-                <div
-                  className={`absolute inset-0 rounded-full ${
-                    reducedMotion
-                      ? ''
-                      : isPlaying
-                        ? 'atelier-vinyl-playing'
-                        : 'atelier-vinyl-idle'
-                  }`}
-                  style={{
-                    background:
-                      'repeating-radial-gradient(circle at center, #181416 0px, #181416 2px, #2a2125 3px, #141012 5px)',
-                  }}
-                >
-                  {/* Specular vinyl sheen */}
-                  <div
-                    className="absolute inset-0 rounded-full"
-                    style={{
-                      background:
-                        'conic-gradient(from 25deg, transparent 0deg, rgba(255,255,255,0.14) 35deg, transparent 75deg, transparent 180deg, rgba(255,255,255,0.12) 220deg, transparent 265deg)',
-                    }}
-                  />
-                  {/* Center crimson/olive label */}
-                  <div className="absolute inset-[31%] flex items-center justify-center rounded-full border border-[#b79a62] bg-[#6f7a3a] shadow-inner">
-                    <div className="h-[14px] w-[14px] rounded-full bg-[#181416] ring-2 ring-[#f1e6d6]/65" />
-                  </div>
-                </div>
-              </div>
-
-              {/* Title & Artist */}
-              <h3 className="mt-5 font-[family-name:var(--font-display)] text-[20px] font-semibold leading-snug text-[#F4ECDD]">
-                {displayTitle}
-              </h3>
-              {displayArtist && (
-                <p className="mt-1 font-[family-name:var(--font-body)] text-[13.5px] italic text-[#D4B57E]">
-                  {displayArtist}
-                </p>
-              )}
-
-              {/* 20-bar Decorative Visualizer */}
-              <div
-                aria-hidden="true"
-                className="mt-5 flex h-[28px] items-end justify-center gap-[4px]"
-              >
-                {bars.map((height, idx) => (
-                  <span
-                    key={idx}
-                    className="w-[3px] rounded-full bg-[#D4B57E] transition-[height] duration-150 ease-out"
-                    style={{ height: `${height}px` }}
-                  />
-                ))}
-              </div>
-
-              {/* Progress Row with Pointer + Keyboard Seeking */}
-              <div className="mt-5 flex w-full items-center gap-3">
-                <span className="w-9 text-left text-[11px] tabular-nums text-[#F4ECDD]/80">
-                  {formattedCurrent}
-                </span>
-
-                <div
-                  ref={trackRef}
-                  role="slider"
-                  tabIndex={0}
-                  aria-label={t('seekLabel')}
-                  aria-valuemin={0}
-                  aria-valuemax={Math.floor(duration)}
-                  aria-valuenow={Math.floor(currentTime)}
-                  aria-valuetext={t('seekValueText', {
-                    current: formattedCurrent,
-                    total: formattedTotal,
-                  })}
-                  onPointerDown={handleTrackPointerDown}
-                  onPointerMove={handleTrackPointerMove}
-                  onPointerUp={handleTrackPointerUp}
-                  onPointerCancel={handleTrackPointerUp}
-                  onKeyDown={handleTrackKeyDown}
-                  className="relative flex h-6 flex-1 cursor-pointer items-center touch-none"
-                >
-                  <div className="h-[3px] w-full overflow-hidden rounded-full bg-[#F4ECDD]/20">
-                    <div
-                      className="h-full rounded-full bg-[#D4B57E]"
-                      style={{ width: `${progressPercent}%` }}
-                    />
-                  </div>
-                </div>
-
-                <span className="w-9 text-right text-[11px] tabular-nums text-[#F4ECDD]/80">
-                  {formattedTotal}
-                </span>
-              </div>
-
-              {/* 56px Antique Gold Play/Pause Circle */}
-              <button
-                type="button"
-                onClick={() => void togglePlay()}
-                aria-label={isPlaying ? t('pauseLabel') : t('playLabel')}
-                className="mt-5 flex h-[56px] w-[56px] items-center justify-center rounded-full bg-[#C9A96E] text-[#1B2438] shadow-[0_6px_20px_rgba(201,169,110,0.35)] transition-transform duration-150 hover:brightness-105 active:scale-95 cursor-pointer"
-              >
-                {isPlaying ? (
-                  <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                    <rect x="4" y="3" width="4" height="14" rx="1" />
-                    <rect x="12" y="3" width="4" height="14" rx="1" />
-                  </svg>
-                ) : (
-                  <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                    <path d="M5 3.5L16.5 10L5 16.5V3.5Z" />
-                  </svg>
-                )}
-              </button>
-
-              {!hasStarted && (
-                <p className="mt-2.5 text-xs tracking-wide text-[#F4ECDD]/70">
-                  {t('tapToPlay')}
-                </p>
-              )}
-            </div>
-          )}
+          <FloralVintagePlayerCard
+            isPlaying={isPlaying}
+            formattedCurrent={formattedCurrent}
+            formattedTotal={formattedTotal}
+            progressPercent={progressPercent}
+            srTitle={displayArtist ? `${displayTitle} — ${displayArtist}` : displayTitle}
+            errorMessage={hasError ? t('loadError') : null}
+            onTogglePlay={() => void togglePlay()}
+            playAriaLabel={isPlaying ? t('pauseLabel') : t('playLabel')}
+            seekRef={trackRef}
+            duration={duration}
+            currentTime={currentTime}
+            seekAriaLabel={t('seekLabel')}
+            seekValueText={t('seekValueText', {
+              current: formattedCurrent,
+              total: formattedTotal,
+            })}
+            onSeekPointerDown={handleTrackPointerDown}
+            onSeekPointerMove={handleTrackPointerMove}
+            onSeekPointerUp={handleTrackPointerUp}
+            onSeekKeyDown={handleTrackKeyDown}
+            onRestart={() => applySeek(0)}
+            isFavorite={isFavorite}
+            onToggleFavorite={() => setIsFavorite((prev) => !prev)}
+          />
         </section>
 
         {/* Floating Mini Player Pill (appears after start & only when main card is off-screen) */}
