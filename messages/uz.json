@@ -92,7 +92,9 @@
     "note": "Atelier — Samimiy so‘zlar uchun raqamli xat ustaxonasi.",
     "languages": "O‘zbekcha, English va Русский tillarida",
     "vintageCassette": "Vintaj kasseta",
-    "weddingInvitation": "To‘y taklifnomasi"
+    "weddingInvitation": "To‘y taklifnomasi",
+    "privacy": "Maxfiylik siyosati",
+    "terms": "Foydalanish shartlari"
   },
   "wizard": {
     "steps": {

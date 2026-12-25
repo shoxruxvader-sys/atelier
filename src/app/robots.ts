@@ -23,6 +23,12 @@ export default function robots(): MetadataRoute.Robots {
           '/uz/tape',
           '/en/tape',
           '/ru/tape',
+          '/uz/privacy',
+          '/en/privacy',
+          '/ru/privacy',
+          '/uz/terms',
+          '/en/terms',
+          '/ru/terms',
         ],
         disallow: [
           '/api/',

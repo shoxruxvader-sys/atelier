@@ -30,6 +30,12 @@ export function AppFooter() {
           <Link href="/invitation" className="hover:text-[var(--color-text-primary)]">
             {t('footer.weddingInvitation')}
           </Link>
+          <Link href="/privacy" className="hover:text-[var(--color-text-primary)]">
+            {t('footer.privacy')}
+          </Link>
+          <Link href="/terms" className="hover:text-[var(--color-text-primary)]">
+            {t('footer.terms')}
+          </Link>
         </div>
       </div>
     </footer>

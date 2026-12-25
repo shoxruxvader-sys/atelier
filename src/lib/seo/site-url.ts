@@ -17,6 +17,13 @@ export function getGoogleSiteVerification(): string | undefined {
   return token ? token : undefined;
 }
 
+export function getContactEmail(): string | null {
+  const email = process.env.NEXT_PUBLIC_CONTACT_EMAIL?.trim();
+  return email && email.includes('@') ? email : null;
+}
+
+export const DEFAULT_CONTACT_URL = 'https://github.com/shoxruxvader-sys/atelier/issues';
+
 export interface LocalizedSiteMeta {
   title: string;
   description: string;
