@@ -5,6 +5,7 @@ import { createServiceRoleClient, isSupabaseConfigured } from '@/lib/supabase/se
 import { getDevDb } from '@/lib/creations/repository';
 
 export const MAX_AUDIO_BYTES = 10 * 1024 * 1024; // 10 MB
+export const MAX_IMAGE_BYTES = 5 * 1024 * 1024; // 5 MB
 
 export const ALLOWED_AUDIO_MIME: Record<string, string> = {
   'audio/mpeg': 'mp3',
@@ -15,6 +16,13 @@ export const ALLOWED_AUDIO_MIME: Record<string, string> = {
   'audio/ogg': 'ogg',
   'audio/wav': 'wav',
   'audio/x-wav': 'wav',
+};
+
+export const ALLOWED_IMAGE_MIME: Record<string, string> = {
+  'image/webp': 'webp',
+  'image/jpeg': 'jpg',
+  'image/jpg': 'jpg',
+  'image/png': 'png',
 };
 
 export interface MediaRecord {
@@ -94,6 +102,86 @@ export async function saveAudioMedia(params: {
 
   if (error || !data) {
     throw new Error(error?.message || 'Failed to register media record');
+  }
+
+  return {
+    id: data.id,
+    creationId: data.creation_id,
+    storagePath: data.storage_path,
+    mediaType: data.media_type,
+    mimeType: data.mime_type,
+    sizeBytes: data.size_bytes,
+    createdAt: data.created_at,
+  };
+}
+
+export async function saveImageMedia(params: {
+  creationId: string;
+  buffer: Buffer;
+  mimeType: string;
+}): Promise<MediaRecord> {
+  const ext = ALLOWED_IMAGE_MIME[params.mimeType];
+  if (!ext) {
+    throw new Error('Unsupported image MIME type');
+  }
+  if (params.buffer.byteLength <= 0 || params.buffer.byteLength > MAX_IMAGE_BYTES) {
+    throw new Error('Image file size out of range (max 5 MB)');
+  }
+
+  const id = crypto.randomUUID();
+  const now = new Date().toISOString();
+  const fileName = `${id}.${ext}`;
+  const storagePath = `images/${params.creationId}/${fileName}`;
+
+  if (!isSupabaseConfigured()) {
+    const mediaDir = path.join(process.cwd(), 'data', 'media');
+    fs.mkdirSync(mediaDir, { recursive: true });
+    fs.writeFileSync(path.join(mediaDir, fileName), params.buffer);
+
+    const db = getDevDb();
+    db.prepare(
+      `INSERT INTO creation_media (id, creation_id, storage_path, media_type, mime_type, size_bytes, created_at)
+       VALUES (?, ?, ?, 'image', ?, ?, ?)`,
+    ).run(id, params.creationId, fileName, params.mimeType, params.buffer.byteLength, now);
+
+    return {
+      id,
+      creationId: params.creationId,
+      storagePath: fileName,
+      mediaType: 'image',
+      mimeType: params.mimeType,
+      sizeBytes: params.buffer.byteLength,
+      createdAt: now,
+    };
+  }
+
+  const supabase = createServiceRoleClient();
+  const { error: uploadError } = await supabase.storage
+    .from('creation-media')
+    .upload(storagePath, params.buffer, {
+      contentType: params.mimeType,
+      upsert: false,
+    });
+
+  if (uploadError) {
+    throw new Error(uploadError.message);
+  }
+
+  const { data, error } = await supabase
+    .from('creation_media')
+    .insert({
+      id,
+      creation_id: params.creationId,
+      storage_path: storagePath,
+      media_type: 'image',
+      mime_type: params.mimeType,
+      size_bytes: params.buffer.byteLength,
+    })
+    .select('*')
+    .single();
+
+  if (error || !data) {
+    throw new Error(error?.message || 'Failed to register image media record');
   }
 
   return {

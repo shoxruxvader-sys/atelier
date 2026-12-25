@@ -23,11 +23,28 @@ export const decorationElementSchema = z.object({
   zIndex: z.number().int().min(0).max(100),
 });
 
+const optionalMediaIdSchema = z.string().uuid().nullable().optional();
+
+export const weddingPhotosSchema = z
+  .object({
+    strip1: optionalMediaIdSchema,
+    strip2: optionalMediaIdSchema,
+    strip3: optionalMediaIdSchema,
+    oval: optionalMediaIdSchema,
+    vinyl: optionalMediaIdSchema,
+  })
+  .default({});
+
 export const weddingConfigSchema = z.object({
   brideName: z.string().max(80).default(''),
   groomName: z.string().max(80).default(''),
+  monogram: z.string().max(3).default(''),
   heading: z.string().max(120).default(''),
   message: z.string().max(240).default(''),
+  eventDateIso: z
+    .string()
+    .regex(/^$|^\d{4}-\d{2}-\d{2}$/, 'Invalid ISO date')
+    .default(''),
   date: z.string().max(80).default(''),
   time: z.string().max(60).default(''),
   venueName: z.string().max(120).default(''),
@@ -41,8 +58,10 @@ export const weddingConfigSchema = z.object({
   rsvpContactPhone: z.string().max(60).default(''),
   rsvpDeadline: z.string().max(80).default(''),
   website: z.string().max(160).default(''),
+  photos: weddingPhotosSchema.optional(),
 });
 
+export type WeddingPhotos = z.infer<typeof weddingPhotosSchema>;
 export type WeddingConfig = z.infer<typeof weddingConfigSchema>;
 
 export const creationConfigSchema = z.object({

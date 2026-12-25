@@ -8,7 +8,10 @@ import { useStickerFocus } from '@/components/creation/useStickerFocus';
 import { PAPER_COLORS, StationeryPreview } from '@/components/stationery/StationeryPreview';
 import { LETTER_BACKGROUNDS } from '@/components/stationery/letter-backgrounds';
 import { WeddingInvitationLivePreview } from '@/components/invitation/WeddingInvitationLivePreview';
-import { DEFAULT_WEDDING_ENVELOPE_COLOR } from '@/lib/invitation/wedding-config';
+import {
+  DEFAULT_WEDDING_ENVELOPE_COLOR,
+  DEFAULT_WEDDING_FONT_ID,
+} from '@/lib/invitation/wedding-config';
 
 const PAPER_STYLES = [
   { id: 'classic', labelKey: 'paperClassic' },
@@ -241,8 +244,15 @@ export default function StationeryStepPage() {
               {t('fontLabel')}
             </label>
             <div className="mt-2.5 flex flex-wrap gap-2.5">
-              {FONTS.map((f, idx) => {
-                const active = (config.stationery.fontId ?? 'cormorant') === f.id;
+              {(isWedding
+                ? [
+                    { id: 'classic-script', label: t('weddingFontClassicScript'), sample: 'Aa' },
+                    ...FONTS,
+                  ]
+                : FONTS
+              ).map((f, idx) => {
+                const defaultFont = isWedding ? DEFAULT_WEDDING_FONT_ID : 'cormorant';
+                const active = (config.stationery.fontId ?? defaultFont) === f.id;
                 return (
                   <button
                     key={f.id}

@@ -94,7 +94,7 @@ export function buildDefaultConfig(overrides?: {
       paperColor: preset.paperColor,
       envelopeColor: isWedding ? DEFAULT_WEDDING_ENVELOPE_COLOR : preset.envelopeColor,
       sealId: preset.sealId,
-      fontId: 'cormorant',
+      fontId: isWedding ? 'classic-script' : 'cormorant',
     },
     content: {
       title: weddingDefaults ? buildWeddingSummaryTitle(weddingDefaults) : '',
@@ -478,6 +478,18 @@ export async function deleteCreationForActor(
   }
 
   const supabase = createServiceRoleClient();
+  // Clean up any private creation-media storage objects before deleting the creation row
+  const { data: mediaRows } = await supabase
+    .from('creation_media')
+    .select('storage_path')
+    .eq('creation_id', id);
+  const storagePaths = (mediaRows ?? [])
+    .map((m) => m.storage_path)
+    .filter((p): p is string => typeof p === 'string' && p.length > 0);
+  if (storagePaths.length > 0) {
+    await supabase.storage.from('creation-media').remove(storagePaths).catch(() => {});
+  }
+
   if (ownsByOwner) {
     await supabase.from('creations').delete().eq('id', id).eq('owner_id', actor.ownerId!);
   } else {

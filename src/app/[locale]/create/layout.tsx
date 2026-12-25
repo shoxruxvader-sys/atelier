@@ -24,7 +24,7 @@ function StudioBody({ children }: { children: React.ReactNode }) {
     pathname.endsWith('/create/preview');
 
   const isWedding = config?.occasion === 'wedding';
-  const defaultWeddingScene = pathname.endsWith('/create/content') ? 'names' : 'envelope';
+  const defaultWeddingScene = pathname.endsWith('/create/content') ? 'collage' : 'envelope';
 
   return (
     <div className="mx-auto max-w-6xl px-3.5 py-6 sm:px-6 sm:py-10">

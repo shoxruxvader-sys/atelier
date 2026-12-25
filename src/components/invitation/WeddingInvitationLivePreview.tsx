@@ -10,33 +10,30 @@ import type { InvitationLocale } from '@/components/invitation/demoContent';
 import {
   buildInvitationContentFromCreation,
   DEFAULT_WEDDING_ENVELOPE_COLOR,
+  DEFAULT_WEDDING_FONT_ID,
 } from '@/lib/invitation/wedding-config';
 import type { CreationConfig } from '@/lib/validation/creation';
 
-const PREVIEW_SCENES: Array<{ key: InvitationPreviewScene; labelKey: string }> = [
+const PREVIEW_MODES: Array<{ key: InvitationPreviewScene; labelKey: string }> = [
   { key: 'envelope', labelKey: 'weddingSceneEnvelope' },
-  { key: 'intro', labelKey: 'weddingSceneHeading' },
-  { key: 'names', labelKey: 'weddingSceneNames' },
-  { key: 'date', labelKey: 'weddingSceneDate' },
-  { key: 'rsvp', labelKey: 'weddingSceneRsvp' },
+  { key: 'collage', labelKey: 'weddingSceneCollage' },
 ];
 
 export interface WeddingInvitationLivePreviewProps {
   config: CreationConfig;
   defaultScene?: InvitationPreviewScene;
-  /** Compact layout for wizard sidebar vs generous layout for full Preview step */
   variant?: 'sidebar' | 'full';
 }
 
 /**
- * Live-updating Wedding Invitation preview powered by InvitationExperience.
- * - Updates immediately as the user edits any wedding field, envelope color, wax seal, or font.
- * - Includes quick scene tabs (so edits are visible instantly) plus an always-available
- *   "Replay animation" button that runs the full 24s burgundy envelope + butterfly reveal.
+ * Live-updating Editorial Scrapbook Collage preview for Wedding Invitation steps.
+ * - Updates immediately on every keystroke, date change, photo upload, envelope color,
+ *   wax seal, or font choice.
+ * - Includes an instant Envelope / Collage switch and "Replay animation" button.
  */
 export function WeddingInvitationLivePreview({
   config,
-  defaultScene = 'names',
+  defaultScene = 'collage',
   variant = 'sidebar',
 }: WeddingInvitationLivePreviewProps) {
   const t = useTranslations('wizard');
@@ -51,17 +48,17 @@ export function WeddingInvitationLivePreview({
 
   const envelopeColor = config.stationery.envelopeColor || DEFAULT_WEDDING_ENVELOPE_COLOR;
   const sealId = config.stationery.sealId || 'seal0';
-  const fontId = config.stationery.fontId || 'cormorant';
+  const fontId = config.stationery.fontId || DEFAULT_WEDDING_FONT_ID;
 
   return (
     <div className="space-y-3" data-testid="wedding-live-preview">
-      {/* Scene quick-peek pills so live typing is immediately visible */}
+      {/* Compact mode pills: closed envelope vs full collage */}
       <div
         className="flex flex-wrap items-center justify-center gap-1.5"
         role="group"
         aria-label={t('weddingPreviewScenesLabel')}
       >
-        {PREVIEW_SCENES.map((item) => {
+        {PREVIEW_MODES.map((item) => {
           const active = scene === item.key;
           return (
             <button
@@ -70,7 +67,7 @@ export function WeddingInvitationLivePreview({
               aria-pressed={active}
               data-testid={`wedding-preview-scene-${item.key}`}
               onClick={() => setScene(item.key)}
-              className={`font-label-sans min-h-[34px] cursor-pointer rounded-full border px-3 py-1 text-[10px] uppercase tracking-[0.14em] transition-colors ${
+              className={`font-label-sans min-h-[34px] cursor-pointer rounded-full border px-3.5 py-1 text-[10px] uppercase tracking-[0.14em] transition-colors ${
                 active
                   ? 'border-[#6a1628] bg-[#6a1628] text-[#fbf6ee]'
                   : 'border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-secondary)] hover:border-[var(--color-accent-gold)] hover:text-[var(--color-text-primary)]'
@@ -82,10 +79,10 @@ export function WeddingInvitationLivePreview({
         })}
       </div>
 
-      {/* Centered 9:16 animated Wedding Invitation stage */}
+      {/* Scaled 736x1308 Collage Artboard */}
       <div
-        className={`mx-auto w-full overflow-hidden rounded-[8px] border border-[var(--color-gold)]/55 shadow-[0_18px_42px_rgba(32,6,11,0.28)] ${
-          variant === 'full' ? 'max-w-[390px]' : 'max-w-[310px]'
+        className={`mx-auto w-full overflow-hidden rounded-[6px] border border-[var(--color-gold)]/45 shadow-[0_18px_42px_rgba(20,2,4,0.38)] ${
+          variant === 'full' ? 'max-w-[420px]' : 'max-w-[320px]'
         }`}
       >
         <InvitationExperience
@@ -96,7 +93,8 @@ export function WeddingInvitationLivePreview({
           fontId={fontId}
           previewScene={scene}
           replaySignal={replaySignal}
-          hideLanguageSwitch={variant === 'sidebar'}
+          hideTopControls
+          hideDetailsSection={variant === 'sidebar'}
         />
       </div>
 

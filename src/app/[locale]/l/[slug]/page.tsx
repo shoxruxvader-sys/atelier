@@ -10,6 +10,7 @@ import type { InvitationLocale } from '@/components/invitation/demoContent';
 import {
   buildInvitationContentFromCreation,
   DEFAULT_WEDDING_ENVELOPE_COLOR,
+  DEFAULT_WEDDING_FONT_ID,
 } from '@/lib/invitation/wedding-config';
 import {
   BirthdayPhotoStoryRecipient,
@@ -194,32 +195,26 @@ export default function RecipientLetterPage() {
       <main
         data-birthday-fullscreen="true"
         data-testid="wedding-recipient-page"
-        className="relative grid min-h-[100dvh] w-full place-items-center overflow-x-hidden px-3 py-12 sm:p-4"
+        className="flex min-h-[100dvh] w-full flex-col items-center overflow-x-hidden px-3 py-5 sm:px-4 sm:py-8"
         style={{
-          background: 'radial-gradient(circle at center, #2d0c13 0%, #160508 65%, #0c0204 100%)',
+          background: 'radial-gradient(circle at 50% 20%, #2e060c 0%, #160306 62%, #0c0204 100%)',
         }}
       >
-        <Link
-          href="/"
-          className="fixed top-3 left-3 z-50 inline-flex min-h-[36px] items-center rounded-full border border-[#c5a36b]/40 bg-[#160508]/80 px-3.5 py-1.5 font-[family-name:var(--font-cormorant)] text-xs uppercase tracking-[0.18em] text-[#f3efe6]/90 backdrop-blur-sm transition-opacity hover:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c5a36b]"
-        >
-          ← {tInv('backToAtelier')}
-        </Link>
-
-        <div
-          className="w-full overflow-hidden rounded-[4px]"
-          style={{
-            maxWidth: 'min(460px, calc(100dvh * 9 / 16 - 18px))',
-            minWidth: '280px',
-            boxShadow: '0 24px 80px rgba(0, 0, 0, 0.55)',
-          }}
-        >
+        <div className="w-full max-w-[440px]">
           <InvitationExperience
             content={invitationContent}
             initialLanguage={locale}
             envelopeColor={data.config.stationery.envelopeColor || DEFAULT_WEDDING_ENVELOPE_COLOR}
             sealId={data.config.stationery.sealId || 'seal0'}
-            fontId={data.config.stationery.fontId || 'cormorant'}
+            fontId={data.config.stationery.fontId || DEFAULT_WEDDING_FONT_ID}
+            backLink={
+              <Link
+                href="/"
+                className="inline-flex min-h-[32px] items-center whitespace-nowrap rounded-full border border-[#cfc5bc]/35 bg-[#2e060c]/85 px-3 py-1 font-[family-name:var(--font-cormorant-sc)] text-[11px] uppercase tracking-[0.1em] text-[#efe6dc] transition-opacity hover:opacity-85"
+              >
+                ← {tInv('backToAtelier')}
+              </Link>
+            }
           />
         </div>
       </main>

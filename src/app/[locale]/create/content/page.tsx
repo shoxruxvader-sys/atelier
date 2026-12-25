@@ -4,8 +4,10 @@ import React, { useEffect, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useCreation } from '@/features/creation/CreationProvider';
 import { WizardNavigation } from '@/components/creation/WizardChrome';
+import { WeddingPhotoSlotsEditor } from '@/components/invitation/WeddingPhotoSlotsEditor';
 import {
   buildWeddingSummaryTitle,
+  formatLocalizedWeekdayDate,
   resolveWeddingConfig,
 } from '@/lib/invitation/wedding-config';
 import { isSafeHttpsUrl, type WeddingConfig } from '@/lib/validation/creation';
@@ -21,6 +23,7 @@ const CONTENT_LIMITS = {
 const WEDDING_LIMITS = {
   brideName: 80,
   groomName: 80,
+  monogram: 2,
   heading: 120,
   message: 240,
   date: 80,
@@ -38,7 +41,7 @@ export default function ContentStepPage() {
   const t = useTranslations('wizard');
   const tStatus = useTranslations('status');
   const locale = useLocale() as InvitationLocale;
-  const { config, isLoading, updateConfig } = useCreation();
+  const { creationId, config, isLoading, updateConfig } = useCreation();
 
   const [mapUrlDraft, setMapUrlDraft] = useState('');
   const [mapUrlError, setMapUrlError] = useState(false);
@@ -51,7 +54,6 @@ export default function ContentStepPage() {
       setMapUrlDraft(wedding.mapUrl);
       setMapUrlError(false);
     }
-    // Sync when switching drafts
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [config?.occasion, wedding?.mapUrl]);
 
@@ -73,6 +75,16 @@ export default function ContentStepPage() {
           title: summaryTitle.slice(0, 160),
           body: (nextWedding.message || nextWedding.heading || summaryTitle).slice(0, 1200),
         },
+      });
+    };
+
+    const handleDatePickerChange = (iso: string) => {
+      const formatted = iso
+        ? formatLocalizedWeekdayDate(iso, locale, wedding.date)
+        : wedding.date;
+      patchWedding({
+        eventDateIso: iso,
+        date: formatted,
       });
     };
 
@@ -106,7 +118,7 @@ export default function ContentStepPage() {
         </p>
 
         <div className="mt-6 space-y-5">
-          {/* Couple Names & Invitation Heading / Message */}
+          {/* Couple Names, Monogram & Invitation Heading / Message */}
           <div className="sticker-base sticker-scallop space-y-4 p-5 sm:p-6">
             <p className="font-label-sans text-[11px] font-semibold uppercase tracking-[0.2em] text-[#6a1628]">
               {t('weddingSectionCouple')}
@@ -152,28 +164,50 @@ export default function ContentStepPage() {
               </div>
             </div>
 
-            <div>
-              <div className="flex items-center justify-between gap-2">
-                <label htmlFor="wedding-heading" className={labelClass}>
-                  {t('weddingHeadingLabel')}
-                </label>
-                <span className="font-label-sans text-[11px] tabular-nums text-[#5c4347]">
-                  {wedding.heading.length} / {WEDDING_LIMITS.heading}
-                </span>
+            <div className="grid gap-4 sm:grid-cols-[1fr_130px]">
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <label htmlFor="wedding-heading" className={labelClass}>
+                    {t('weddingHeadingLabel')}
+                  </label>
+                  <span className="font-label-sans text-[11px] tabular-nums text-[#5c4347]">
+                    {wedding.heading.length} / {WEDDING_LIMITS.heading}
+                  </span>
+                </div>
+                <input
+                  id="wedding-heading"
+                  type="text"
+                  maxLength={WEDDING_LIMITS.heading}
+                  value={wedding.heading}
+                  onChange={(e) =>
+                    patchWedding({
+                      heading: e.target.value.slice(0, WEDDING_LIMITS.heading),
+                    })
+                  }
+                  data-testid="wedding-heading-input"
+                  className={inputClass}
+                />
               </div>
-              <input
-                id="wedding-heading"
-                type="text"
-                maxLength={WEDDING_LIMITS.heading}
-                value={wedding.heading}
-                onChange={(e) =>
-                  patchWedding({
-                    heading: e.target.value.slice(0, WEDDING_LIMITS.heading),
-                  })
-                }
-                data-testid="wedding-heading-input"
-                className={inputClass}
-              />
+
+              <div>
+                <label htmlFor="wedding-monogram" className={labelClass}>
+                  {t('weddingMonogramLabel')}
+                </label>
+                <input
+                  id="wedding-monogram"
+                  type="text"
+                  maxLength={WEDDING_LIMITS.monogram}
+                  value={wedding.monogram}
+                  placeholder="K"
+                  onChange={(e) =>
+                    patchWedding({
+                      monogram: e.target.value.slice(0, WEDDING_LIMITS.monogram).toUpperCase(),
+                    })
+                  }
+                  data-testid="wedding-monogram-input"
+                  className={`${inputClass} text-center uppercase`}
+                />
+              </div>
             </div>
 
             <div>
@@ -201,7 +235,14 @@ export default function ContentStepPage() {
             </div>
           </div>
 
-          {/* Date, Time & Venue */}
+          {/* 5 Collage Photos (3 Strip grayscale, 1 Oval color, 1 Vinyl grayscale) */}
+          <WeddingPhotoSlotsEditor
+            creationId={creationId}
+            photos={wedding.photos ?? {}}
+            onChangePhotos={(nextPhotos) => patchWedding({ photos: nextPhotos })}
+          />
+
+          {/* Date Picker (auto MM.DD.YY + Weekday), Time & Venue */}
           <div className="sticker-base sticker-scallop space-y-4 p-5 sm:p-6">
             <p className="font-label-sans text-[11px] font-semibold uppercase tracking-[0.2em] text-[#6a1628]">
               {t('weddingSectionSchedule')}
@@ -214,12 +255,9 @@ export default function ContentStepPage() {
                 </label>
                 <input
                   id="wedding-date"
-                  type="text"
-                  maxLength={WEDDING_LIMITS.date}
-                  value={wedding.date}
-                  onChange={(e) =>
-                    patchWedding({ date: e.target.value.slice(0, WEDDING_LIMITS.date) })
-                  }
+                  type="date"
+                  value={wedding.eventDateIso}
+                  onChange={(e) => handleDatePickerChange(e.target.value)}
                   data-testid="wedding-date-input"
                   className={inputClass}
                 />
@@ -266,9 +304,9 @@ export default function ContentStepPage() {
               <label htmlFor="wedding-venue-address" className={labelClass}>
                 {t('weddingVenueAddressLabel')}
               </label>
-              <input
+              <textarea
                 id="wedding-venue-address"
-                type="text"
+                rows={2}
                 maxLength={WEDDING_LIMITS.venueAddress}
                 value={wedding.venueAddress}
                 onChange={(e) =>
@@ -277,7 +315,7 @@ export default function ContentStepPage() {
                   })
                 }
                 data-testid="wedding-venue-address-input"
-                className={inputClass}
+                className="mt-1.5 w-full rounded-[var(--radius-control)] border border-[#b79a62]/50 bg-[#fffdf9] px-3 py-2 text-sm leading-relaxed text-[#2d181c]"
               />
             </div>
 

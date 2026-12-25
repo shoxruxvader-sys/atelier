@@ -2,15 +2,23 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import './InvitationExperience.css';
-import type {
-  InvitationContent,
-  InvitationLocale,
+import {
+  DEFAULT_WEDDING_PLACEHOLDER_PHOTOS,
+  type InvitationContent,
+  type InvitationLocale,
 } from '@/components/invitation/demoContent';
+import {
+  DEFAULT_WEDDING_ENVELOPE_COLOR,
+  DEFAULT_WEDDING_FONT_ID,
+  splitAddressTwoLines,
+} from '@/lib/invitation/wedding-config';
 import { isSafeHttpsUrl } from '@/lib/validation/creation';
 
-const SEQUENCE_DURATION_MS = 24000;
+const ARTBOARD_W = 736;
+const ARTBOARD_H = 1308;
+const SEQUENCE_DURATION_MS = 17200;
 
-export type InvitationPreviewScene = 'envelope' | 'intro' | 'names' | 'date' | 'rsvp';
+export type InvitationPreviewScene = 'envelope' | 'collage' | 'details';
 
 export interface InvitationExperienceProps {
   content: InvitationContent;
@@ -18,44 +26,75 @@ export interface InvitationExperienceProps {
   envelopeColor?: string;
   sealId?: string;
   fontId?: string;
-  /** Optional static preview focus for live editing; tapping Play/Replay still runs the full 24s animation. */
+  /**
+   * 'envelope' = starts closed (tap to open -> 17s animation);
+   * 'collage' = shows final collage immediately so live edits appear on every keystroke;
+   * 'details' = shows collage + highlights scrolled details section.
+   */
   previewScene?: InvitationPreviewScene | null;
-  /** Incrementing this counter triggers a full animation replay from the closed envelope. */
+  /** Incrementing this triggers a full 17s envelope + butterfly + collage replay. */
   replaySignal?: number;
-  /** Hide the inline EN/UZ/RU language pills when embedded inside a localized wizard sidebar. */
-  hideLanguageSwitch?: boolean;
+  /** Hide top control bar (EN/UZ/RU + Music) when embedded in a compact wizard sidebar. */
+  hideTopControls?: boolean;
+  /** Hide the scrolled second details section (e.g., for compact sidebar or pure 736x1308 poster capture). */
+  hideDetailsSection?: boolean;
+  /** Optional back-link slot rendered in the non-overlapping header bar. */
+  backLink?: React.ReactNode;
   onReplay?: () => void;
 }
 
-function resolveFontVars(fontId?: string): { serif: string; script: string } {
+function resolveFontVars(fontId?: string): { caps: string; script: string; serif: string } {
   switch (fontId) {
     case 'ebgaramond':
       return {
-        serif: 'var(--font-eb-garamond), "EB Garamond", Georgia, serif',
+        caps: 'var(--font-eb-garamond), "EB Garamond", Georgia, serif',
         script: 'var(--font-eb-garamond), "EB Garamond", Georgia, serif',
+        serif: 'var(--font-eb-garamond), "EB Garamond", Georgia, serif',
+      };
+    case 'cormorant':
+      return {
+        caps: 'var(--font-cormorant), "Cormorant Garamond", Georgia, serif',
+        script: 'var(--font-cormorant), "Cormorant Garamond", Georgia, serif',
+        serif: 'var(--font-cormorant), "Cormorant Garamond", Georgia, serif',
       };
     case 'marck':
       return {
+        caps: 'var(--font-cormorant-sc), var(--font-cormorant), Georgia, serif',
+        script: 'var(--font-marck), "Marck Script", var(--font-great-vibes), cursive',
         serif: 'var(--font-cormorant), "Cormorant Garamond", Georgia, serif',
-        script: 'var(--font-marck), "Marck Script", var(--font-cormorant), cursive',
       };
-    case 'cormorant':
+    case 'classic-script':
     default:
       return {
-        serif: 'var(--font-cormorant), "Cormorant Garamond", Georgia, "Times New Roman", serif',
-        script: 'var(--font-marck), "Marck Script", var(--font-cormorant), cursive',
+        caps: 'var(--font-cormorant-sc), var(--font-cormorant), Georgia, serif',
+        script: 'var(--font-pinyon-script), "Pinyon Script", var(--font-great-vibes), cursive',
+        serif: 'var(--font-cormorant), "Cormorant Garamond", Georgia, serif',
       };
   }
 }
 
+/** Auto-fit font size in artboard px so long UZ/RU names never truncate or overflow L4 card / L9 venue. */
+function computeAutoFitFontSize(
+  text: string,
+  basePx: number,
+  minPx: number,
+  softCharLimit: number,
+): number {
+  const len = text.trim().length;
+  if (len <= softCharLimit) return basePx;
+  const ratio = softCharLimit / len;
+  return Math.max(minPx, Math.round(basePx * Math.pow(ratio, 0.88)));
+}
+
 /**
- * Self-contained 9:16 digital wedding invitation component.
- * - Embossed diagonal envelope opening (0-2s, burgundy default or chosen color + wax seal)
- * - Pale pink & antique-gold butterfly entrance + flutter (2-4s & 12-18s)
- * - Blur-to-sharp timed scenes: Intro/Heading (4-6s), Couple Names & Message (6-12s),
- *   Save the Date & Venue/Map (12-18s), RSVP & Contact (18-24s) + Replay
- * - UZ / EN / RU inline language switch, optional non-autoplay music toggle,
- *   safe text wrapping for long names/messages, and full prefers-reduced-motion support.
+ * Editorial Scrapbook Collage Wedding Invitation (736x1308 scaled 9:16 artboard).
+ * - Preserves 0-2s diagonal embossed envelope + 2-4s butterfly reveal
+ * - 4-17s choreographed collage entrance (L0 bg -> L2 silver frame -> L3 strip -> L4 card
+ *   -> L1 heading -> L5 oval frame -> L6 vinyl -> L7 olive heart -> L8 bouquet -> L9 bottom text)
+ * - Fixed 736x1308 coordinate space scaled uniformly via ResizeObserver (zero text reflow)
+ * - Vinyl Play button controls real audio playback and spins vinyl only while playing
+ * - Extra details (message, RSVP, contact, website, map link, Replay) live in a clean
+ *   scrolled second section below the first 9:16 artboard so the poster stays unobstructed.
  */
 export function InvitationExperience({
   content,
@@ -65,7 +104,9 @@ export function InvitationExperience({
   fontId,
   previewScene = null,
   replaySignal,
-  hideLanguageSwitch = false,
+  hideTopControls = false,
+  hideDetailsSection = false,
+  backLink,
   onReplay,
 }: InvitationExperienceProps) {
   const availableLangs = Object.keys(content.languages) as InvitationLocale[];
@@ -78,42 +119,59 @@ export function InvitationExperience({
       : content.defaultLanguage || fallbackLang,
   );
 
-  // "idle" | "playing" | "finished"
-  const [status, setStatus] = useState<'idle' | 'playing' | 'finished'>('idle');
-  // Incrementing key forces CSS animations to restart cleanly on Replay
+  // "idle" (envelope closed) | "playing" (0-17s choreography) | "finished" (final collage settled)
+  const [status, setStatus] = useState<'idle' | 'playing' | 'finished'>(
+    previewScene === 'collage' || previewScene === 'details' ? 'finished' : 'idle',
+  );
   const [playCount, setPlayCount] = useState(0);
 
-  // Optional music toggle (never autoplays)
+  // Uniform 736x1308 scale factor computed synchronously from container width
+  const stageContainerRef = useRef<HTMLDivElement | null>(null);
+  const artboardRef = useRef<HTMLDivElement | null>(null);
+  const [scale, setScale] = useState(1);
+
+  // Real audio element controlled by vinyl play button & top music toggle (never autoplays)
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [musicOn, setMusicOn] = useState(false);
 
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastReplaySignalRef = useRef<number | undefined>(replaySignal);
 
-  const copy = content.languages[lang] || content.languages[fallbackLang];
-  const firstName = content.sampleNames.first || '';
-  const secondName = content.sampleNames.second || '';
-  const headingText = copy.invitedLine;
-  const messageText = copy.gettingMarried;
-  const dateText = copy.date ?? content.date;
-  const timeText = copy.time ?? content.time;
-  const venueName = copy.venueName ?? content.venueName;
-  const venueAddress = copy.venueAddress ?? content.venueAddress;
-  const rsvpDeadline = copy.rsvpDeadline ?? content.rsvpDeadline;
-  const contactName = copy.contactName ?? content.contactName;
-  const contactPhone = copy.contactPhone ?? content.contactPhone;
-  const website = copy.website ?? content.website;
-  const safeMapUrl =
-    content.mapUrl && isSafeHttpsUrl(content.mapUrl) ? content.mapUrl : null;
-  const mapLabel = copy.mapLinkLabel || 'View on map ↗';
+  useEffect(() => {
+    const el = stageContainerRef.current;
+    if (!el) return;
+    const updateScale = () => {
+      const width = el.getBoundingClientRect().width || el.clientWidth;
+      if (width > 0) {
+        const nextScale = width / ARTBOARD_W;
+        if (artboardRef.current) {
+          artboardRef.current.style.setProperty('--inv-scale', String(nextScale));
+        }
+        setScale(nextScale);
+      }
+    };
+    updateScale();
+    window.addEventListener('resize', updateScale);
+    let observer: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      observer = new ResizeObserver(updateScale);
+      observer.observe(el);
+    }
+    return () => {
+      window.removeEventListener('resize', updateScale);
+      observer?.disconnect();
+    };
+  }, []);
 
-  const rsvpByLine = rsvpDeadline
-    ? (copy.rsvpByTemplate || 'BY {date} TO').replace('{date}', rsvpDeadline)
-    : '';
-
-  const longNames = firstName.length > 16 || secondName.length > 16;
-  const longMessage = messageText.length > 36;
-  const longHeading = headingText.length > 44;
+  useEffect(() => {
+    if (previewScene === 'collage' || previewScene === 'details') {
+      if (timerRef.current) clearTimeout(timerRef.current);
+      setStatus('finished');
+    } else if (previewScene === 'envelope') {
+      if (timerRef.current) clearTimeout(timerRef.current);
+      setStatus('idle');
+    }
+  }, [previewScene]);
 
   useEffect(() => {
     return () => {
@@ -121,25 +179,34 @@ export function InvitationExperience({
     };
   }, []);
 
-  // When previewScene changes while user clicks a scene tab in the editor, return to static inspection
+  // Keep musicOn strictly synchronized with real HTMLAudioElement play/pause/ended events
   useEffect(() => {
-    if (previewScene !== null) {
-      if (timerRef.current) clearTimeout(timerRef.current);
-      setStatus('idle');
+    const audio = audioRef.current;
+    if (!audio) {
+      setMusicOn(false);
+      return;
     }
-  }, [previewScene]);
+    const onPlay = () => setMusicOn(true);
+    const onPause = () => setMusicOn(false);
+    audio.addEventListener('play', onPlay);
+    audio.addEventListener('pause', onPause);
+    audio.addEventListener('ended', onPause);
+    return () => {
+      audio.removeEventListener('play', onPlay);
+      audio.removeEventListener('pause', onPause);
+      audio.removeEventListener('ended', onPause);
+    };
+  }, [content.musicUrl]);
 
   const startSequence = useCallback(() => {
     if (timerRef.current) clearTimeout(timerRef.current);
     setPlayCount((n) => n + 1);
     setStatus('playing');
-
     timerRef.current = setTimeout(() => {
       setStatus('finished');
     }, SEQUENCE_DURATION_MS);
   }, []);
 
-  // Allow parent live-preview controls to trigger a clean replay from the closed envelope
   useEffect(() => {
     if (replaySignal !== undefined && replaySignal !== lastReplaySignalRef.current) {
       lastReplaySignalRef.current = replaySignal;
@@ -155,70 +222,102 @@ export function InvitationExperience({
   };
 
   const toggleMusic = async () => {
-    if (!audioRef.current) return;
-    if (musicOn) {
-      audioRef.current.pause();
+    const audio = audioRef.current;
+    if (!audio) return;
+    if (!audio.paused) {
+      audio.pause();
+      return;
+    }
+    try {
+      await audio.play();
+    } catch {
       setMusicOn(false);
-    } else {
-      try {
-        await audioRef.current.play();
-        setMusicOn(true);
-      } catch {
-        setMusicOn(false);
-      }
     }
   };
 
+  const copy = content.languages[lang] || content.languages[fallbackLang];
+  const firstName = content.sampleNames.first || '';
+  const secondName = content.sampleNames.second || '';
+  const monogram = (content.monogram || firstName.charAt(0) || 'A').slice(0, 2).toUpperCase();
+  const headingText = copy.invitedLine;
+  const messageText = copy.gettingMarried;
+  const heartDate = content.heartDate || '10.20.27';
+  const dateText = copy.date ?? content.date;
+  const timeText = copy.time ?? content.time;
+  const venueName = copy.venueName ?? content.venueName;
+  const venueAddress = copy.venueAddress ?? content.venueAddress;
+  const [addrLine1, addrLine2] = splitAddressTwoLines(venueAddress);
+  const rsvpDeadline = copy.rsvpDeadline ?? content.rsvpDeadline;
+  const contactName = copy.contactName ?? content.contactName;
+  const contactPhone = copy.contactPhone ?? content.contactPhone;
+  const website = copy.website ?? content.website;
+  const safeMapUrl =
+    content.mapUrl && isSafeHttpsUrl(content.mapUrl) ? content.mapUrl : null;
+  const mapLabel = copy.mapLinkLabel || 'View on map ↗';
+  const hasMusic = Boolean(content.musicUrl && content.musicUrl.trim());
+
+  const photos = content.photos ?? DEFAULT_WEDDING_PLACEHOLDER_PHOTOS;
+
+  const rsvpByLine = rsvpDeadline
+    ? (copy.rsvpByTemplate || 'BY {date} TO').replace('{date}', rsvpDeadline)
+    : '';
+
   const validEnvelopeColor =
-    envelopeColor && /^#[0-9A-Fa-f]{6}$/.test(envelopeColor) ? envelopeColor : '#6b1d2a';
-  const validSealId =
-    sealId && /^[a-zA-Z0-9_-]+$/.test(sealId) ? sealId : null;
-  const fontVars = resolveFontVars(fontId);
+    envelopeColor && /^#[0-9A-Fa-f]{6}$/.test(envelopeColor)
+      ? envelopeColor
+      : DEFAULT_WEDDING_ENVELOPE_COLOR;
+  const validSealId = sealId && /^[a-zA-Z0-9_-]+$/.test(sealId) ? sealId : null;
+  const resolvedFontId = fontId || DEFAULT_WEDDING_FONT_ID;
+  const fontVars = resolveFontVars(resolvedFontId);
+
+  const brideFontPx = computeAutoFitFontSize(firstName, 33, 15, 13);
+  const groomFontPx = computeAutoFitFontSize(secondName, 33, 15, 13);
+  const venueFontPx = computeAutoFitFontSize(venueName, 74, 38, 16);
+  const headingFontPx = computeAutoFitFontSize(headingText, 26, 17, 22);
+  const dateFontPx = computeAutoFitFontSize(dateText, 21, 15, 26);
 
   const stageStyle = {
     '--inv-envelope-color': validEnvelopeColor,
-    '--inv-font-serif': fontVars.serif,
+    '--inv-font-caps': fontVars.caps,
     '--inv-font-script': fontVars.script,
+    '--inv-font-serif': fontVars.serif,
     '--inv-envelope-texture': 'url("/assets/invitation/envelope-texture.svg")',
-    '--inv-paper-grain': 'url("/assets/invitation/paper-grain.svg")',
+    '--inv-scale': String(scale),
   } as React.CSSProperties;
-
-  const activeStaticScene =
-    status === 'idle' && previewScene && previewScene !== 'envelope' ? previewScene : null;
 
   const rootClass = [
     'inv-root',
-    fontId === 'ebgaramond' ? 'inv-font-italic-script' : '',
-    fontId === 'marck' ? 'inv-font-script-heavy' : '',
+    resolvedFontId === 'ebgaramond' || resolvedFontId === 'cormorant'
+      ? 'inv-font-italic-script'
+      : '',
     status === 'playing' ? 'inv-is-playing' : '',
     status === 'finished' ? 'inv-is-finished' : '',
-    activeStaticScene ? `inv-preview-static inv-preview-scene-${activeStaticScene}` : '',
   ]
     .filter(Boolean)
     .join(' ');
 
-  const showClosedEnvelope = status === 'idle' && !activeStaticScene;
+  const showClosedEnvelope = status === 'idle';
+  const hasDetailsContent = Boolean(
+    messageText || contactName || contactPhone || website || safeMapUrl || rsvpByLine,
+  );
 
   return (
     <div
-      className={rootClass}
+      className="inv-shell"
+      data-testid="invitation-experience-shell"
       style={stageStyle}
-      data-testid="invitation-experience-root"
-      data-status={status}
-      data-lang={lang}
-      data-envelope-color={validEnvelopeColor}
-      data-seal-id={validSealId ?? 'default'}
-      data-font-id={fontId ?? 'cormorant'}
     >
-      {/* Optional audio element (no autoplay, rendered only if musicUrl is set) */}
-      {content.musicUrl ? (
+      {/* Optional audio element (never autoplays; controlled by vinyl play button or top toggle) */}
+      {hasMusic ? (
         <audio ref={audioRef} src={content.musicUrl} loop preload="none" />
       ) : null}
 
-      {/* Top controls: language switch + optional music toggle */}
-      {(!hideLanguageSwitch || Boolean(content.musicUrl)) && (
-        <div className="inv-top-controls">
-          {!hideLanguageSwitch ? (
+      {/* Non-overlapping top bar (lives cleanly ABOVE the 736x1308 artboard) */}
+      {!hideTopControls && (
+        <header className="inv-bar" data-testid="invitation-top-bar">
+          <div className="inv-bar-left">{backLink ?? null}</div>
+
+          <div className="inv-bar-right">
             <div className="inv-lang-switch" role="group" aria-label="Language">
               {availableLangs.map((code) => (
                 <button
@@ -233,171 +332,307 @@ export function InvitationExperience({
                 </button>
               ))}
             </div>
-          ) : (
-            <span />
-          )}
 
-          {content.musicUrl ? (
+            {hasMusic ? (
+              <button
+                type="button"
+                className="inv-icon-btn"
+                aria-pressed={musicOn}
+                data-testid="invitation-music-toggle"
+                onClick={() => void toggleMusic()}
+              >
+                {musicOn ? copy.musicOn || 'Music On' : copy.musicOff || 'Music Off'}
+              </button>
+            ) : null}
+          </div>
+        </header>
+      )}
+
+      {/* First Screen: Fixed 736x1308 scaled 9:16 Editorial Scrapbook Collage Artboard */}
+      <div
+        ref={stageContainerRef}
+        className={rootClass}
+        data-testid="invitation-experience-root"
+        data-status={status}
+        data-lang={lang}
+        data-envelope-color={validEnvelopeColor}
+        data-seal-id={validSealId ?? 'default'}
+        data-font-id={resolvedFontId}
+      >
+        <div
+          ref={artboardRef}
+          className="inv-artboard"
+          key={playCount}
+          style={{ width: ARTBOARD_W, height: ARTBOARD_H }}
+        >
+          {/* L0: Full-bleed 3D embossed dark burgundy rose backdrop */}
+          <div className="inv-layer inv-l0-bg" aria-hidden="true">
+            <img
+              src="/assets/invitation/collage/bg.webp"
+              alt=""
+              className="inv-l0-img"
+              draggable={false}
+            />
+          </div>
+
+          {/* L1: Top heading ("PLEASE JOIN US") centered at (368, 94) */}
+          <p
+            className="inv-layer inv-l1-heading"
+            data-testid="invitation-scene-intro"
+            style={{ fontSize: `${headingFontPx}px` }}
+          >
+            {headingText}
+          </p>
+
+          {/* L2: Antique silver baroque frame (x262-505 visible, y150-882) */}
+          <div className="inv-layer inv-l2-silver" aria-hidden="true">
+            <img
+              src="/assets/invitation/collage/frame-silver.png"
+              alt=""
+              className="inv-fill-img"
+              draggable={false}
+            />
+          </div>
+
+          {/* L3: Vintage photo booth strip (x131-298, y217-580, rotate -6deg) with 3 grayscale photos */}
+          <div className="inv-layer inv-l3-strip" data-testid="invitation-photo-strip">
+            <div className="inv-strip-win inv-strip-win-1">
+              <img src={photos.strip1} alt="" className="inv-photo-bw" draggable={false} />
+            </div>
+            <div className="inv-strip-win inv-strip-win-2">
+              <img src={photos.strip2} alt="" className="inv-photo-bw" draggable={false} />
+            </div>
+            <div className="inv-strip-win inv-strip-win-3">
+              <img src={photos.strip3} alt="" className="inv-photo-bw" draggable={false} />
+            </div>
+            <img
+              src="/assets/invitation/collage/strip.png"
+              alt=""
+              className="inv-strip-overlay"
+              draggable={false}
+            />
+          </div>
+
+          {/* L4: Notched ivory blind-embossed calla lily invitation card (rotate +4deg) */}
+          <div className="inv-layer inv-l4-card" data-testid="invitation-scene-names">
+            <img
+              src="/assets/invitation/collage/card.png"
+              alt=""
+              className="inv-fill-img"
+              draggable={false}
+            />
+            <div className="inv-card-content">
+              <div className="inv-monogram" aria-hidden="true">
+                <span className="inv-monogram-letter">{monogram}</span>
+              </div>
+              <p className="inv-save-the-date">{copy.saveTheDate || 'SAVE THE DATE'}</p>
+              <p
+                className="inv-couple-name inv-couple-bride"
+                style={{ fontSize: `${brideFontPx}px` }}
+              >
+                {firstName}
+              </p>
+              {firstName && secondName ? (
+                <p className="inv-couple-and">{copy.andWord || 'AND'}</p>
+              ) : null}
+              <p
+                className="inv-couple-name inv-couple-groom"
+                style={{ fontSize: `${groomFontPx}px` }}
+              >
+                {secondName}
+              </p>
+            </div>
+          </div>
+
+          {/* L6: Glossy black vinyl record (center 457,694; d=204) tucked under L5 left edge */}
+          <div className="inv-layer inv-l6-vinyl" data-testid="invitation-vinyl-layer">
+            <div
+              className={`inv-vinyl-disc ${musicOn ? 'inv-vinyl-spinning' : ''}`}
+              data-playing={musicOn ? 'true' : 'false'}
+            >
+              <div className="inv-vinyl-photo-mask">
+                <img src={photos.vinyl} alt="" className="inv-photo-bw" draggable={false} />
+              </div>
+              <img
+                src="/assets/invitation/collage/vinyl.png"
+                alt=""
+                className="inv-vinyl-ring"
+                draggable={false}
+              />
+            </div>
+
+            {hasMusic ? (
+              <button
+                type="button"
+                className="inv-vinyl-play-btn"
+                data-testid="invitation-vinyl-play"
+                aria-label={musicOn ? copy.musicOff || 'Pause music' : copy.musicOn || 'Play music'}
+                aria-pressed={musicOn}
+                onClick={() => void toggleMusic()}
+              >
+                {musicOn ? (
+                  <svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor" aria-hidden="true">
+                    <rect x="2.5" y="2" width="3.2" height="10" rx="0.8" />
+                    <rect x="8.3" y="2" width="3.2" height="10" rx="0.8" />
+                  </svg>
+                ) : (
+                  <svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor" aria-hidden="true">
+                    <path d="M4 2.2 L11.8 7 L4 11.8 Z" />
+                  </svg>
+                )}
+              </button>
+            ) : null}
+          </div>
+
+          {/* L5: White plaster floral oval frame (x76-386, y518-868) with color photo */}
+          <div className="inv-layer inv-l5-oval" data-testid="invitation-oval-frame">
+            <div className="inv-oval-photo-mask">
+              <img src={photos.oval} alt="" className="inv-photo-color" draggable={false} />
+            </div>
+            <img
+              src="/assets/invitation/collage/frame-oval.png"
+              alt=""
+              className="inv-oval-overlay"
+              draggable={false}
+            />
+          </div>
+
+          {/* L7: Olive scalloped lace fabric heart (x431-620, y491-663) with MM.DD.YY */}
+          <div className="inv-layer inv-l7-heart" data-testid="invitation-heart-date">
+            <img
+              src="/assets/invitation/collage/heart.png"
+              alt=""
+              className="inv-fill-img"
+              draggable={false}
+            />
+            <span className="inv-heart-date-text">{heartDate}</span>
+          </div>
+
+          {/* L8: Cascading floral bouquet (x505-637, y605-935) */}
+          <div className="inv-layer inv-l8-bouquet" aria-hidden="true">
+            <img
+              src="/assets/invitation/collage/bouquet.png"
+              alt=""
+              className="inv-fill-img"
+              draggable={false}
+            />
+          </div>
+
+          {/* L9: Bottom centered cream typography (Date, Venue, 2-line Address, Time) */}
+          <div className="inv-layer inv-l9-bottom" data-testid="invitation-scene-date">
+            {dateText ? (
+              <p className="inv-l9-date" style={{ fontSize: `${dateFontPx}px` }}>
+                {dateText}
+              </p>
+            ) : null}
+            {venueName ? (
+              <h2 className="inv-l9-venue" style={{ fontSize: `${venueFontPx}px` }}>
+                {venueName}
+              </h2>
+            ) : null}
+            {addrLine1 ? <p className="inv-l9-addr inv-l9-addr-1">{addrLine1}</p> : null}
+            {addrLine2 ? <p className="inv-l9-addr inv-l9-addr-2">{addrLine2}</p> : null}
+            {timeText ? <p className="inv-l9-time">{timeText}</p> : null}
+          </div>
+
+          {/* Butterfly reveal (2-4 s) */}
+          <div className="inv-butterfly-wrap" aria-hidden="true">
+            <img
+              src="/assets/invitation/butterfly.svg"
+              alt=""
+              className="inv-butterfly-img"
+              draggable={false}
+            />
+          </div>
+
+          {/* Closed embossed diagonal envelope (0-2 s opening) */}
+          <div
+            className={`inv-envelope ${showClosedEnvelope ? 'inv-is-idle' : ''}`}
+            aria-hidden={!showClosedEnvelope}
+          >
+            <div className="inv-flap inv-flap-left" />
+            <div className="inv-flap inv-flap-right" />
+          </div>
+
+          {/* Tap to open trigger */}
+          {showClosedEnvelope ? (
             <button
               type="button"
-              className="inv-icon-btn"
-              aria-pressed={musicOn}
-              data-testid="invitation-music-toggle"
-              onClick={() => void toggleMusic()}
+              className="inv-open-trigger"
+              data-testid="invitation-open-trigger"
+              onClick={startSequence}
             >
-              {musicOn ? copy.musicOn || 'Music On' : copy.musicOff || 'Music Off'}
+              <span
+                className={`inv-seal ${validSealId ? 'inv-seal--image' : ''}`}
+                aria-hidden="true"
+              >
+                {validSealId ? (
+                  <img
+                    src={`/assets/seals/${validSealId}.webp`}
+                    alt=""
+                    className="inv-seal-img"
+                    draggable={false}
+                  />
+                ) : (
+                  '&'
+                )}
+              </span>
+              <span className="inv-open-label">{copy.tapToOpen}</span>
             </button>
           ) : null}
         </div>
-      )}
-
-      {/* Ivory card and animated scenes */}
-      <div className="inv-card" key={playCount}>
-        {/* Butterfly (2-4 s entrance, subtle flutter during 12-18 s) */}
-        <div className="inv-butterfly-wrap" aria-hidden="true">
-          <img
-            src="/assets/invitation/butterfly.svg"
-            alt=""
-            className="inv-butterfly-img"
-            draggable={false}
-          />
-        </div>
-
-        {/* Scene 3 (4-6 s): Invitation Heading */}
-        <div className="inv-scene inv-scene-intro" data-testid="invitation-scene-intro">
-          <p className={longHeading ? 'inv-caps inv-caps--long' : 'inv-caps'}>
-            {headingText}
-          </p>
-        </div>
-
-        {/* Scene 4 (6-12 s): Invitation Message + Bride & Groom Names */}
-        <div className="inv-scene inv-scene-names" data-testid="invitation-scene-names">
-          {messageText ? (
-            <p
-              className={`${
-                longMessage ? 'inv-message-body' : 'inv-caps'
-              } inv-stagger inv-stagger-1`}
-            >
-              {messageText}
-            </p>
-          ) : null}
-          <p
-            className={`inv-script-name inv-stagger inv-stagger-2 ${
-              longNames ? 'inv-script-name--long' : ''
-            }`}
-          >
-            {firstName}
-          </p>
-          {firstName && secondName ? (
-            <p className="inv-amp inv-stagger inv-stagger-3">&amp;</p>
-          ) : null}
-          <p
-            className={`inv-script-name inv-stagger inv-stagger-4 ${
-              longNames ? 'inv-script-name--long' : ''
-            }`}
-          >
-            {secondName}
-          </p>
-        </div>
-
-        {/* Scene 5 (12-18 s): Date, Time, Venue & Map Link */}
-        <div className="inv-scene inv-scene-date" data-testid="invitation-scene-date">
-          <h2 className="inv-script-burgundy inv-stagger inv-stagger-1">{copy.saveTheDate}</h2>
-          {dateText ? (
-            <p className="inv-date-serif inv-stagger inv-stagger-2">{dateText}</p>
-          ) : null}
-          {timeText ? (
-            <p className="inv-detail-line inv-stagger inv-stagger-3">{timeText}</p>
-          ) : null}
-          <div className="inv-stagger inv-stagger-4 inv-detail-stack">
-            {venueName ? <p className="inv-detail-line">{venueName}</p> : null}
-            {venueAddress ? <p className="inv-detail-line">{venueAddress}</p> : null}
-            {safeMapUrl ? (
-              <a
-                href={safeMapUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                data-testid="invitation-map-link"
-                className="inv-map-link"
-              >
-                {mapLabel}
-              </a>
-            ) : null}
-          </div>
-        </div>
-
-        {/* Scene 6 (18-24 s): RSVP Contact, Deadline & Website */}
-        <div className="inv-scene inv-scene-rsvp" data-testid="invitation-scene-rsvp">
-          <p className="inv-script-burgundy inv-stagger inv-stagger-1">{copy.rsvpScript}</p>
-          <h2 className="inv-rsvp-title inv-stagger inv-stagger-2">{copy.rsvpTitle}</h2>
-          {rsvpByLine ? (
-            <p className="inv-caps inv-stagger inv-stagger-3">{rsvpByLine}</p>
-          ) : null}
-          <div className="inv-stagger inv-stagger-4 inv-detail-stack">
-            {contactName ? <p className="inv-detail-line">{contactName}</p> : null}
-            {contactPhone ? <p className="inv-detail-line">{contactPhone}</p> : null}
-            {website ? <p className="inv-website">{website}</p> : null}
-            {safeMapUrl ? (
-              <a
-                href={safeMapUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                data-testid="invitation-rsvp-map-link"
-                className="inv-map-link"
-              >
-                {mapLabel}
-              </a>
-            ) : null}
-          </div>
-        </div>
       </div>
 
-      {/* Closed embossed diagonal envelope (0-2 s opening) */}
-      <div
-        className={`inv-envelope ${showClosedEnvelope ? 'inv-is-idle' : ''}`}
-        aria-hidden={!showClosedEnvelope}
-      >
-        <div className="inv-flap inv-flap-left" />
-        <div className="inv-flap inv-flap-right" />
-      </div>
-
-      {/* Tap to open trigger */}
-      {showClosedEnvelope ? (
-        <button
-          type="button"
-          className="inv-open-trigger"
-          data-testid="invitation-open-trigger"
-          onClick={startSequence}
+      {/* Second Scrolled Section (below the 9:16 artboard — keeps first screen 100% pure) */}
+      {!hideDetailsSection && hasDetailsContent && (
+        <section
+          className="inv-details-section"
+          data-testid="invitation-scene-rsvp"
+          aria-label={copy.detailsHeading || 'RSVP & Details'}
         >
-          <span
-            className={`inv-seal ${validSealId ? 'inv-seal--image' : ''}`}
-            aria-hidden="true"
-          >
-            {validSealId ? (
-              <img
-                src={`/assets/seals/${validSealId}.webp`}
-                alt=""
-                className="inv-seal-img"
-                draggable={false}
-              />
-            ) : (
-              '&'
-            )}
-          </span>
-          <span className="inv-open-label">{copy.tapToOpen}</span>
-        </button>
-      ) : null}
+          <div className="inv-details-inner">
+            <div className="inv-details-ornament" aria-hidden="true">
+              <span className="inv-details-line" />
+              <span className="inv-details-diamond">✦</span>
+              <span className="inv-details-line" />
+            </div>
 
-      {/* Replay button (shown at the end of the 24 s sequence) */}
-      <button
-        type="button"
-        className="inv-replay-btn"
-        data-testid="invitation-replay-btn"
-        onClick={handleReplay}
-        tabIndex={status === 'finished' ? 0 : -1}
-      >
-        {copy.replay}
-      </button>
+            {messageText ? <p className="inv-details-message">{messageText}</p> : null}
+
+            <div className="inv-details-rsvp">
+              <p className="inv-details-rsvp-script">{copy.rsvpScript}</p>
+              <h3 className="inv-details-rsvp-title">{copy.rsvpTitle}</h3>
+              {rsvpByLine ? <p className="inv-details-caps">{rsvpByLine}</p> : null}
+              {contactName ? <p className="inv-details-contact">{contactName}</p> : null}
+              {contactPhone ? <p className="inv-details-contact">{contactPhone}</p> : null}
+              {website ? <p className="inv-details-website">{website}</p> : null}
+            </div>
+
+            <div className="inv-details-actions">
+              {safeMapUrl ? (
+                <a
+                  href={safeMapUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-testid="invitation-map-link"
+                  className="inv-details-btn inv-details-btn--primary"
+                >
+                  {mapLabel}
+                </a>
+              ) : null}
+
+              <button
+                type="button"
+                data-testid="invitation-replay-btn"
+                onClick={handleReplay}
+                className="inv-details-btn"
+              >
+                ↺ {copy.replay}
+              </button>
+            </div>
+          </div>
+        </section>
+      )}
     </div>
   );
 }

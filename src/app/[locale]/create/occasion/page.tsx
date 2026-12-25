@@ -11,6 +11,7 @@ import {
   buildDefaultWeddingConfig,
   buildWeddingSummaryTitle,
   DEFAULT_WEDDING_ENVELOPE_COLOR,
+  DEFAULT_WEDDING_FONT_ID,
 } from '@/lib/invitation/wedding-config';
 
 const ROTATIONS = ['-3deg', '2.5deg', '-2deg', '3.5deg', '2deg', '-3.5deg', '1.8deg', '-2.4deg'];
@@ -71,6 +72,9 @@ export default function OccasionStepPage() {
                       envelopeColor: config.wedding
                         ? config.stationery.envelopeColor
                         : DEFAULT_WEDDING_ENVELOPE_COLOR,
+                      fontId: config.wedding
+                        ? config.stationery.fontId
+                        : DEFAULT_WEDDING_FONT_ID,
                     },
                     content: {
                       ...config.content,

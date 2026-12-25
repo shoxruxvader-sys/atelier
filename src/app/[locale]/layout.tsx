@@ -3,7 +3,15 @@ import React from 'react';
 import { NextIntlClientProvider } from 'next-intl';
 import { getMessages, setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
-import { Cinzel, Cormorant_Garamond, EB_Garamond, Marck_Script } from 'next/font/google';
+import {
+  Cinzel,
+  Cormorant_Garamond,
+  Cormorant_SC,
+  EB_Garamond,
+  Great_Vibes,
+  Marck_Script,
+  Pinyon_Script,
+} from 'next/font/google';
 import { routing, type AppLocale } from '@/i18n/routing';
 import { SiteChrome } from '@/components/layout/SiteChrome';
 import {
@@ -101,6 +109,24 @@ const ebGaramond = EB_Garamond({
   variable: '--font-eb-garamond',
 });
 
+const cormorantSc = Cormorant_SC({
+  subsets: ['latin', 'cyrillic'],
+  weight: ['400', '500', '600'],
+  variable: '--font-cormorant-sc',
+});
+
+const greatVibes = Great_Vibes({
+  subsets: ['latin', 'cyrillic'],
+  weight: ['400'],
+  variable: '--font-great-vibes',
+});
+
+const pinyonScript = Pinyon_Script({
+  subsets: ['latin'],
+  weight: ['400'],
+  variable: '--font-pinyon-script',
+});
+
 const marckScript = Marck_Script({
   subsets: ['latin', 'cyrillic'],
   weight: ['400'],
@@ -141,7 +167,7 @@ export default async function LocaleLayout({
     <html
       lang={locale}
       suppressHydrationWarning
-      className={`${cinzel.variable} ${cormorant.variable} ${ebGaramond.variable} ${marckScript.variable}`}
+      className={`${cinzel.variable} ${cormorant.variable} ${cormorantSc.variable} ${ebGaramond.variable} ${greatVibes.variable} ${pinyonScript.variable} ${marckScript.variable}`}
     >
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />

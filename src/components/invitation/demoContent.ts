@@ -9,10 +9,12 @@ export interface InvitationLanguageCopy {
   invitedLine: string;
   gettingMarried: string;
   saveTheDate: string;
+  andWord: string;
   rsvpScript: string;
   rsvpTitle: string;
   rsvpByTemplate: string;
   mapLinkLabel?: string;
+  detailsHeading?: string;
   date?: string;
   time?: string;
   venueName?: string;
@@ -23,12 +25,23 @@ export interface InvitationLanguageCopy {
   website?: string;
 }
 
+export interface InvitationPhotoUrls {
+  strip1: string;
+  strip2: string;
+  strip3: string;
+  oval: string;
+  vinyl: string;
+}
+
 export interface InvitationContent {
   defaultLanguage: InvitationLocale;
   sampleNames: {
     first: string;
     second: string;
   };
+  monogram?: string;
+  eventDateIso?: string;
+  heartDate?: string;
   date: string;
   time: string;
   venueName: string;
@@ -38,33 +51,48 @@ export interface InvitationContent {
   contactName: string;
   contactPhone: string;
   website: string;
-  /** Optional audio file URL (never autoplays; toggle renders only when provided) */
+  /** Optional audio file URL (never autoplays; vinyl play button renders only when provided) */
   musicUrl?: string;
+  /** Resolved 5 photo URLs (user-uploaded /api/v1/media/<id> or neutral editorial placeholders) */
+  photos?: InvitationPhotoUrls;
   languages: Record<InvitationLocale, InvitationLanguageCopy>;
 }
 
 /**
- * Editable Wedding / Digital Invitation content object.
- * Edit names, date, venue, RSVP, contact, website, and UZ/EN/RU copy in this ONE object.
+ * Neutral editorial photography placeholders (used only until the user uploads their own 5 photos).
+ * Zero imagery from target.png or real third-party people.
+ */
+export const DEFAULT_WEDDING_PLACEHOLDER_PHOTOS: InvitationPhotoUrls = {
+  strip1: '/assets/editorial/hero-white-roses.webp',
+  strip2: '/assets/editorial/collection-keepsake.webp',
+  strip3: '/assets/editorial/collection-rose-edit.webp',
+  oval: '/assets/editorial/banner-bouquet-edit.webp',
+  vinyl: '/assets/editorial/collection-blanc-rouge.webp',
+};
+
+/**
+ * Editable Wedding / Digital Invitation default content object.
  */
 export const demoContent: InvitationContent = {
   defaultLanguage: 'en',
 
   sampleNames: {
-    first: 'Name One',
-    second: 'Name Two',
+    first: 'Amira Karimova',
+    second: 'Timur Rahimov',
   },
-  date: '27 June 2027',
-  time: '11:00 - 19:00',
-  venueName: 'Grand Garden Hall',
-  venueAddress: '12 Sample Street, Tashkent',
-  rsvpDeadline: '1 June 2027',
-  contactName: 'Contact Name',
+  monogram: 'K',
+  eventDateIso: '2027-10-20',
+  heartDate: '10.20.27',
+  date: 'WEDNESDAY, 20 OCTOBER',
+  time: 'ONE THIRTY IN THE AFTERNOON',
+  venueName: 'Grand Garden Villa',
+  venueAddress: '12 Botanical Avenue, Old Town\nTashkent, Uzbekistan',
+  rsvpDeadline: '1 October 2027',
+  contactName: 'Malika Karimova',
   contactPhone: '+998 90 000 00 00',
   website: 'www.example-invitation.com',
-
-  // Optional audio file URL (never autoplays; button appears only if non-empty)
   musicUrl: '',
+  photos: DEFAULT_WEDDING_PLACEHOLDER_PHOTOS,
 
   languages: {
     en: {
@@ -73,19 +101,21 @@ export const demoContent: InvitationContent = {
       replay: 'Replay',
       musicOn: 'Music On',
       musicOff: 'Music Off',
-      invitedLine: "YOU'RE CORDIALLY INVITED",
-      gettingMarried: "WE'RE GETTING MARRIED",
-      saveTheDate: 'Save the Date',
+      invitedLine: 'PLEASE JOIN US',
+      gettingMarried: 'Together with our families, we joyfully invite you to celebrate our wedding day.',
+      saveTheDate: 'SAVE THE DATE',
+      andWord: 'AND',
       rsvpScript: 'kindly',
       rsvpTitle: 'RSVP',
       rsvpByTemplate: 'BY {date} TO',
       mapLinkLabel: 'View on map ↗',
-      date: '27 June 2027',
-      time: '11:00 - 19:00',
-      venueName: 'Grand Garden Hall',
-      venueAddress: '12 Sample Street, Tashkent',
-      rsvpDeadline: '1 June 2027',
-      contactName: 'Contact Name',
+      detailsHeading: 'Celebration Details',
+      date: 'WEDNESDAY, 20 OCTOBER',
+      time: 'ONE THIRTY IN THE AFTERNOON',
+      venueName: 'Grand Garden Villa',
+      venueAddress: '12 Botanical Avenue, Old Town\nTashkent, Uzbekistan',
+      rsvpDeadline: '1 October 2027',
+      contactName: 'Malika Karimova',
       contactPhone: '+998 90 000 00 00',
       website: 'www.example-invitation.com',
     },
@@ -95,19 +125,21 @@ export const demoContent: InvitationContent = {
       replay: 'Qayta koʻrish',
       musicOn: 'Musiqa yoqilgan',
       musicOff: 'Musiqa oʻchirilgan',
-      invitedLine: 'SIZNI SAMIMIY TAKLIF ETAMIZ',
-      gettingMarried: 'BIZ OILA QURMOQDAMIZ',
-      saveTheDate: 'Sanani saqlang',
+      invitedLine: 'SIZNI TAKLIF ETAMIZ',
+      gettingMarried: 'Baxtli kunimizda biz bilan birga bo‘lishingizdan mamnun bo‘lamiz.',
+      saveTheDate: 'SANANI SAQLANG',
+      andWord: 'VA',
       rsvpScript: 'iltimos',
       rsvpTitle: 'JAVOB',
       rsvpByTemplate: '{date} GACHA MUROJAAT UCHUN',
       mapLinkLabel: 'Xaritada ochish ↗',
-      date: '27 iyun 2027',
-      time: '11:00 - 19:00',
+      detailsHeading: 'Tantanali marosim tafsilotlari',
+      date: 'CHORSHANBA, 20 OKTYABR',
+      time: 'KUNDUZI SOAT 13:30 DA',
       venueName: 'Grand Garden Saroyi',
-      venueAddress: 'Namuna koʻchasi 12, Toshkent',
-      rsvpDeadline: '1 iyun 2027',
-      contactName: 'Bogʻlanish uchun ism',
+      venueAddress: 'Botanika koʻchasi 12, Eski shahar\nToshkent, Oʻzbekiston',
+      rsvpDeadline: '1 oktyabr 2027',
+      contactName: 'Malika Karimova',
       contactPhone: '+998 90 000 00 00',
       website: 'www.example-invitation.com',
     },
@@ -117,19 +149,21 @@ export const demoContent: InvitationContent = {
       replay: 'Повторить',
       musicOn: 'Музыка вкл.',
       musicOff: 'Музыка выкл.',
-      invitedLine: 'ВЫ СЕРДЕЧНО ПРИГЛАШЕНЫ',
-      gettingMarried: 'МЫ ЖЕНИМСЯ',
-      saveTheDate: 'Сохраните дату',
+      invitedLine: 'ПРИГЛАШАЕМ ВАС',
+      gettingMarried: 'С радостью приглашаем вас разделить с нами самый счастливый день нашей жизни.',
+      saveTheDate: 'СОХРАНИТЕ ДАТУ',
+      andWord: 'И',
       rsvpScript: 'пожалуйста',
       rsvpTitle: 'RSVP',
       rsvpByTemplate: 'ДО {date} ПО КОНТАКТУ',
       mapLinkLabel: 'Открыть на карте ↗',
-      date: '27 июня 2027',
-      time: '11:00 - 19:00',
-      venueName: 'Зал Grand Garden',
-      venueAddress: 'ул. Примерная 12, Ташкент',
-      rsvpDeadline: '1 июня 2027',
-      contactName: 'Контактное лицо',
+      detailsHeading: 'Детали торжества',
+      date: 'СРЕДА, 20 ОКТЯБРЯ',
+      time: 'В 13:30 ДНЯ',
+      venueName: 'Вилла Гранд Гарден',
+      venueAddress: 'ул. Ботаническая, 12, Старый город\nТашкент, Узбекистан',
+      rsvpDeadline: '1 октября 2027',
+      contactName: 'Малика Каримова',
       contactPhone: '+998 90 000 00 00',
       website: 'www.example-invitation.com',
     },
