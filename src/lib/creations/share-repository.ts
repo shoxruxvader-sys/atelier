@@ -7,6 +7,7 @@ import {
 } from '@/lib/creations/repository';
 import { hashPassword } from '@/lib/security/password';
 import { canAccessCreation } from '@/lib/security/creation-access';
+import { hasWeddingPublishableContent } from '@/lib/invitation/wedding-config';
 import type { CreationConfig } from '@/lib/validation/creation';
 
 export interface ShareLinkRecord {
@@ -72,7 +73,8 @@ export async function publishCreationForGuest(params: {
   ) {
     return { ok: false, reason: 'FORBIDDEN' };
   }
-  if (!creation.config.content.body.trim()) {
+  const isPublishableWedding = hasWeddingPublishableContent(creation.config);
+  if (!creation.config.content.body.trim() && !isPublishableWedding) {
     return { ok: false, reason: 'EMPTY_BODY' };
   }
 

@@ -4,7 +4,11 @@ import React, { useEffect, useRef } from 'react';
 import { useTranslations } from 'next-intl';
 import { Link, usePathname } from '@/i18n/navigation';
 import { useCreation } from '@/features/creation/CreationProvider';
-import { WIZARD_STEPS, getStepNeighbors, type WizardStepKey } from '@/features/creation/wizard-steps';
+import {
+  getStepNeighbors,
+  getWizardStepsForOccasion,
+  type WizardStepKey,
+} from '@/features/creation/wizard-steps';
 
 export function AutosaveIndicator() {
   const t = useTranslations('wizard');
@@ -67,10 +71,11 @@ export function ConflictBanner() {
 export function WizardProgress() {
   const t = useTranslations('wizard.steps');
   const pathname = usePathname();
-  const { creationId } = useCreation();
+  const { creationId, config } = useCreation();
   const query = creationId ? `?draftId=${creationId}` : '';
 
-  const activeIdx = WIZARD_STEPS.findIndex((s) => pathname.endsWith(`/create/${s.key}`));
+  const steps = getWizardStepsForOccasion(config?.occasion);
+  const activeIdx = steps.findIndex((s) => pathname.endsWith(`/create/${s.key}`));
   const railRef = useRef<HTMLElement | null>(null);
   const activeStepRef = useRef<HTMLAnchorElement | null>(null);
 
@@ -93,7 +98,7 @@ export function WizardProgress() {
       className="atelier-nav-scroll w-full overflow-x-auto py-2 snap-x"
     >
       <ol className="relative flex min-w-max items-center gap-1.5 px-1">
-        {WIZARD_STEPS.map((step, idx) => {
+        {steps.map((step, idx) => {
           const active = idx === activeIdx;
           const completed = activeIdx >= 0 && idx < activeIdx;
 
@@ -174,8 +179,8 @@ export function WizardNavigation({
   nextHrefOverride?: string;
 }) {
   const t = useTranslations('wizard');
-  const { creationId } = useCreation();
-  const { prev, next } = getStepNeighbors(currentStep);
+  const { creationId, config } = useCreation();
+  const { prev, next } = getStepNeighbors(currentStep, config?.occasion);
   const query = creationId ? `?draftId=${creationId}` : '';
 
   return (

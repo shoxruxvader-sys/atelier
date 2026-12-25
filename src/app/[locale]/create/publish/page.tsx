@@ -7,6 +7,8 @@ import { useCreation } from '@/features/creation/CreationProvider';
 import { WizardNavigation } from '@/components/creation/WizardChrome';
 import { AncientShareSection } from '@/components/creation/AncientShareSection';
 import { StationeryPreview } from '@/components/stationery/StationeryPreview';
+import { WeddingInvitationLivePreview } from '@/components/invitation/WeddingInvitationLivePreview';
+import { hasWeddingPublishableContent } from '@/lib/invitation/wedding-config';
 
 const CELEBRATION_PETALS = Array.from({ length: 18 }, (_, i) => ({
   id: i,
@@ -72,7 +74,10 @@ export default function PublishStepPage() {
     return <p className="text-sm text-[var(--color-text-secondary)]">{tStatus('loading')}</p>;
   }
 
-  const missingBody = !config.content.body.trim();
+  const isWedding = config.occasion === 'wedding';
+  const missingBody = isWedding
+    ? !hasWeddingPublishableContent(config)
+    : !config.content.body.trim();
 
   const handlePublish = async () => {
     if (!creationId) return;
@@ -322,15 +327,23 @@ export default function PublishStepPage() {
             onUnpublish={handleUnpublish}
           />
         )}
-        {/* Live 9:16 letter background preview inside Publish step (mobile only; desktop shows sticky sidebar) */}
+        {/* Live preview inside Publish step (mobile only; desktop shows sticky sidebar) */}
         <div className="pt-2 lg:hidden">
-          <StationeryPreview
-            config={config}
-            sampleGreeting={t('sampleGreeting')}
-            sampleBody={t('sampleBody')}
-            sampleSignature={t('sampleSignature')}
-            hideEnvelope
-          />
+          {isWedding ? (
+            <WeddingInvitationLivePreview
+              config={config}
+              defaultScene="envelope"
+              variant="sidebar"
+            />
+          ) : (
+            <StationeryPreview
+              config={config}
+              sampleGreeting={t('sampleGreeting')}
+              sampleBody={t('sampleBody')}
+              sampleSignature={t('sampleSignature')}
+              hideEnvelope
+            />
+          )}
         </div>
       </div>
 

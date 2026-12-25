@@ -11,6 +11,7 @@ import React, {
 import { useLocale } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
 import type { CreationConfig } from '@/lib/validation/creation';
+import { buildDefaultWeddingConfig } from '@/lib/invitation/wedding-config';
 import type { AppLocale } from '@/i18n/routing';
 
 export type SaveState = 'idle' | 'unsaved' | 'saving' | 'saved' | 'offline' | 'conflict';
@@ -252,6 +253,15 @@ export function CreationProvider({ children }: { children: React.ReactNode }) {
           music: { ...prev.music, ...patch.music },
           opening: { ...prev.opening, ...patch.opening },
           decorations: patch.decorations ?? prev.decorations,
+          ...(prev.wedding || patch.wedding
+            ? {
+                wedding: {
+                  ...buildDefaultWeddingConfig(patch.locale ?? prev.locale ?? 'en'),
+                  ...prev.wedding,
+                  ...patch.wedding,
+                },
+              }
+            : {}),
         };
         if (creationIdRef.current) {
           try {

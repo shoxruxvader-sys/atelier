@@ -5,6 +5,11 @@ import { DatabaseSync } from 'node:sqlite';
 import { createServiceRoleClient, isSupabaseConfigured } from '@/lib/supabase/server';
 import { canAccessCreation, type CreationActor } from '@/lib/security/creation-access';
 import type { CreationConfig } from '@/lib/validation/creation';
+import {
+  buildDefaultWeddingConfig,
+  buildWeddingSummaryTitle,
+  DEFAULT_WEDDING_ENVELOPE_COLOR,
+} from '@/lib/invitation/wedding-config';
 
 export interface CreationRecord {
   id: string;
@@ -70,11 +75,15 @@ export function buildDefaultConfig(overrides?: {
     (templateId ? TEMPLATE_STATIONERY_PRESETS[templateId] : undefined) ??
     TEMPLATE_STATIONERY_PRESETS['midnight-classic'];
 
+  const isWedding = overrides?.occasion === 'wedding';
+  const locale = overrides?.locale || 'uz';
+  const weddingDefaults = isWedding ? buildDefaultWeddingConfig(locale) : undefined;
+
   return {
     schemaVersion: 1,
     type: 'letter',
     occasion: overrides?.occasion || 'love',
-    locale: overrides?.locale || 'uz',
+    locale,
     design: {
       collectionId,
       templateId,
@@ -83,14 +92,14 @@ export function buildDefaultConfig(overrides?: {
       paperId: preset.paperId ?? 'classic',
       envelopeId: 'classic',
       paperColor: preset.paperColor,
-      envelopeColor: preset.envelopeColor,
+      envelopeColor: isWedding ? DEFAULT_WEDDING_ENVELOPE_COLOR : preset.envelopeColor,
       sealId: preset.sealId,
       fontId: 'cormorant',
     },
     content: {
-      title: '',
+      title: weddingDefaults ? buildWeddingSummaryTitle(weddingDefaults) : '',
       recipient: '',
-      body: '',
+      body: weddingDefaults ? weddingDefaults.message : '',
       signature: '',
     },
     decorations: [],
@@ -103,6 +112,7 @@ export function buildDefaultConfig(overrides?: {
       preset: 'classic-envelope',
       skipAllowed: true,
     },
+    ...(weddingDefaults ? { wedding: weddingDefaults } : {}),
   };
 }
 
@@ -313,6 +323,17 @@ export async function updateCreationWithVersion(params: {
     music: { ...existing.config.music, ...params.configPatch.music },
     opening: { ...existing.config.opening, ...params.configPatch.opening },
     decorations: params.configPatch.decorations ?? existing.config.decorations,
+    ...(existing.config.wedding || params.configPatch.wedding
+      ? {
+          wedding: {
+            ...buildDefaultWeddingConfig(
+              params.configPatch.locale ?? existing.config.locale ?? 'en',
+            ),
+            ...existing.config.wedding,
+            ...params.configPatch.wedding,
+          },
+        }
+      : {}),
   };
 
   const nextVersion = existing.version + 1;

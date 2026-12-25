@@ -12,6 +12,7 @@ export interface InvitationLanguageCopy {
   rsvpScript: string;
   rsvpTitle: string;
   rsvpByTemplate: string;
+  mapLinkLabel?: string;
   date?: string;
   time?: string;
   venueName?: string;
@@ -32,6 +33,7 @@ export interface InvitationContent {
   time: string;
   venueName: string;
   venueAddress: string;
+  mapUrl?: string;
   rsvpDeadline: string;
   contactName: string;
   contactPhone: string;
@@ -77,6 +79,7 @@ export const demoContent: InvitationContent = {
       rsvpScript: 'kindly',
       rsvpTitle: 'RSVP',
       rsvpByTemplate: 'BY {date} TO',
+      mapLinkLabel: 'View on map ↗',
       date: '27 June 2027',
       time: '11:00 - 19:00',
       venueName: 'Grand Garden Hall',
@@ -98,6 +101,7 @@ export const demoContent: InvitationContent = {
       rsvpScript: 'iltimos',
       rsvpTitle: 'JAVOB',
       rsvpByTemplate: '{date} GACHA MUROJAAT UCHUN',
+      mapLinkLabel: 'Xaritada ochish ↗',
       date: '27 iyun 2027',
       time: '11:00 - 19:00',
       venueName: 'Grand Garden Saroyi',
@@ -119,6 +123,7 @@ export const demoContent: InvitationContent = {
       rsvpScript: 'пожалуйста',
       rsvpTitle: 'RSVP',
       rsvpByTemplate: 'ДО {date} ПО КОНТАКТУ',
+      mapLinkLabel: 'Открыть на карте ↗',
       date: '27 июня 2027',
       time: '11:00 - 19:00',
       venueName: 'Зал Grand Garden',

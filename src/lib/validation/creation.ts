@@ -23,6 +23,28 @@ export const decorationElementSchema = z.object({
   zIndex: z.number().int().min(0).max(100),
 });
 
+export const weddingConfigSchema = z.object({
+  brideName: z.string().max(80).default(''),
+  groomName: z.string().max(80).default(''),
+  heading: z.string().max(120).default(''),
+  message: z.string().max(240).default(''),
+  date: z.string().max(80).default(''),
+  time: z.string().max(60).default(''),
+  venueName: z.string().max(120).default(''),
+  venueAddress: z.string().max(200).default(''),
+  mapUrl: z
+    .string()
+    .max(500)
+    .refine((v) => v === '' || isSafeHttpsUrl(v), 'Map link must use https://')
+    .default(''),
+  rsvpContactName: z.string().max(100).default(''),
+  rsvpContactPhone: z.string().max(60).default(''),
+  rsvpDeadline: z.string().max(80).default(''),
+  website: z.string().max(160).default(''),
+});
+
+export type WeddingConfig = z.infer<typeof weddingConfigSchema>;
+
 export const creationConfigSchema = z.object({
   schemaVersion: z.literal(1),
   type: z.literal('letter'),
@@ -63,6 +85,7 @@ export const creationConfigSchema = z.object({
     preset: z.enum(['classic-envelope', 'unfolding-stationery', 'minimal-reveal']).default('classic-envelope'),
     skipAllowed: z.literal(true).default(true),
   }),
+  wedding: weddingConfigSchema.optional(),
 });
 
 export const createCreationSchema = z.object({

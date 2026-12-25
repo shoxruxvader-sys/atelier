@@ -10,6 +10,7 @@ import {
   WizardProgress,
 } from '@/components/creation/WizardChrome';
 import { StationeryPreview } from '@/components/stationery/StationeryPreview';
+import { WeddingInvitationLivePreview } from '@/components/invitation/WeddingInvitationLivePreview';
 
 function StudioBody({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -21,6 +22,9 @@ function StudioBody({ children }: { children: React.ReactNode }) {
     pathname.endsWith('/create/stationery') ||
     pathname.endsWith('/create/editor') ||
     pathname.endsWith('/create/preview');
+
+  const isWedding = config?.occasion === 'wedding';
+  const defaultWeddingScene = pathname.endsWith('/create/content') ? 'names' : 'envelope';
 
   return (
     <div className="mx-auto max-w-6xl px-3.5 py-6 sm:px-6 sm:py-10">
@@ -44,12 +48,20 @@ function StudioBody({ children }: { children: React.ReactNode }) {
 
       {!isWideStep && config && showMobilePreview && (
         <div className="collage-board mb-6 lg:hidden p-5">
-          <StationeryPreview
-            config={config}
-            sampleGreeting={t('sampleGreeting')}
-            sampleBody={t('sampleBody')}
-            sampleSignature={t('sampleSignature')}
-          />
+          {isWedding ? (
+            <WeddingInvitationLivePreview
+              config={config}
+              defaultScene={defaultWeddingScene}
+              variant="sidebar"
+            />
+          ) : (
+            <StationeryPreview
+              config={config}
+              sampleGreeting={t('sampleGreeting')}
+              sampleBody={t('sampleBody')}
+              sampleSignature={t('sampleSignature')}
+            />
+          )}
         </div>
       )}
 
@@ -66,12 +78,20 @@ function StudioBody({ children }: { children: React.ReactNode }) {
             <p className="font-label-sans mb-3 text-center text-[11px] uppercase tracking-[0.24em] text-[var(--color-accent-gold)]">
               {t('livePreviewLabel')}
             </p>
-            <StationeryPreview
-              config={config}
-              sampleGreeting={t('sampleGreeting')}
-              sampleBody={t('sampleBody')}
-              sampleSignature={t('sampleSignature')}
-            />
+            {isWedding ? (
+              <WeddingInvitationLivePreview
+                config={config}
+                defaultScene={defaultWeddingScene}
+                variant="sidebar"
+              />
+            ) : (
+              <StationeryPreview
+                config={config}
+                sampleGreeting={t('sampleGreeting')}
+                sampleBody={t('sampleBody')}
+                sampleSignature={t('sampleSignature')}
+              />
+            )}
           </aside>
         </div>
       )}

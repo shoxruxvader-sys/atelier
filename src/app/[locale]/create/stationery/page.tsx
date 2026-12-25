@@ -7,6 +7,8 @@ import { WizardNavigation } from '@/components/creation/WizardChrome';
 import { useStickerFocus } from '@/components/creation/useStickerFocus';
 import { PAPER_COLORS, StationeryPreview } from '@/components/stationery/StationeryPreview';
 import { LETTER_BACKGROUNDS } from '@/components/stationery/letter-backgrounds';
+import { WeddingInvitationLivePreview } from '@/components/invitation/WeddingInvitationLivePreview';
+import { DEFAULT_WEDDING_ENVELOPE_COLOR } from '@/lib/invitation/wedding-config';
 
 const PAPER_STYLES = [
   { id: 'classic', labelKey: 'paperClassic' },
@@ -41,6 +43,8 @@ export default function StationeryStepPage() {
     return <p className="text-sm text-[var(--color-text-secondary)]">{tStatus('loading')}</p>;
   }
 
+  const isWedding = config.occasion === 'wedding';
+
   return (
     <div>
       <h1 className="font-script-accent text-4xl text-[var(--color-text-primary)] sm:text-5xl">
@@ -50,115 +54,120 @@ export default function StationeryStepPage() {
 
       <div className="mt-6 grid gap-8 lg:grid-cols-[1.15fr_0.85fr] lg:items-start">
         <div className={`space-y-6 ${focusedId ? 'collage-board--focusing' : ''}`}>
-          {/* Paper style polaroid stickers (classic + 4 floral backgrounds) */}
-          <div>
-            <label className="font-label-sans block text-[11px] uppercase tracking-[0.2em] text-[var(--color-accent-gold)]">
-              {t('paperLabel')}
-            </label>
-            <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
-              {PAPER_STYLES.map((p, idx) => {
-                const active = (config.stationery.paperId ?? 'classic') === p.id;
-                const key = `paper-${p.id}`;
-                return (
-                  <button
-                    key={p.id}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => {
-                      triggerFocus(key);
-                      updateConfig({ stationery: { ...config.stationery, paperId: p.id } });
-                    }}
-                    style={{
-                      ['--sticker-rot' as string]: idx % 2 === 0 ? '-2deg' : '2deg',
-                      ['--drop-delay' as string]: `${idx * 60}ms`,
-                    }}
-                    className={`sticker-base sticker-polaroid sticker-drop min-h-[78px] text-center cursor-pointer ${
-                      active ? 'sticker-selected' : ''
-                    } ${focusedId === key ? 'sticker-zooming' : ''}`}
-                  >
-                    <div
-                      className="mx-auto mb-2 h-14 w-full rounded-[2px] border border-[var(--color-gold)]/45 bg-[#f1e6d6]"
-                      style={{
-                        backgroundImage:
-                          p.id === 'ruled'
-                            ? 'repeating-linear-gradient(transparent, transparent 6px, rgba(45,24,28,0.16) 7px)'
-                            : undefined,
-                        borderStyle: p.id === 'lace' ? 'dashed' : 'solid',
-                      }}
-                    />
-                    <span className="font-label-sans text-xs font-medium">{t(p.labelKey)}</span>
-                  </button>
-                );
-              })}
+          {/* Paper style & tone pickers (classic letters only; wedding keeps its ivory butterfly card) */}
+          {!isWedding && (
+            <>
+              {/* Paper style polaroid stickers (classic + 4 floral backgrounds) */}
+              <div>
+                <label className="font-label-sans block text-[11px] uppercase tracking-[0.2em] text-[var(--color-accent-gold)]">
+                  {t('paperLabel')}
+                </label>
+                <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                  {PAPER_STYLES.map((p, idx) => {
+                    const active = (config.stationery.paperId ?? 'classic') === p.id;
+                    const key = `paper-${p.id}`;
+                    return (
+                      <button
+                        key={p.id}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => {
+                          triggerFocus(key);
+                          updateConfig({ stationery: { ...config.stationery, paperId: p.id } });
+                        }}
+                        style={{
+                          ['--sticker-rot' as string]: idx % 2 === 0 ? '-2deg' : '2deg',
+                          ['--drop-delay' as string]: `${idx * 60}ms`,
+                        }}
+                        className={`sticker-base sticker-polaroid sticker-drop min-h-[78px] text-center cursor-pointer ${
+                          active ? 'sticker-selected' : ''
+                        } ${focusedId === key ? 'sticker-zooming' : ''}`}
+                      >
+                        <div
+                          className="mx-auto mb-2 h-14 w-full rounded-[2px] border border-[var(--color-gold)]/45 bg-[#f1e6d6]"
+                          style={{
+                            backgroundImage:
+                              p.id === 'ruled'
+                                ? 'repeating-linear-gradient(transparent, transparent 6px, rgba(45,24,28,0.16) 7px)'
+                                : undefined,
+                            borderStyle: p.id === 'lace' ? 'dashed' : 'solid',
+                          }}
+                        />
+                        <span className="font-label-sans text-xs font-medium">{t(p.labelKey)}</span>
+                      </button>
+                    );
+                  })}
 
-              {LETTER_BACKGROUNDS.map((bg, idx) => {
-                const active = (config.stationery.paperId ?? 'classic') === bg.id;
-                const key = `paper-${bg.id}`;
-                return (
-                  <button
-                    key={bg.id}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => {
-                      triggerFocus(key);
-                      updateConfig({ stationery: { ...config.stationery, paperId: bg.id } });
-                    }}
-                    style={{
-                      ['--sticker-rot' as string]: idx % 2 === 0 ? '2deg' : '-2deg',
-                      ['--drop-delay' as string]: `${(idx + 4) * 60}ms`,
-                    }}
-                    className={`sticker-base sticker-polaroid sticker-drop min-h-[118px] text-center cursor-pointer ${
-                      active ? 'sticker-selected' : ''
-                    } ${focusedId === key ? 'sticker-zooming' : ''}`}
-                  >
-                    <div className="mx-auto mb-2 aspect-[9/16] max-h-24 w-full overflow-hidden rounded-[2px] border border-[var(--color-gold)]/45 bg-[#3a0508]">
-                      <img
-                        src={bg.imageUrl}
-                        alt={t(bg.labelKey)}
-                        className="h-full w-full object-cover object-center"
-                      />
-                    </div>
-                    <span className="font-label-sans block text-xs font-medium leading-tight">
-                      {t(bg.labelKey)}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
+                  {LETTER_BACKGROUNDS.map((bg, idx) => {
+                    const active = (config.stationery.paperId ?? 'classic') === bg.id;
+                    const key = `paper-${bg.id}`;
+                    return (
+                      <button
+                        key={bg.id}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => {
+                          triggerFocus(key);
+                          updateConfig({ stationery: { ...config.stationery, paperId: bg.id } });
+                        }}
+                        style={{
+                          ['--sticker-rot' as string]: idx % 2 === 0 ? '2deg' : '-2deg',
+                          ['--drop-delay' as string]: `${(idx + 4) * 60}ms`,
+                        }}
+                        className={`sticker-base sticker-polaroid sticker-drop min-h-[118px] text-center cursor-pointer ${
+                          active ? 'sticker-selected' : ''
+                        } ${focusedId === key ? 'sticker-zooming' : ''}`}
+                      >
+                        <div className="mx-auto mb-2 aspect-[9/16] max-h-24 w-full overflow-hidden rounded-[2px] border border-[var(--color-gold)]/45 bg-[#3a0508]">
+                          <img
+                            src={bg.imageUrl}
+                            alt={t(bg.labelKey)}
+                            className="h-full w-full object-cover object-center"
+                          />
+                        </div>
+                        <span className="font-label-sans block text-xs font-medium leading-tight">
+                          {t(bg.labelKey)}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
 
-          {/* Paper color swatch stickers */}
-          <div>
-            <label className="font-label-sans block text-[11px] uppercase tracking-[0.2em] text-[var(--color-accent-gold)]">
-              {t('paperColorLabel')}
-            </label>
-            <div className="mt-2.5 flex flex-wrap gap-2.5">
-              {PAPER_COLORS.map((c, idx) => {
-                const active =
-                  (config.stationery.paperColor ?? '#F4ECDD').toLowerCase() === c.hex.toLowerCase();
-                return (
-                  <button
-                    key={c.hex}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() =>
-                      updateConfig({ stationery: { ...config.stationery, paperColor: c.hex } })
-                    }
-                    style={{ ['--sticker-rot' as string]: idx % 2 === 0 ? '-1.5deg' : '1.5deg' }}
-                    className={`sticker-base sticker-scallop font-label-sans inline-flex min-h-[44px] items-center gap-2 px-3.5 py-2 text-xs cursor-pointer ${
-                      active ? 'sticker-selected' : ''
-                    }`}
-                  >
-                    <span
-                      className="h-4 w-4 rounded-full border border-black/25 shadow-inner"
-                      style={{ backgroundColor: c.hex }}
-                    />
-                    {t(c.labelKey)}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
+              {/* Paper color swatch stickers */}
+              <div>
+                <label className="font-label-sans block text-[11px] uppercase tracking-[0.2em] text-[var(--color-accent-gold)]">
+                  {t('paperColorLabel')}
+                </label>
+                <div className="mt-2.5 flex flex-wrap gap-2.5">
+                  {PAPER_COLORS.map((c, idx) => {
+                    const active =
+                      (config.stationery.paperColor ?? '#F4ECDD').toLowerCase() === c.hex.toLowerCase();
+                    return (
+                      <button
+                        key={c.hex}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() =>
+                          updateConfig({ stationery: { ...config.stationery, paperColor: c.hex } })
+                        }
+                        style={{ ['--sticker-rot' as string]: idx % 2 === 0 ? '-1.5deg' : '1.5deg' }}
+                        className={`sticker-base sticker-scallop font-label-sans inline-flex min-h-[44px] items-center gap-2 px-3.5 py-2 text-xs cursor-pointer ${
+                          active ? 'sticker-selected' : ''
+                        }`}
+                      >
+                        <span
+                          className="h-4 w-4 rounded-full border border-black/25 shadow-inner"
+                          style={{ backgroundColor: c.hex }}
+                        />
+                        {t(c.labelKey)}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </>
+          )}
 
           {/* Envelope color swatch stickers */}
           <div>
@@ -168,8 +177,10 @@ export default function StationeryStepPage() {
             <div className="mt-2.5 flex flex-wrap gap-2.5">
               {ENVELOPE_COLORS.map((c, idx) => {
                 const active =
-                  (config.stationery.envelopeColor ?? '#1B2438').toLowerCase() ===
-                  c.hex.toLowerCase();
+                  (
+                    config.stationery.envelopeColor ??
+                    (isWedding ? DEFAULT_WEDDING_ENVELOPE_COLOR : '#1B2438')
+                  ).toLowerCase() === c.hex.toLowerCase();
                 return (
                   <button
                     key={c.hex}
@@ -257,12 +268,20 @@ export default function StationeryStepPage() {
           <p className="font-label-sans mb-3 text-center text-[11px] uppercase tracking-[0.24em] text-[var(--color-accent-gold)]">
             {t('livePreviewLabel')}
           </p>
-          <StationeryPreview
-            config={config}
-            sampleGreeting={t('sampleGreeting')}
-            sampleBody={t('sampleBody')}
-            sampleSignature={t('sampleSignature')}
-          />
+          {isWedding ? (
+            <WeddingInvitationLivePreview
+              config={config}
+              defaultScene="envelope"
+              variant="sidebar"
+            />
+          ) : (
+            <StationeryPreview
+              config={config}
+              sampleGreeting={t('sampleGreeting')}
+              sampleBody={t('sampleBody')}
+              sampleSignature={t('sampleSignature')}
+            />
+          )}
         </aside>
       </div>
 

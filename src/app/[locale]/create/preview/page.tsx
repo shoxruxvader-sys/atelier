@@ -5,6 +5,8 @@ import { useTranslations } from 'next-intl';
 import { useCreation } from '@/features/creation/CreationProvider';
 import { WizardNavigation } from '@/components/creation/WizardChrome';
 import { LetterExperience } from '@/components/recipient/LetterExperience';
+import { WeddingInvitationLivePreview } from '@/components/invitation/WeddingInvitationLivePreview';
+import { hasWeddingPublishableContent } from '@/lib/invitation/wedding-config';
 
 export default function PreviewStepPage() {
   const t = useTranslations('wizard');
@@ -15,7 +17,10 @@ export default function PreviewStepPage() {
     return <p className="text-sm text-[var(--color-text-secondary)]">{tStatus('loading')}</p>;
   }
 
-  const missingBody = !config.content.body.trim();
+  const isWedding = config.occasion === 'wedding';
+  const missingBody = isWedding
+    ? !hasWeddingPublishableContent(config)
+    : !config.content.body.trim();
 
   return (
     <div>
@@ -31,7 +36,15 @@ export default function PreviewStepPage() {
       )}
 
       <div className="mt-6 rounded-[24px] border border-dashed border-[var(--color-gold)]/60 bg-[var(--color-surface-muted)]/30 p-3 sm:p-6">
-        <LetterExperience config={config} isPreview />
+        {isWedding ? (
+          <WeddingInvitationLivePreview
+            config={config}
+            defaultScene="envelope"
+            variant="full"
+          />
+        ) : (
+          <LetterExperience config={config} isPreview />
+        )}
       </div>
 
       <WizardNavigation currentStep="preview" />

@@ -7,6 +7,11 @@ import { WizardNavigation } from '@/components/creation/WizardChrome';
 import { useStickerFocus } from '@/components/creation/useStickerFocus';
 import type { OccasionItem } from '@/lib/catalog/repository';
 import type { AppLocale } from '@/i18n/routing';
+import {
+  buildDefaultWeddingConfig,
+  buildWeddingSummaryTitle,
+  DEFAULT_WEDDING_ENVELOPE_COLOR,
+} from '@/lib/invitation/wedding-config';
 
 const ROTATIONS = ['-3deg', '2.5deg', '-2deg', '3.5deg', '2deg', '-3.5deg', '1.8deg', '-2.4deg'];
 const DURATIONS = ['5.8s', '6.9s', '7.4s', '6.1s', '7.8s', '5.5s', '6.6s', '7.1s'];
@@ -56,7 +61,26 @@ export default function OccasionStepPage() {
               aria-pressed={selected}
               onClick={() => {
                 triggerFocus(occ.id);
-                updateConfig({ occasion: occ.slug });
+                if (occ.slug === 'wedding') {
+                  const weddingDefaults = config.wedding ?? buildDefaultWeddingConfig(locale);
+                  updateConfig({
+                    occasion: occ.slug,
+                    wedding: weddingDefaults,
+                    stationery: {
+                      ...config.stationery,
+                      envelopeColor: config.wedding
+                        ? config.stationery.envelopeColor
+                        : DEFAULT_WEDDING_ENVELOPE_COLOR,
+                    },
+                    content: {
+                      ...config.content,
+                      title: config.content.title || buildWeddingSummaryTitle(weddingDefaults),
+                      body: config.content.body || weddingDefaults.message,
+                    },
+                  });
+                } else {
+                  updateConfig({ occasion: occ.slug });
+                }
               }}
               style={{
                 ['--sticker-rot' as string]: rot,
@@ -82,11 +106,7 @@ export default function OccasionStepPage() {
       <WizardNavigation
         currentStep="occasion"
         nextHrefOverride={
-          config.occasion === 'birthday'
-            ? '/create/birthday'
-            : config.occasion === 'wedding'
-              ? '/invitation'
-              : undefined
+          config.occasion === 'birthday' ? '/create/birthday' : undefined
         }
       />
     </div>
