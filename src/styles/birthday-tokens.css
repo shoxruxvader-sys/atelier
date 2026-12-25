@@ -323,7 +323,7 @@ body:has(.bday-vintage-dialog[open]) {
   touch-action: pan-x;
 }
 
-/* Inline embedded 9:16 card version for classic letters & /create/music */
+/* Standalone Burgundy Glass Player Card (classic letters & /create/music — no outer floral background) */
 .bday-vintage-card {
   --vp-panel-base: #501116;
   --vp-panel-deep: #3b0d12;
@@ -337,14 +337,44 @@ body:has(.bday-vintage-dialog[open]) {
 
   position: relative;
   width: 100%;
-  aspect-ratio: 9 / 16;
+  border-radius: 26px;
+  padding: 18px 18px 20px;
+  box-sizing: border-box;
   overflow: hidden;
-  border-radius: 20px;
-  background: #1b080b;
   container-type: inline-size;
   user-select: none;
-  box-shadow: 0 22px 54px rgba(18, 2, 7, 0.52);
-  border: 1px solid rgba(197, 163, 107, 0.35);
+  background:
+    radial-gradient(ellipse at 20% 0%, rgba(128, 34, 46, 0.42) 0%, transparent 55%),
+    linear-gradient(162deg, #56131a 0%, #3e0d13 42%, #29070c 78%, #180407 100%);
+  border: 1px solid rgba(197, 163, 107, 0.68);
+  box-shadow:
+    inset 0 0 30px rgba(20, 4, 7, 0.72),
+    inset 0 1px 0 rgba(229, 201, 141, 0.28),
+    0 22px 52px rgba(15, 3, 6, 0.56);
+}
+
+.bday-vintage-card::before {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border-radius: 21px;
+  border: 1px solid rgba(184, 122, 130, 0.42);
+  pointer-events: none;
+}
+
+.bday-vintage-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(
+    135deg,
+    rgba(229, 201, 141, 0.08) 0%,
+    rgba(116, 33, 42, 0.04) 25%,
+    transparent 50%,
+    rgba(18, 4, 7, 0.24) 100%
+  );
+  pointer-events: none;
 }
 
 html[lang="ru"] .bday-vintage-card {
@@ -354,6 +384,45 @@ html[lang="ru"] .bday-vintage-card {
 .bday-vintage-card :where(button, label, [role="slider"]):focus-visible {
   outline: 2px solid var(--vp-champagne);
   outline-offset: 2px;
+}
+
+.bday-vintage-cassette-window {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  margin-top: 12px;
+  overflow: hidden;
+  border-radius: 14px;
+  background: #140407;
+  border: 1px solid rgba(197, 163, 107, 0.28);
+  box-shadow:
+    inset 0 0 22px rgba(10, 2, 4, 0.78),
+    0 6px 16px rgba(10, 2, 4, 0.45);
+}
+
+.bday-vintage-window-reel {
+  position: absolute;
+  width: 15.2%;
+  aspect-ratio: 1 / 1;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .bday-vintage-window-reel-idle {
+    animation: bday-cassette-reel-spin 12s linear infinite;
+  }
+
+  .bday-vintage-window-reel-playing {
+    animation: bday-cassette-reel-spin 3.4s linear infinite;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bday-vintage-window-reel-idle,
+  .bday-vintage-window-reel-playing {
+    animation: none !important;
+  }
 }
 
 .bday-vintage-panel {
