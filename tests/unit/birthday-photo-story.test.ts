@@ -379,4 +379,28 @@ describe('Birthday Photo-Story — Security, Limits, EXIF, Countdown & Storage D
     expect(cassette720.size).toBeLessThanOrEqual(350 * 1024);
     expect(cassette1440.size).toBeLessThanOrEqual(700 * 1024);
   });
+
+  it('accepts uploaded audio media:<uuid> track keys in Birthday playlist validation and persistence', async () => {
+    const { getBirthdayTrackById, updateBirthdayLetterSchema } = await import(
+      '@/lib/validation/birthday'
+    );
+    const uploadedKey = 'media:11111111-2222-3333-4444-555555555555';
+    const parsed = updateBirthdayLetterSchema.safeParse({
+      musicTrackIds: [uploadedKey],
+    });
+    expect(parsed.success).toBe(true);
+
+    const resolved = getBirthdayTrackById(uploadedKey);
+    expect(resolved).toMatchObject({
+      id: uploadedKey,
+      src: '/api/v1/media/11111111-2222-3333-4444-555555555555',
+      labelKey: 'trackUploadedAudio',
+      isUploaded: true,
+    });
+
+    const badParsed = updateBirthdayLetterSchema.safeParse({
+      musicTrackIds: ['media:not-a-valid-uuid'],
+    });
+    expect(badParsed.success).toBe(false);
+  });
 });

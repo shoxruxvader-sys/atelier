@@ -9,7 +9,6 @@ import {
   BIRTHDAY_MAX_PHOTOS,
   BIRTHDAY_MAX_TRACKS,
   BIRTHDAY_MIN_PHOTOS,
-  BIRTHDAY_MUSIC_TRACKS,
   getBirthdayTrackById,
   type BirthdayPlayerStyle,
 } from '@/lib/validation/birthday';
@@ -19,6 +18,7 @@ import {
 } from '@/lib/birthday/image-processor';
 import { BirthdayTopBar } from '@/components/birthday/BirthdayTopBar';
 import { BirthdayPhotoStoryRecipient } from '@/components/birthday/BirthdayPhotoStoryRecipient';
+import { CassetteTapeUploadDeck } from '@/components/birthday/CassetteTapeUploadDeck';
 import type { BirthdayStoryPhoto } from '@/components/birthday/BirthdayStoryPrimitives';
 
 interface BirthdayLetterState {
@@ -421,52 +421,38 @@ export function BirthdayCreatorStudio() {
     }
   };
 
-  const updatePlaylist = (nextTrackIds: string[]) => {
-    const clean = [...new Set(nextTrackIds)].slice(0, BIRTHDAY_MAX_TRACKS);
-    setLetter((prev) => {
-      if (!prev) return prev;
-      const next: BirthdayLetterState = {
-        ...prev,
-        musicTrackId: clean[0] ?? null,
-        musicTrackIds: clean,
-      };
-      if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current);
-      saveTimerRef.current = window.setTimeout(() => {
-        void persistLetterPatch(next.id, {
-          recipientName: next.recipientName,
-          senderName: next.senderName,
-          birthdayDate: next.birthdayDate,
-          wishText: next.wishText,
-          musicTrackId: next.musicTrackId,
-          musicTrackIds: next.musicTrackIds,
-          playerStyle: next.playerStyle,
-          locale: next.locale,
-        });
-      }, 300);
-      return next;
-    });
-  };
-
-  const togglePlaylistTrack = (trackId: string) => {
-    if (!letter) return;
-    const exists = letter.musicTrackIds.includes(trackId);
-    if (exists) {
-      updatePlaylist(letter.musicTrackIds.filter((id) => id !== trackId));
-    } else if (letter.musicTrackIds.length < BIRTHDAY_MAX_TRACKS) {
-      updatePlaylist([...letter.musicTrackIds, trackId]);
-    }
-  };
-
-  const movePlaylistTrack = (trackId: string, delta: -1 | 1) => {
-    if (!letter) return;
-    const idx = letter.musicTrackIds.indexOf(trackId);
-    const target = idx + delta;
-    if (idx < 0 || target < 0 || target >= letter.musicTrackIds.length) return;
-    const next = [...letter.musicTrackIds];
-    const [moved] = next.splice(idx, 1);
-    next.splice(target, 0, moved);
-    updatePlaylist(next);
-  };
+  const updatePlaylist = useCallback(
+    (nextTrackIds: string[]) => {
+      const clean = [...new Set(nextTrackIds)].slice(0, BIRTHDAY_MAX_TRACKS);
+      if (previewTrackId && !clean.includes(previewTrackId)) {
+        sampleAudioRef.current?.pause();
+        setPreviewTrackId(null);
+      }
+      setLetter((prev) => {
+        if (!prev) return prev;
+        const next: BirthdayLetterState = {
+          ...prev,
+          musicTrackId: clean[0] ?? null,
+          musicTrackIds: clean,
+        };
+        if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current);
+        saveTimerRef.current = window.setTimeout(() => {
+          void persistLetterPatch(next.id, {
+            recipientName: next.recipientName,
+            senderName: next.senderName,
+            birthdayDate: next.birthdayDate,
+            wishText: next.wishText,
+            musicTrackId: next.musicTrackId,
+            musicTrackIds: next.musicTrackIds,
+            playerStyle: next.playerStyle,
+            locale: next.locale,
+          });
+        }, 250);
+        return next;
+      });
+    },
+    [persistLetterPatch, previewTrackId],
+  );
 
   const toggleSampleTrack = (trackId: string) => {
     const el = sampleAudioRef.current;
@@ -649,7 +635,7 @@ export function BirthdayCreatorStudio() {
 
   return (
     <div
-      className="bday-theme min-h-screen w-full overflow-x-hidden bg-[#25060F] text-[#F6ECD9]"
+      className="bday-theme bday-studio-canvas min-h-screen w-full overflow-x-hidden text-[#F6ECD9]"
       data-testid="birthday-creator-studio"
     >
       <audio
@@ -675,16 +661,34 @@ export function BirthdayCreatorStudio() {
               ? t('creatorDraftBy', { sender: letter.senderName.trim() })
               : t('creatorSubtitle')}
           </p>
+          <div
+            aria-hidden="true"
+            className="mx-auto mt-3.5 flex max-w-[200px] items-center justify-center gap-3 text-[#E5C98D]/65"
+          >
+            <span className="h-px flex-1 bg-gradient-to-r from-transparent to-[#E5C98D]/55" />
+            <span className="text-[11px]">✦</span>
+            <span className="h-px flex-1 bg-gradient-to-l from-transparent to-[#E5C98D]/55" />
+          </div>
         </div>
 
         {/* Two-column layout on desktop (1440px), stacked mobile-first (320px / 375px) */}
-        <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(310px,390px)_1fr] lg:items-start">
+        <div className="mt-7 grid gap-7 lg:grid-cols-[minmax(310px,390px)_1fr] lg:items-start">
           {/* LEFT / TOP: Figma 01 Creator · Assemble Cream Parchment Card */}
           <div className="mx-auto w-full max-w-[390px] space-y-5 lg:sticky lg:top-6">
-            <section className="rounded-[12px] bg-[#F6ECD9] p-4 text-[#4A0F1F] shadow-[0_18px_40px_rgba(8,1,4,0.55)] sm:p-5">
+            <section className="bday-parchment-sheet p-5 text-[#4A0F1F] sm:p-6">
+              {/* Engraved archival letterpress header */}
+              <div
+                aria-hidden="true"
+                className="mb-3 flex items-center justify-between border-b border-[#8A1A38]/15 pb-2 text-[9px] tracking-[0.24em] text-[#7D4B3B]/80 uppercase"
+              >
+                <span className="bday-sans">ATELIER · ARCHIVE</span>
+                <span className="text-[#8A1A38]/60">❖</span>
+                <span className="bday-sans">FOLIO N° 01</span>
+              </div>
+
               {/* KIMGA / KIMDAN side-by-side inset boxes */}
               <div className="grid grid-cols-2 gap-2.5">
-                <div className="rounded-[8px] bg-[#E9DAC1] px-3 py-2.5">
+                <div className="rounded-[8px] border border-[#B5894A]/20 bg-[#E9DAC1] px-2.5 py-2.5 sm:px-3">
                   <label
                     htmlFor={recipientId}
                     className="bday-sans block text-[10px] font-medium uppercase tracking-[0.16em] text-[#6F4B3C]"
@@ -700,11 +704,11 @@ export function BirthdayCreatorStudio() {
                     onChange={(e) => patchField('recipientName', e.target.value)}
                     placeholder={t('fieldToPlaceholder')}
                     data-testid="birthday-recipient-name-input"
-                    className="bday-script mt-0.5 w-full bg-transparent text-[22px] leading-snug text-[#4A0F1F] placeholder:text-[#6F4B3C]/55"
+                    className="bday-script mt-0.5 w-full bg-transparent text-[17px] leading-snug text-[#4A0F1F] placeholder:text-[#6F4B3C]/60 sm:text-[19px]"
                   />
                 </div>
 
-                <div className="rounded-[8px] bg-[#E9DAC1] px-3 py-2.5">
+                <div className="rounded-[8px] border border-[#B5894A]/20 bg-[#E9DAC1] px-2.5 py-2.5 sm:px-3">
                   <label
                     htmlFor={senderId}
                     className="bday-sans block text-[10px] font-medium uppercase tracking-[0.16em] text-[#6F4B3C]"
@@ -720,7 +724,7 @@ export function BirthdayCreatorStudio() {
                     onChange={(e) => patchField('senderName', e.target.value)}
                     placeholder={t('fieldFromPlaceholder')}
                     data-testid="birthday-sender-name-input"
-                    className="bday-script mt-0.5 w-full bg-transparent text-[22px] leading-snug text-[#4A0F1F] placeholder:text-[#6F4B3C]/55"
+                    className="bday-script mt-0.5 w-full bg-transparent text-[17px] leading-snug text-[#4A0F1F] placeholder:text-[#6F4B3C]/60 sm:text-[19px]"
                   />
                 </div>
               </div>
@@ -800,7 +804,7 @@ export function BirthdayCreatorStudio() {
                   setPreviewOpen(true);
                 }}
                 data-testid="birthday-preview-btn"
-                className="bday-serif min-h-[50px] w-full cursor-pointer rounded-full bg-[#E3B866] px-6 py-3 text-[20px] font-medium text-[#25060F] shadow-[0_10px_24px_rgba(8,1,4,0.45)] hover:opacity-95"
+                className="bday-serif bday-brass-cta min-h-[50px] w-full cursor-pointer rounded-full px-6 py-3 text-[20px] font-medium text-[#25060F]"
               >
                 {t('previewBtn')}
               </button>
@@ -810,10 +814,14 @@ export function BirthdayCreatorStudio() {
             </div>
           </div>
 
-          {/* RIGHT / BOTTOM: Photos (4-10), Music, Passcode, Publish, Replies */}
+          {/* RIGHT / BOTTOM: Photos (4-10), Analog Audio Upload Deck, Passcode, Publish, Replies */}
           <div className="space-y-6">
             {/* 1. Photo Story Uploader & Reorder */}
-            <section className="rounded-[12px] border border-[#E3B866]/30 bg-[#350A16] p-4 sm:p-5">
+            <section className="bday-ledger-panel p-5 sm:p-6">
+              <p className="bday-sans mb-2 flex items-center gap-2 text-[10px] font-medium uppercase tracking-[0.24em] text-[#E5C98D]/80">
+                <span aria-hidden="true">✦</span>
+                <span>{t('studioChapterPhotos')}</span>
+              </p>
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h2 className="bday-serif text-[22px] text-[#F6ECD9]">
@@ -840,7 +848,7 @@ export function BirthdayCreatorStudio() {
                     className={`bday-sans inline-flex min-h-[44px] items-center rounded-full px-4 py-2 text-xs font-semibold uppercase tracking-[0.14em] ${
                       photos.length >= BIRTHDAY_MAX_PHOTOS
                         ? 'cursor-not-allowed bg-[#E3B866]/35 text-[#F6ECD9]/60'
-                        : 'cursor-pointer bg-[#E3B866] text-[#25060F] hover:opacity-95'
+                        : 'bday-brass-cta cursor-pointer text-[#25060F]'
                     }`}
                   >
                     + {t('uploadBtn')}
@@ -1007,10 +1015,14 @@ export function BirthdayCreatorStudio() {
               )}
             </section>
 
-            {/* 2. Optional Vinyl Playlist (1–5 ordered tracks, or none) */}
-            <section className="rounded-[12px] border border-[#E3B866]/30 bg-[#350A16] p-4 sm:p-5">
+            {/* 2. Personal Analog Audio Upload Deck (up to 5 uploaded files, zero generic presets) */}
+            <section className="bday-ledger-panel p-5 sm:p-6">
+              <p className="bday-sans mb-2 flex items-center gap-2 text-[10px] font-medium uppercase tracking-[0.24em] text-[#E5C98D]/80">
+                <span aria-hidden="true">✦</span>
+                <span>{t('studioChapterMusic')}</span>
+              </p>
               <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h2 className="bday-serif text-[22px] text-[#F6ECD9]">{t('musicHeading')}</h2>
+                <h2 className="bday-serif text-[23px] text-[#F6ECD9]">{t('musicUploadHeading')}</h2>
                 <span className="bday-sans text-[11px] uppercase tracking-[0.14em] text-[#EAC47B]">
                   {t('musicSelectedCount', {
                     count: letter.musicTrackIds.length,
@@ -1018,104 +1030,15 @@ export function BirthdayCreatorStudio() {
                   })}
                 </span>
               </div>
-              <p className="mt-1 text-sm text-[#F0D9C8]/85">{t('musicHint')}</p>
+              <p className="mt-1 text-sm text-[#F0D9C8]/85">{t('musicUploadHint')}</p>
 
-              <div className="mt-3 space-y-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    sampleAudioRef.current?.pause();
-                    setPreviewTrackId(null);
-                    updatePlaylist([]);
-                  }}
-                  aria-pressed={letter.musicTrackIds.length === 0}
-                  data-testid="birthday-music-none"
-                  className={`bday-serif flex min-h-[44px] w-full cursor-pointer items-center justify-between rounded-[8px] border px-3.5 py-2 text-left text-[16px] ${
-                    letter.musicTrackIds.length === 0
-                      ? 'border-[#E3B866] bg-[#4A0F1F] text-[#F6ECD9]'
-                      : 'border-[#E3B866]/25 bg-[#25060F]/70 text-[#F0D9C8]/85'
-                  }`}
-                >
-                  <span>{t('musicNone')}</span>
-                </button>
-
-                {BIRTHDAY_MUSIC_TRACKS.map((track) => {
-                  const pos = letter.musicTrackIds.indexOf(track.id);
-                  const selected = pos >= 0;
-                  const samplePlaying = previewTrackId === track.id;
-                  const atMax = !selected && letter.musicTrackIds.length >= BIRTHDAY_MAX_TRACKS;
-                  return (
-                    <div
-                      key={track.id}
-                      className={`flex min-h-[44px] items-center justify-between gap-2 rounded-[8px] border px-3 py-1.5 ${
-                        selected
-                          ? 'border-[#E3B866] bg-[#4A0F1F]'
-                          : 'border-[#E3B866]/25 bg-[#25060F]/70'
-                      }`}
-                    >
-                      <button
-                        type="button"
-                        disabled={atMax}
-                        onClick={() => togglePlaylistTrack(track.id)}
-                        aria-pressed={selected}
-                        data-testid={`birthday-music-${track.id}`}
-                        className={`bday-serif flex flex-1 items-center gap-2.5 text-left text-[16px] ${
-                          atMax
-                            ? 'cursor-not-allowed text-[#F0D9C8]/45'
-                            : 'cursor-pointer text-[#F6ECD9]'
-                        }`}
-                      >
-                        <span
-                          aria-hidden="true"
-                          className={`bday-sans inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-[11px] font-semibold ${
-                            selected
-                              ? 'border-[#E3B866] bg-[#E3B866] text-[#25060F]'
-                              : 'border-[#E3B866]/45 text-[#EAC47B]'
-                          }`}
-                        >
-                          {selected ? pos + 1 : '+'}
-                        </span>
-                        <span className="truncate">{t(track.labelKey)}</span>
-                      </button>
-
-                      <div className="flex shrink-0 items-center gap-1">
-                        {selected && letter.musicTrackIds.length > 1 && (
-                          <>
-                            <button
-                              type="button"
-                              disabled={pos === 0}
-                              onClick={() => movePlaylistTrack(track.id, -1)}
-                              aria-label={t('musicOrderUp')}
-                              data-testid={`birthday-music-up-${track.id}`}
-                              className="bday-sans min-h-[32px] min-w-[32px] cursor-pointer rounded-full border border-[#E3B866]/45 text-[11px] text-[#F6ECD9] disabled:opacity-30"
-                            >
-                              ↑
-                            </button>
-                            <button
-                              type="button"
-                              disabled={pos === letter.musicTrackIds.length - 1}
-                              onClick={() => movePlaylistTrack(track.id, 1)}
-                              aria-label={t('musicOrderDown')}
-                              data-testid={`birthday-music-down-${track.id}`}
-                              className="bday-sans min-h-[32px] min-w-[32px] cursor-pointer rounded-full border border-[#E3B866]/45 text-[11px] text-[#F6ECD9] disabled:opacity-30"
-                            >
-                              ↓
-                            </button>
-                          </>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => toggleSampleTrack(track.id)}
-                          aria-label={samplePlaying ? t('vinylPauseLabel') : t('vinylPlayLabel')}
-                          className="bday-sans min-h-[34px] min-w-[34px] cursor-pointer rounded-full border border-[#E3B866]/70 text-xs text-[#E3B866]"
-                        >
-                          {samplePlaying ? '❚❚' : '▶'}
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
+              <CassetteTapeUploadDeck
+                creationId={letter.creationId}
+                trackIds={letter.musicTrackIds}
+                onChangeTrackIds={updatePlaylist}
+                previewTrackId={previewTrackId}
+                onToggleSample={toggleSampleTrack}
+              />
 
               {/* Optional Player Atmosphere (Burgundy Floral default | Dark Persian Cassette bonus) */}
               <div className="mt-4 border-t border-[#E3B866]/20 pt-3.5">
@@ -1183,17 +1106,29 @@ export function BirthdayCreatorStudio() {
             </section>
 
             {/* 3. Optional Passcode & Publish */}
-            <section className="rounded-[12px] border border-[#E3B866]/30 bg-[#350A16] p-4 sm:p-5">
-              <h2 className="bday-serif text-[22px] text-[#F6ECD9]">{t('passcodeHeading')}</h2>
+            <section className="bday-ledger-panel p-5 sm:p-6">
+              <p className="bday-sans mb-2 flex items-center gap-2 text-[10px] font-medium uppercase tracking-[0.24em] text-[#E5C98D]/80">
+                <span aria-hidden="true">✦</span>
+                <span>{t('studioChapterSeal')}</span>
+              </p>
+              <h2 className="bday-serif text-[23px] text-[#F6ECD9]">{t('passcodeHeading')}</h2>
 
-              <label className="mt-2.5 flex min-h-[44px] cursor-pointer items-center gap-2.5 text-sm text-[#F0D9C8]">
-                <input
-                  type="checkbox"
-                  checked={protectEnabled}
-                  onChange={(e) => setProtectEnabled(e.target.checked)}
-                  data-testid="birthday-passcode-toggle"
-                  className="h-4 w-4 accent-[#E3B866]"
-                />
+              <label className="mt-2.5 flex min-h-[44px] cursor-pointer items-center gap-3 text-sm text-[#F0D9C8]">
+                <span className="relative inline-flex h-5 w-5 shrink-0 items-center justify-center">
+                  <input
+                    type="checkbox"
+                    checked={protectEnabled}
+                    onChange={(e) => setProtectEnabled(e.target.checked)}
+                    data-testid="birthday-passcode-toggle"
+                    className="peer sr-only"
+                  />
+                  <span
+                    aria-hidden="true"
+                    className="flex h-5 w-5 items-center justify-center rounded-[5px] border border-[#E3B866]/65 bg-[#1B040A] text-[11px] text-[#25060F] transition-colors peer-checked:border-[#F2D79A] peer-checked:bg-[#E3B866] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#E5C98D]"
+                  >
+                    {protectEnabled ? '✓' : ''}
+                  </span>
+                </span>
                 <span>{t('passcodeToggle')}</span>
               </label>
 
@@ -1233,7 +1168,7 @@ export function BirthdayCreatorStudio() {
                   disabled={publishBusy}
                   onClick={() => void handlePublish()}
                   data-testid="birthday-publish-btn"
-                  className="bday-serif min-h-[46px] cursor-pointer rounded-full bg-[#E3B866] px-6 py-2.5 text-[18px] font-medium text-[#25060F] disabled:opacity-45"
+                  className="bday-serif bday-brass-cta min-h-[46px] cursor-pointer rounded-full px-6 py-2.5 text-[18px] font-medium text-[#25060F] disabled:opacity-45"
                 >
                   {publishBusy
                     ? t('publishing')
@@ -1287,8 +1222,12 @@ export function BirthdayCreatorStudio() {
             </section>
 
             {/* 4. Recipient Replies Inbox */}
-            <section className="rounded-[12px] border border-[#E3B866]/25 bg-[#350A16] p-4 sm:p-5">
-              <h2 className="bday-serif text-[20px] text-[#F6ECD9]">
+            <section className="bday-ledger-panel p-5 sm:p-6">
+              <p className="bday-sans mb-2 flex items-center gap-2 text-[10px] font-medium uppercase tracking-[0.24em] text-[#E5C98D]/80">
+                <span aria-hidden="true">✦</span>
+                <span>{t('studioChapterReplies')}</span>
+              </p>
+              <h2 className="bday-serif text-[21px] text-[#F6ECD9]">
                 {t('repliesHeading', { count: replies.length })}
               </h2>
               {replies.length === 0 ? (

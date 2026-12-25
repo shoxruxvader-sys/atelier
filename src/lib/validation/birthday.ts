@@ -26,7 +26,9 @@ export interface BirthdayMusicTrack {
     | 'trackCandlelight'
     | 'trackVinylWaltz'
     | 'trackVelvetCello'
-    | 'trackAutumnHarp';
+    | 'trackAutumnHarp'
+    | 'trackUploadedAudio';
+  isUploaded?: boolean;
 }
 
 export const BIRTHDAY_MUSIC_TRACKS: readonly BirthdayMusicTrack[] = [
@@ -68,8 +70,29 @@ export const BIRTHDAY_PLAYER_STYLES = ['floral', 'cassette'] as const;
 export type BirthdayPlayerStyle = (typeof BIRTHDAY_PLAYER_STYLES)[number];
 export const birthdayPlayerStyleSchema = z.enum(BIRTHDAY_PLAYER_STYLES);
 
+export const UPLOADED_TRACK_KEY_REGEX =
+  /^media:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function isUploadedTrackKey(id: string | null | undefined): boolean {
+  return Boolean(id && UPLOADED_TRACK_KEY_REGEX.test(id));
+}
+
+export function isValidBirthdayTrackKey(id: string): boolean {
+  return BIRTHDAY_TRACK_IDS.includes(id) || isUploadedTrackKey(id);
+}
+
 export function getBirthdayTrackById(id: string | null | undefined): BirthdayMusicTrack | null {
   if (!id) return null;
+  if (isUploadedTrackKey(id)) {
+    const mediaId = id.slice('media:'.length);
+    return {
+      id,
+      src: `/api/v1/media/${encodeURIComponent(mediaId)}`,
+      durationSec: 0,
+      labelKey: 'trackUploadedAudio',
+      isUploaded: true,
+    };
+  }
   return BIRTHDAY_MUSIC_TRACKS.find((t) => t.id === id) ?? null;
 }
 
@@ -77,7 +100,7 @@ const isoDateRegex = /^\d{4}-\d{2}-\d{2}$/;
 
 const trackKeySchema = z
   .string()
-  .refine((v) => BIRTHDAY_TRACK_IDS.includes(v), 'Unknown music track');
+  .refine((v) => isValidBirthdayTrackKey(v), 'Unknown music track');
 
 export const musicTrackIdsSchema = z
   .array(trackKeySchema)
