@@ -6,6 +6,8 @@ import type { AppLocale } from '@/i18n/routing';
 import { CollectionCard } from '@/components/collections/CollectionCard';
 import { EmptyState } from '@/components/ui/EmptyState';
 
+export const revalidate = 60;
+
 export default async function CollectionsPage({
   params,
   searchParams,

@@ -5,6 +5,8 @@ import type { AppLocale } from '@/i18n/routing';
 import { OccasionCard } from '@/components/occasions/OccasionCard';
 import { EmptyState } from '@/components/ui/EmptyState';
 
+export const revalidate = 60;
+
 export default async function OccasionsPage({
   params,
 }: {

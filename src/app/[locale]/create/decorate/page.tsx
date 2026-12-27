@@ -82,6 +82,7 @@ export default function DecorateStepPage() {
     const newItem: DecorationItem = {
       id: `dec_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
       assetId: asset.id,
+      assetUrl: asset.url,
       type: itemType,
       x: slot.x,
       y: slot.y,

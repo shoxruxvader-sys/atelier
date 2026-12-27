@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { apiError } from '@/lib/api/errors';
 import { requireAdminUser } from '@/lib/security/auth-server';
@@ -74,6 +75,11 @@ export async function POST(req: NextRequest) {
 
   if (error || !data) {
     return apiError('VALIDATION_ERROR', error?.message || 'Failed to create occasion.');
+  }
+
+  for (const loc of ['uz', 'en', 'ru']) {
+    revalidatePath(`/${loc}/occasions`);
+    revalidatePath(`/${loc}/collections`);
   }
 
   return NextResponse.json({ occasion: data }, { status: 201 });

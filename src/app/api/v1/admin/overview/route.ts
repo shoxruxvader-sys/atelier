@@ -28,11 +28,13 @@ export async function GET() {
         .order('sort_order', { ascending: true }),
       supabase
         .from('design_collections')
-        .select('id, slug, title_i18n, is_published, is_premium')
+        .select(
+          'id, slug, title_i18n, description_i18n, occasion_id, cover_asset_id, is_published, is_premium',
+        )
         .order('created_at', { ascending: false }),
       supabase
         .from('assets')
-        .select('id, name, category, is_active, is_premium')
+        .select('id, name, category, storage_path, mime_type, is_active, is_premium')
         .order('created_at', { ascending: false }),
       supabase.from('creations').select('id', { count: 'exact', head: true }),
       supabase

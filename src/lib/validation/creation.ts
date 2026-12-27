@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isSafeCatalogAssetUrl } from '@/lib/catalog/assets';
 
 export function isSafeHttpsUrl(value: string): boolean {
   try {
@@ -14,6 +15,11 @@ export const localeSchema = z.enum(['en', 'uz', 'ru']);
 export const decorationElementSchema = z.object({
   id: z.string().min(1).max(64),
   assetId: z.string().min(1).max(128),
+  assetUrl: z
+    .string()
+    .max(500)
+    .refine(isSafeCatalogAssetUrl, 'Asset URL must be a safe /assets/ path or https:// URL')
+    .optional(),
   type: z.enum(['flower', 'decoration', 'stamp']),
   x: z.number().min(0).max(1),
   y: z.number().min(0).max(1),

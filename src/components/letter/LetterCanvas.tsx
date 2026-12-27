@@ -135,7 +135,7 @@ export function LetterCanvas({
 
       {/* Decorations Layer (z-10..25, always below text layer z-30) */}
       {sortedDecorations.map((item) => {
-        const src = resolveAssetUrl(item.assetId);
+        const src = resolveAssetUrl(item.assetId, item.assetUrl);
         const isSelected = editor?.selectedId === item.id;
 
         const baseStyle: React.CSSProperties = {

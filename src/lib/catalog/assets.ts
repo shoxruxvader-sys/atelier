@@ -1,6 +1,17 @@
 import { createServiceRoleClient, isSupabaseConfigured } from '@/lib/supabase/server';
 
-export type AssetCategory = 'flower' | 'decoration' | 'stamp' | 'seal' | 'paper' | 'envelope';
+export const ALLOWED_ASSET_CATEGORIES = [
+  'flower',
+  'decoration',
+  'stamp',
+  'seal',
+  'paper',
+  'envelope',
+  'background',
+  'thumbnail',
+] as const;
+
+export type AssetCategory = (typeof ALLOWED_ASSET_CATEGORIES)[number];
 
 export interface CatalogAsset {
   id: string;
@@ -9,6 +20,26 @@ export interface CatalogAsset {
   url: string;
   licenseSource: string;
   isPremium: boolean;
+}
+
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const SAFE_RELATIVE_ASSET_PATH = /^\/(?:assets|api\/v1\/assets)\/[a-zA-Z0-9._/@-]+$/;
+
+export function isSafeCatalogAssetUrl(value: string): boolean {
+  const trimmed = value.trim();
+  if (!trimmed || trimmed.length > 500) return false;
+  if (trimmed.includes('..') || trimmed.includes('\\')) return false;
+
+  if (trimmed.startsWith('/')) {
+    return SAFE_RELATIVE_ASSET_PATH.test(trimmed);
+  }
+
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
 }
 
 const REMOVED_ASSET_IDS = new Set([
@@ -29,7 +60,7 @@ const LEGACY_ASSET_URLS: Record<string, string> = {
   'postage-stamp': '/assets/flowers/postage-stamp.svg',
 };
 
-const FALLBACK_ASSETS: CatalogAsset[] = [
+export const FALLBACK_ASSETS: CatalogAsset[] = [
   {
     id: 'watercolor-peony-bouquet',
     name: 'Heirloom Peony Bouquet',
@@ -75,7 +106,7 @@ const FALLBACK_ASSETS: CatalogAsset[] = [
     name: `Wax Seal ${i + 1}`,
     category: 'seal' as const,
     url: `/assets/seals/seal${i}.webp`,
-    licenseSource: 'User Prototype Asset',
+    licenseSource: 'Atelier Wax Seal Collection',
     isPremium: false,
   })),
 ];
@@ -95,8 +126,9 @@ export async function getCatalogAssets(category?: string): Promise<{
     const supabase = createServiceRoleClient();
     let query = supabase
       .from('assets')
-      .select('id, name, category, storage_path, license_info, is_premium')
-      .eq('is_active', true);
+      .select('id, name, category, storage_path, metadata, license_info, is_premium')
+      .eq('is_active', true)
+      .order('created_at', { ascending: true });
 
     if (category) {
       query = query.eq('category', category);
@@ -107,18 +139,30 @@ export async function getCatalogAssets(category?: string): Promise<{
       return { assets: filter(FALLBACK_ASSETS), source: 'seed-fallback' };
     }
 
-    return {
-      assets: data
-        .filter((row) => !REMOVED_ASSET_IDS.has(row.id))
-        .map((row) => ({
-          id: row.id,
+    const mapped = data
+      .filter((row) => isSafeCatalogAssetUrl(row.storage_path))
+      .map((row) => {
+        const meta = row.metadata as { slug?: string } | null;
+        const resolvedId =
+          typeof meta?.slug === 'string' && meta.slug.trim().length > 0 ? meta.slug.trim() : row.id;
+        return {
+          id: resolvedId,
           name: row.name,
           category: row.category as AssetCategory,
           url: row.storage_path,
           licenseSource:
-            (row.license_info as { source?: string })?.source ?? 'Registered Asset',
+            (row.license_info as { source?: string } | null)?.source ?? 'Registered Asset',
           isPremium: row.is_premium,
-        })),
+        };
+      })
+      .filter((asset) => !REMOVED_ASSET_IDS.has(asset.id));
+
+    if (mapped.length === 0) {
+      return { assets: filter(FALLBACK_ASSETS), source: 'seed-fallback' };
+    }
+
+    return {
+      assets: mapped,
       source: 'supabase',
     };
   } catch {
@@ -126,8 +170,15 @@ export async function getCatalogAssets(category?: string): Promise<{
   }
 }
 
-export function resolveAssetUrl(assetId: string): string | null {
+export function resolveAssetUrl(assetId: string, assetUrl?: string | null): string | null {
+  if (assetUrl && isSafeCatalogAssetUrl(assetUrl)) {
+    return assetUrl;
+  }
   const found = FALLBACK_ASSETS.find((a) => a.id === assetId);
   if (found) return found.url;
-  return LEGACY_ASSET_URLS[assetId] ?? null;
+  if (LEGACY_ASSET_URLS[assetId]) return LEGACY_ASSET_URLS[assetId];
+  if (UUID_REGEX.test(assetId)) {
+    return `/api/v1/assets/${assetId}`;
+  }
+  return null;
 }
