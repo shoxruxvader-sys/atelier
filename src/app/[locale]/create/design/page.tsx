@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useCreation } from '@/features/creation/CreationProvider';
 import { WizardNavigation } from '@/components/creation/WizardChrome';
 import { useStickerFocus } from '@/components/creation/useStickerFocus';
-import type { CollectionItem } from '@/lib/catalog/repository';
+import { FALLBACK_COLLECTIONS, type CollectionItem } from '@/lib/catalog/fallback-data';
 import type { AppLocale } from '@/i18n/routing';
 
 const ROTATIONS = ['-2.5deg', '1.8deg', '-2deg', '2.8deg'];
@@ -15,13 +15,17 @@ export default function DesignStepPage() {
   const tStatus = useTranslations('status');
   const locale = useLocale() as AppLocale;
   const { config, isLoading, updateConfig } = useCreation();
-  const [collections, setCollections] = useState<CollectionItem[]>([]);
+  const [collections, setCollections] = useState<CollectionItem[]>(FALLBACK_COLLECTIONS);
   const { focusedId, triggerFocus } = useStickerFocus();
 
   useEffect(() => {
     fetch('/api/v1/collections')
       .then((r) => r.json())
-      .then((d) => setCollections(d.collections || []))
+      .then((d) => {
+        if (Array.isArray(d.collections) && d.collections.length > 0) {
+          setCollections(d.collections);
+        }
+      })
       .catch(() => {});
   }, []);
 
@@ -69,7 +73,6 @@ export default function DesignStepPage() {
                 ['--sticker-rot' as string]: ROTATIONS[idx % ROTATIONS.length],
                 ['--sway-dur' as string]: `${6.2 + (idx % 3) * 0.9}s`,
                 ['--sway-delay' as string]: `${idx * 0.35}s`,
-                ['--drop-delay' as string]: `${idx * 60}ms`,
               }}
               className={`sticker-base sticker-arch sticker-drop sticker-sway flex flex-col overflow-hidden p-3 text-center cursor-pointer ${
                 selected ? 'sticker-selected' : ''

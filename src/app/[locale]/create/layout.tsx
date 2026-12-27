@@ -1,6 +1,7 @@
 'use client';
 
 import React, { Suspense, useState } from 'react';
+import dynamic from 'next/dynamic';
 import { useTranslations } from 'next-intl';
 import { usePathname } from '@/i18n/navigation';
 import { CreationProvider, useCreation } from '@/features/creation/CreationProvider';
@@ -10,7 +11,15 @@ import {
   WizardProgress,
 } from '@/components/creation/WizardChrome';
 import { StationeryPreview } from '@/components/stationery/StationeryPreview';
-import { WeddingInvitationLivePreview } from '@/components/invitation/WeddingInvitationLivePreview';
+import '@/styles/fonts-specialty.css';
+
+const WeddingInvitationLivePreview = dynamic(
+  () =>
+    import('@/components/invitation/WeddingInvitationLivePreview').then(
+      (m) => m.WeddingInvitationLivePreview,
+    ),
+  { ssr: false },
+);
 
 function StudioBody({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();

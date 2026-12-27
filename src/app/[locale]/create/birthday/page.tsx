@@ -1,8 +1,17 @@
 'use client';
 
 import React, { Suspense } from 'react';
+import dynamic from 'next/dynamic';
 import { useTranslations } from 'next-intl';
-import { BirthdayCreatorStudio } from '@/components/birthday/BirthdayCreatorStudio';
+import '@/styles/birthday-tokens.css';
+
+const BirthdayCreatorStudio = dynamic(
+  () =>
+    import('@/components/birthday/BirthdayCreatorStudio').then(
+      (m) => m.BirthdayCreatorStudio,
+    ),
+  { ssr: false },
+);
 
 export default function CreateBirthdayPage() {
   const tStatus = useTranslations('status');

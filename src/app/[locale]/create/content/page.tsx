@@ -1,10 +1,10 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import dynamic from 'next/dynamic';
 import { useLocale, useTranslations } from 'next-intl';
 import { useCreation } from '@/features/creation/CreationProvider';
 import { WizardNavigation } from '@/components/creation/WizardChrome';
-import { WeddingPhotoSlotsEditor } from '@/components/invitation/WeddingPhotoSlotsEditor';
 import {
   buildWeddingSummaryTitle,
   formatLocalizedWeekdayDate,
@@ -12,6 +12,14 @@ import {
 } from '@/lib/invitation/wedding-config';
 import { isSafeHttpsUrl, type WeddingConfig } from '@/lib/validation/creation';
 import type { InvitationLocale } from '@/components/invitation/demoContent';
+
+const WeddingPhotoSlotsEditor = dynamic(
+  () =>
+    import('@/components/invitation/WeddingPhotoSlotsEditor').then(
+      (m) => m.WeddingPhotoSlotsEditor,
+    ),
+  { ssr: false },
+);
 
 const CONTENT_LIMITS = {
   title: 60,

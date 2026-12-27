@@ -70,7 +70,6 @@ export default function OpeningStepPage() {
                 ['--sticker-rot' as string]: preset.rot,
                 ['--sway-dur' as string]: `${6.0 + idx * 0.8}s`,
                 ['--sway-delay' as string]: `${idx * 0.4}s`,
-                ['--drop-delay' as string]: `${idx * 60}ms`,
               }}
               className={`sticker-base sticker-scallop sticker-drop sticker-sway flex flex-col p-4 text-left cursor-pointer ${
                 selected ? 'sticker-selected' : ''

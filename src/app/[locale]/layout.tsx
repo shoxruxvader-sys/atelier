@@ -3,15 +3,6 @@ import React from 'react';
 import { NextIntlClientProvider } from 'next-intl';
 import { getMessages, setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
-import {
-  Cinzel,
-  Cormorant_Garamond,
-  Cormorant_SC,
-  EB_Garamond,
-  Great_Vibes,
-  Marck_Script,
-  Pinyon_Script,
-} from 'next/font/google';
 import { routing, type AppLocale } from '@/i18n/routing';
 import { SiteChrome } from '@/components/layout/SiteChrome';
 import {
@@ -91,48 +82,6 @@ export async function generateMetadata({
   };
 }
 
-const cinzel = Cinzel({
-  subsets: ['latin', 'latin-ext'],
-  weight: ['400', '500', '600'],
-  variable: '--font-cinzel',
-});
-
-const cormorant = Cormorant_Garamond({
-  subsets: ['latin', 'cyrillic'],
-  weight: ['400', '500', '600'],
-  variable: '--font-cormorant',
-});
-
-const ebGaramond = EB_Garamond({
-  subsets: ['latin', 'cyrillic'],
-  weight: ['400', '500'],
-  variable: '--font-eb-garamond',
-});
-
-const cormorantSc = Cormorant_SC({
-  subsets: ['latin', 'cyrillic'],
-  weight: ['400', '500', '600'],
-  variable: '--font-cormorant-sc',
-});
-
-const greatVibes = Great_Vibes({
-  subsets: ['latin', 'cyrillic'],
-  weight: ['400'],
-  variable: '--font-great-vibes',
-});
-
-const pinyonScript = Pinyon_Script({
-  subsets: ['latin'],
-  weight: ['400'],
-  variable: '--font-pinyon-script',
-});
-
-const marckScript = Marck_Script({
-  subsets: ['latin', 'cyrillic'],
-  weight: ['400'],
-  variable: '--font-marck',
-});
-
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));
 }
@@ -164,17 +113,18 @@ export default async function LocaleLayout({
   };
 
   return (
-    <html
-      lang={locale}
-      suppressHydrationWarning
-      className={`${cinzel.variable} ${cormorant.variable} ${cormorantSc.variable} ${ebGaramond.variable} ${greatVibes.variable} ${pinyonScript.variable} ${marckScript.variable}`}
-    >
+    <html lang={locale} suppressHydrationWarning>
       <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link
-          rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Pinyon+Script&display=swap"
+          rel="preload"
+          href={
+            locale === 'ru'
+              ? '/fonts/eb-garamond-cyrillic.woff2'
+              : '/fonts/eb-garamond-latin.woff2'
+          }
+          as="font"
+          type="font/woff2"
+          crossOrigin="anonymous"
         />
         <script
           type="application/ld+json"

@@ -10,13 +10,21 @@ import React, {
 } from 'react';
 import { useTranslations } from 'next-intl';
 import { isSafeHttpsUrl, type CreationConfig } from '@/lib/validation/creation';
+import dynamic from 'next/dynamic';
 import {
   calculateKeyboardSeek,
   calculateSeekTimeFromPointer,
   formatAudioTime,
   resolveSongTitle,
 } from '@/lib/audio/player-helpers';
-import { FloralVintagePlayerCard } from '@/components/birthday/FloralVintagePlayerCard';
+
+const FloralVintagePlayerCard = dynamic(
+  () =>
+    import('@/components/birthday/FloralVintagePlayerCard').then(
+      (m) => m.FloralVintagePlayerCard,
+    ),
+  { ssr: false },
+);
 
 export interface SongPlayerHandle {
   tryPlayFromGesture: () => Promise<void>;

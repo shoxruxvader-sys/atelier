@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
+import dynamic from 'next/dynamic';
 import { useLocale, useTranslations } from 'next-intl';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Link } from '@/i18n/navigation';
@@ -17,9 +18,23 @@ import {
   processBirthdayPhotoFile,
 } from '@/lib/birthday/image-processor';
 import { BirthdayTopBar } from '@/components/birthday/BirthdayTopBar';
-import { BirthdayPhotoStoryRecipient } from '@/components/birthday/BirthdayPhotoStoryRecipient';
-import { CassetteTapeUploadDeck } from '@/components/birthday/CassetteTapeUploadDeck';
 import type { BirthdayStoryPhoto } from '@/components/birthday/BirthdayStoryPrimitives';
+
+const BirthdayPhotoStoryRecipient = dynamic(
+  () =>
+    import('@/components/birthday/BirthdayPhotoStoryRecipient').then(
+      (m) => m.BirthdayPhotoStoryRecipient,
+    ),
+  { ssr: false },
+);
+
+const CassetteTapeUploadDeck = dynamic(
+  () =>
+    import('@/components/birthday/CassetteTapeUploadDeck').then(
+      (m) => m.CassetteTapeUploadDeck,
+    ),
+  { ssr: false },
+);
 
 interface BirthdayLetterState {
   id: string;

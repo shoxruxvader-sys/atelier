@@ -370,6 +370,10 @@ export function InvitationExperience({
             <img
               src="/assets/invitation/collage/bg.webp"
               alt=""
+              width={736}
+              height={1308}
+              fetchPriority="high"
+              decoding="async"
               className="inv-l0-img"
               draggable={false}
             />
@@ -386,41 +390,62 @@ export function InvitationExperience({
 
           {/* L2: Antique silver baroque frame (x262-505 visible, y150-882) */}
           <div className="inv-layer inv-l2-silver" aria-hidden="true">
-            <img
-              src="/assets/invitation/collage/frame-silver.png"
-              alt=""
-              className="inv-fill-img"
-              draggable={false}
-            />
+            {status !== 'idle' ? (
+              <img
+                src="/assets/invitation/collage/frame-silver.webp"
+                alt=""
+                width={680}
+                height={1152}
+                decoding="async"
+                className="inv-fill-img"
+                draggable={false}
+              />
+            ) : null}
           </div>
 
           {/* L3: Vintage photo booth strip (x131-298, y217-580, rotate -6deg) with 3 grayscale photos */}
           <div className="inv-layer inv-l3-strip" data-testid="invitation-photo-strip">
             <div className="inv-strip-win inv-strip-win-1">
-              <img src={photos.strip1} alt="" className="inv-photo-bw" draggable={false} />
+              {status !== 'idle' ? (
+                <img src={photos.strip1} alt="" decoding="async" className="inv-photo-bw" draggable={false} />
+              ) : null}
             </div>
             <div className="inv-strip-win inv-strip-win-2">
-              <img src={photos.strip2} alt="" className="inv-photo-bw" draggable={false} />
+              {status !== 'idle' ? (
+                <img src={photos.strip2} alt="" decoding="async" className="inv-photo-bw" draggable={false} />
+              ) : null}
             </div>
             <div className="inv-strip-win inv-strip-win-3">
-              <img src={photos.strip3} alt="" className="inv-photo-bw" draggable={false} />
+              {status !== 'idle' ? (
+                <img src={photos.strip3} alt="" decoding="async" className="inv-photo-bw" draggable={false} />
+              ) : null}
             </div>
-            <img
-              src="/assets/invitation/collage/strip.png"
-              alt=""
-              className="inv-strip-overlay"
-              draggable={false}
-            />
+            {status !== 'idle' ? (
+              <img
+                src="/assets/invitation/collage/strip.webp"
+                alt=""
+                width={270}
+                height={820}
+                decoding="async"
+                className="inv-strip-overlay"
+                draggable={false}
+              />
+            ) : null}
           </div>
 
           {/* L4: Notched ivory blind-embossed calla lily invitation card (rotate +4deg) */}
           <div className="inv-layer inv-l4-card" data-testid="invitation-scene-names">
-            <img
-              src="/assets/invitation/collage/card.png"
-              alt=""
-              className="inv-fill-img"
-              draggable={false}
-            />
+            {status !== 'idle' ? (
+              <img
+                src="/assets/invitation/collage/card.webp"
+                alt=""
+                width={624}
+                height={820}
+                decoding="async"
+                className="inv-fill-img"
+                draggable={false}
+              />
+            ) : null}
             <div className="inv-card-content">
               <div className="inv-monogram" aria-hidden="true">
                 <span className="inv-monogram-letter">{monogram}</span>
@@ -451,14 +476,21 @@ export function InvitationExperience({
               data-playing={musicOn ? 'true' : 'false'}
             >
               <div className="inv-vinyl-photo-mask">
-                <img src={photos.vinyl} alt="" className="inv-photo-bw" draggable={false} />
+                {status !== 'idle' ? (
+                  <img src={photos.vinyl} alt="" decoding="async" className="inv-photo-bw" draggable={false} />
+                ) : null}
               </div>
-              <img
-                src="/assets/invitation/collage/vinyl.png"
-                alt=""
-                className="inv-vinyl-ring"
-                draggable={false}
-              />
+              {status !== 'idle' ? (
+                <img
+                  src="/assets/invitation/collage/vinyl.webp"
+                  alt=""
+                  width={420}
+                  height={420}
+                  decoding="async"
+                  className="inv-vinyl-ring"
+                  draggable={false}
+                />
+              ) : null}
             </div>
 
             {hasMusic ? (
@@ -487,35 +519,52 @@ export function InvitationExperience({
           {/* L5: White plaster floral oval frame (x76-386, y518-868) with color photo */}
           <div className="inv-layer inv-l5-oval" data-testid="invitation-oval-frame">
             <div className="inv-oval-photo-mask">
-              <img src={photos.oval} alt="" className="inv-photo-color" draggable={false} />
+              {status !== 'idle' ? (
+                <img src={photos.oval} alt="" decoding="async" className="inv-photo-color" draggable={false} />
+              ) : null}
             </div>
-            <img
-              src="/assets/invitation/collage/frame-oval.png"
-              alt=""
-              className="inv-oval-overlay"
-              draggable={false}
-            />
+            {status !== 'idle' ? (
+              <img
+                src="/assets/invitation/collage/frame-oval.webp"
+                alt=""
+                width={660}
+                height={748}
+                decoding="async"
+                className="inv-oval-overlay"
+                draggable={false}
+              />
+            ) : null}
           </div>
 
           {/* L7: Olive scalloped lace fabric heart (x431-620, y491-663) with MM.DD.YY */}
           <div className="inv-layer inv-l7-heart" data-testid="invitation-heart-date">
-            <img
-              src="/assets/invitation/collage/heart.png"
-              alt=""
-              className="inv-fill-img"
-              draggable={false}
-            />
+            {status !== 'idle' ? (
+              <img
+                src="/assets/invitation/collage/heart.webp"
+                alt=""
+                width={420}
+                height={378}
+                decoding="async"
+                className="inv-fill-img"
+                draggable={false}
+              />
+            ) : null}
             <span className="inv-heart-date-text">{heartDate}</span>
           </div>
 
           {/* L8: Cascading floral bouquet (x505-637, y605-935) */}
           <div className="inv-layer inv-l8-bouquet" aria-hidden="true">
-            <img
-              src="/assets/invitation/collage/bouquet.png"
-              alt=""
-              className="inv-fill-img"
-              draggable={false}
-            />
+            {status !== 'idle' ? (
+              <img
+                src="/assets/invitation/collage/bouquet.webp"
+                alt=""
+                width={324}
+                height={740}
+                decoding="async"
+                className="inv-fill-img"
+                draggable={false}
+              />
+            ) : null}
           </div>
 
           {/* L9: Bottom centered cream typography (Date, Venue, 2-line Address, Time) */}

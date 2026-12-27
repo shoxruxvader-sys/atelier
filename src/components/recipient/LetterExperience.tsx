@@ -10,9 +10,9 @@ import { SongPlayer, type SongPlayerHandle } from '@/components/recipient/SongPl
 
 function getEnvelopeTexture(hex?: string): string {
   const lower = (hex ?? '#1B2438').toLowerCase();
-  if (lower === '#4a553b' || lower === '#25422f') return '/assets/textures/texGreen.png';
-  if (lower === '#6a2230') return '/assets/textures/texRed.png';
-  return '/assets/textures/texNavy.png';
+  if (lower === '#4a553b' || lower === '#25422f') return '/assets/textures/texGreen.webp';
+  if (lower === '#6a2230') return '/assets/textures/texRed.webp';
+  return '/assets/textures/texNavy.webp';
 }
 
 interface LetterExperienceProps {

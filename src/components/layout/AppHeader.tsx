@@ -68,20 +68,27 @@ export function AppHeader() {
     setActiveKey(isHome ? 'occasions' : getRouteActiveKey(pathname));
   }, [isHome, pathname]);
 
-  // Keep html scroll-padding-top matched to sticky header height
+  // Keep html scroll-padding-top matched to sticky header height without synchronous mount reflow
   useEffect(() => {
+    let rafId = 0;
     const syncOffset = () => {
-      const h = headerRef.current?.offsetHeight ?? 72;
-      document.documentElement.style.scrollPaddingTop = `${h + 8}px`;
+      cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(() => {
+        const h = headerRef.current?.offsetHeight ?? 72;
+        document.documentElement.style.scrollPaddingTop = `${h + 8}px`;
+      });
     };
     syncOffset();
-    window.addEventListener('resize', syncOffset);
-    return () => window.removeEventListener('resize', syncOffset);
+    window.addEventListener('resize', syncOffset, { passive: true });
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener('resize', syncOffset);
+    };
   }, []);
 
-  // Scroll-spy on Home page using IntersectionObserver + top/bottom edge guards
+  // Scroll-spy on Home page using pure IntersectionObserver (zero scroll listeners, zero mount reflow)
   useEffect(() => {
-    if (!isHome) return;
+    if (!isHome || typeof IntersectionObserver === 'undefined') return;
 
     const observed = HOME_OBSERVED_SECTIONS.map((s) => ({
       ...s,
@@ -90,23 +97,10 @@ export function AppHeader() {
 
     if (observed.length === 0) return;
 
-    const navHeight = headerRef.current?.offsetHeight ?? 72;
+    const navHeight = 76;
     const visibleMap = new Map<string, IntersectionObserverEntry>();
 
     const pickActive = () => {
-      // Top of page -> first item active
-      if (window.scrollY <= 24) {
-        setActiveKey('occasions');
-        return;
-      }
-      // Bottom of page -> last section active even if short
-      const atBottom =
-        window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 24;
-      if (atBottom) {
-        setActiveKey('create');
-        return;
-      }
-
       // Among currently intersecting sections, pick the one closest to the top below nav
       let best: { navKey: NavKey; dist: number } | null = null;
       for (const item of observed) {
@@ -131,7 +125,7 @@ export function AppHeader() {
         pickActive();
       },
       {
-        rootMargin: `-${navHeight}px 0px -55% 0px`,
+        rootMargin: `-${navHeight}px 0px -50% 0px`,
         threshold: 0,
       },
     );
@@ -140,33 +134,23 @@ export function AppHeader() {
       observer.observe(item.el);
     }
 
-    const onScroll = () => {
-      if (
-        window.scrollY <= 24 ||
-        window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 24
-      ) {
-        pickActive();
-      }
-    };
-
-    window.addEventListener('scroll', onScroll, { passive: true });
-    pickActive();
-
     return () => {
       observer.disconnect();
-      window.removeEventListener('scroll', onScroll);
     };
   }, [isHome]);
 
-  // Auto-scroll active item horizontally inside mobile nav (never hijacking window scroll)
+  // Auto-scroll active item horizontally inside mobile nav (deferred to rAF to avoid mount reflow)
   useEffect(() => {
     if (!activeKey) return;
-    const nav = mobileNavRef.current;
-    const el = mobileNavItemRefs.current[activeKey];
-    if (nav && el && nav.scrollWidth > nav.clientWidth) {
-      const targetLeft = el.offsetLeft - (nav.clientWidth - el.clientWidth) / 2;
-      nav.scrollTo({ left: Math.max(0, targetLeft), behavior: 'smooth' });
-    }
+    const rafId = requestAnimationFrame(() => {
+      const nav = mobileNavRef.current;
+      const el = mobileNavItemRefs.current[activeKey];
+      if (nav && el && nav.scrollWidth > nav.clientWidth) {
+        const targetLeft = el.offsetLeft - (nav.clientWidth - el.clientWidth) / 2;
+        nav.scrollTo({ left: Math.max(0, targetLeft), behavior: 'auto' });
+      }
+    });
+    return () => cancelAnimationFrame(rafId);
   }, [activeKey]);
 
   // Close menus on Escape or outside click
@@ -202,7 +186,8 @@ export function AppHeader() {
         0,
         target.getBoundingClientRect().top + window.scrollY - navHeight - 8,
       );
-      window.scrollTo({ top, behavior: 'smooth' });
+      const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      window.scrollTo({ top, behavior: reduced ? 'auto' : 'smooth' });
     },
     [isHome],
   );
@@ -221,7 +206,7 @@ export function AppHeader() {
   return (
     <header
       ref={headerRef}
-      className="sticky top-0 z-50 border-b border-[var(--color-border)] bg-[var(--color-surface)]/95 backdrop-blur-sm"
+      className="sticky top-0 z-50 border-b border-[var(--color-border)] bg-[var(--color-surface)]/98"
     >
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
         <Link href="/" className="flex items-baseline gap-3 shrink-0">
@@ -244,6 +229,7 @@ export function AppHeader() {
               <Link
                 key={item.key}
                 href={item.href}
+                prefetch={item.key === 'create' || item.key === 'myCreations' ? false : undefined}
                 aria-current={active ? 'true' : undefined}
                 onClick={(e) => handleNavClick(e, item)}
                 className={navItemClass(active)}
@@ -257,6 +243,7 @@ export function AppHeader() {
           {!isLoading && !user && (
             <Link
               href="/auth/sign-in"
+              prefetch={false}
               className="shrink-0 whitespace-nowrap rounded-[var(--radius-control)] border border-[var(--color-border)] px-3 py-1.5 text-xs uppercase tracking-wider text-[var(--color-text-primary)] hover:bg-[var(--color-surface-muted)] transition-colors"
             >
               {t('navigation.signIn')}
@@ -391,6 +378,7 @@ export function AppHeader() {
                 mobileNavItemRefs.current[item.key] = node;
               }}
               href={item.href}
+              prefetch={item.key === 'create' || item.key === 'myCreations' ? false : undefined}
               aria-current={active ? 'true' : undefined}
               onClick={(e) => handleNavClick(e, item)}
               className={navItemClass(active)}
@@ -407,6 +395,7 @@ export function AppHeader() {
           {!isLoading && !user && (
             <Link
               href="/auth/sign-in"
+              prefetch={false}
               className="block rounded-[var(--radius-control)] border border-[var(--color-border)] px-3 py-2 text-center text-xs uppercase tracking-wider"
             >
               {t('navigation.signIn')}

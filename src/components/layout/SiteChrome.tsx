@@ -1,13 +1,21 @@
 'use client';
 
 import React from 'react';
+import dynamic from 'next/dynamic';
 import { usePathname } from '@/i18n/navigation';
 import { SessionProvider } from '@/features/auth/SessionProvider';
 import { ThemeProvider } from '@/components/layout/ThemeProvider';
 import { AppHeader } from '@/components/layout/AppHeader';
 import { AppFooter } from '@/components/layout/AppFooter';
 import { CollageOrnaments } from '@/components/layout/CollageOrnaments';
-import { EnvelopeIntroOverlay } from '@/components/layout/EnvelopeIntroOverlay';
+
+const EnvelopeIntroOverlay = dynamic(
+  () =>
+    import('@/components/layout/EnvelopeIntroOverlay').then(
+      (m) => m.EnvelopeIntroOverlay,
+    ),
+  { ssr: false },
+);
 
 function ChromeInner({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();

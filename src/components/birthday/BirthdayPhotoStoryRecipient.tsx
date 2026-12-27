@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useMemo, useRef, useState } from 'react';
+import dynamic from 'next/dynamic';
 import { useTranslations } from 'next-intl';
 import {
   getBirthdayCountdownDays,
@@ -10,8 +11,6 @@ import {
   useBirthdayPlaylistAudio,
   usePrefersReducedMotion,
 } from '@/components/birthday/useBirthdayAudio';
-import { BurgundyVintagePlayer } from '@/components/birthday/BurgundyVintagePlayer';
-import { PersianVintageCassettePlayer } from '@/components/birthday/PersianVintageCassettePlayer';
 import {
   BirthdayCake,
   BirthdayEnvelope,
@@ -30,6 +29,22 @@ import {
   RuledLetterCard,
   type BirthdayStoryPhoto,
 } from '@/components/birthday/BirthdayStoryPrimitives';
+
+const BurgundyVintagePlayer = dynamic(
+  () =>
+    import('@/components/birthday/BurgundyVintagePlayer').then(
+      (m) => m.BurgundyVintagePlayer,
+    ),
+  { ssr: false },
+);
+
+const PersianVintageCassettePlayer = dynamic(
+  () =>
+    import('@/components/birthday/PersianVintageCassettePlayer').then(
+      (m) => m.PersianVintageCassettePlayer,
+    ),
+  { ssr: false },
+);
 
 export interface BirthdayRecipientData {
   recipientName: string;
@@ -618,6 +633,7 @@ export function BirthdayPhotoStoryRecipient({
       />
 
       {audio.hasMusic &&
+        playerOpen &&
         (data.playerStyle === 'cassette' ? (
           <PersianVintageCassettePlayer
             open={playerOpen}

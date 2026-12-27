@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useCreation } from '@/features/creation/CreationProvider';
 import { WizardNavigation } from '@/components/creation/WizardChrome';
 import { useStickerFocus } from '@/components/creation/useStickerFocus';
-import type { OccasionItem } from '@/lib/catalog/repository';
+import { FALLBACK_OCCASIONS, type OccasionItem } from '@/lib/catalog/fallback-data';
 import type { AppLocale } from '@/i18n/routing';
 import {
   buildDefaultWeddingConfig,
@@ -22,18 +22,30 @@ export default function OccasionStepPage() {
   const tStatus = useTranslations('status');
   const locale = useLocale() as AppLocale;
   const { config, isLoading, updateConfig } = useCreation();
-  const [occasions, setOccasions] = useState<OccasionItem[]>([]);
+  const [occasions, setOccasions] = useState<OccasionItem[]>(FALLBACK_OCCASIONS);
   const { focusedId, triggerFocus } = useStickerFocus();
 
   useEffect(() => {
     fetch('/api/v1/occasions')
       .then((r) => r.json())
-      .then((d) => setOccasions(d.occasions || []))
+      .then((d) => {
+        if (Array.isArray(d.occasions) && d.occasions.length > 0) {
+          setOccasions(d.occasions);
+        }
+      })
       .catch(() => {});
   }, []);
 
   if (isLoading || !config) {
-    return <p className="text-sm text-[var(--color-text-secondary)]">{tStatus('loading')}</p>;
+    return (
+      <div className="min-h-[540px]">
+        <h1 className="font-script-accent text-4xl text-[var(--color-text-primary)] sm:text-5xl">
+          {t('occasionTitle')}
+        </h1>
+        <p className="mt-1.5 text-sm text-[var(--color-text-secondary)]">{t('occasionSub')}</p>
+        <p className="mt-6 text-sm text-[var(--color-text-secondary)]">{tStatus('loading')}</p>
+      </div>
+    );
   }
 
   return (
@@ -90,7 +102,6 @@ export default function OccasionStepPage() {
                 ['--sticker-rot' as string]: rot,
                 ['--sway-dur' as string]: dur,
                 ['--sway-delay' as string]: `${(idx % 5) * 0.45}s`,
-                ['--drop-delay' as string]: `${idx * 60}ms`,
               }}
               className={`sticker-base sticker-drop sticker-sway min-h-[118px] p-5 text-center cursor-pointer ${
                 isPetal ? 'sticker-petal' : 'sticker-scallop'

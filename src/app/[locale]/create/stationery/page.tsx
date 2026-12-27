@@ -1,17 +1,25 @@
 'use client';
 
 import React from 'react';
+import dynamic from 'next/dynamic';
 import { useTranslations } from 'next-intl';
 import { useCreation } from '@/features/creation/CreationProvider';
 import { WizardNavigation } from '@/components/creation/WizardChrome';
 import { useStickerFocus } from '@/components/creation/useStickerFocus';
 import { PAPER_COLORS, StationeryPreview } from '@/components/stationery/StationeryPreview';
 import { LETTER_BACKGROUNDS } from '@/components/stationery/letter-backgrounds';
-import { WeddingInvitationLivePreview } from '@/components/invitation/WeddingInvitationLivePreview';
 import {
   DEFAULT_WEDDING_ENVELOPE_COLOR,
   DEFAULT_WEDDING_FONT_ID,
 } from '@/lib/invitation/wedding-config';
+
+const WeddingInvitationLivePreview = dynamic(
+  () =>
+    import('@/components/invitation/WeddingInvitationLivePreview').then(
+      (m) => m.WeddingInvitationLivePreview,
+    ),
+  { ssr: false },
+);
 
 const PAPER_STYLES = [
   { id: 'classic', labelKey: 'paperClassic' },
@@ -80,7 +88,6 @@ export default function StationeryStepPage() {
                         }}
                         style={{
                           ['--sticker-rot' as string]: idx % 2 === 0 ? '-2deg' : '2deg',
-                          ['--drop-delay' as string]: `${idx * 60}ms`,
                         }}
                         className={`sticker-base sticker-polaroid sticker-drop min-h-[78px] text-center cursor-pointer ${
                           active ? 'sticker-selected' : ''
@@ -115,7 +122,6 @@ export default function StationeryStepPage() {
                         }}
                         style={{
                           ['--sticker-rot' as string]: idx % 2 === 0 ? '2deg' : '-2deg',
-                          ['--drop-delay' as string]: `${(idx + 4) * 60}ms`,
                         }}
                         className={`sticker-base sticker-polaroid sticker-drop min-h-[118px] text-center cursor-pointer ${
                           active ? 'sticker-selected' : ''
@@ -125,6 +131,10 @@ export default function StationeryStepPage() {
                           <img
                             src={bg.imageUrl}
                             alt={t(bg.labelKey)}
+                            width={108}
+                            height={192}
+                            loading="lazy"
+                            decoding="async"
                             className="h-full w-full object-cover object-center"
                           />
                         </div>

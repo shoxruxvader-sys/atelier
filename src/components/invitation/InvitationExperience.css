@@ -20,7 +20,7 @@
   --inv-envelope-color: #6a2230;
 
   --inv-font-caps: var(--font-cormorant-sc), var(--font-cormorant), Georgia, serif;
-  --inv-font-script: "Pinyon Script", var(--font-great-vibes), cursive;
+  --inv-font-script: var(--font-pinyon-script), "Pinyon Script", var(--font-great-vibes), cursive;
   --inv-font-serif: var(--font-cormorant), "Cormorant Garamond", Georgia, serif;
 
   width: 100%;

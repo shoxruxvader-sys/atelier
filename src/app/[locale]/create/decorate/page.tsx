@@ -148,7 +148,6 @@ export default function DecorateStepPage() {
                     ['--sticker-rot' as string]: ROTATIONS[idx % ROTATIONS.length],
                     ['--sway-dur' as string]: `${6.1 + (idx % 3) * 0.8}s`,
                     ['--sway-delay' as string]: `${idx * 0.35}s`,
-                    ['--drop-delay' as string]: `${idx * 60}ms`,
                   }}
                   className={`sticker-base sticker-polaroid sticker-drop sticker-sway flex flex-col justify-between ${
                     count > 0 ? 'sticker-selected' : ''
@@ -158,6 +157,10 @@ export default function DecorateStepPage() {
                     <img
                       src={asset.url}
                       alt={asset.name}
+                      width={96}
+                      height={96}
+                      loading="lazy"
+                      decoding="async"
                       className="max-h-24 w-auto object-contain"
                     />
                   </div>

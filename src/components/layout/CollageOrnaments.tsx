@@ -21,7 +21,7 @@ export function CollageOrnaments() {
       {/* Top-left botanical floral sprig */}
       <svg
         viewBox="0 0 120 120"
-        className="ornament-float absolute left-1 top-20 h-20 w-20 opacity-80 drop-shadow-sm sm:left-4 sm:top-24 sm:h-28 sm:w-28"
+        className="ornament-float absolute left-1 top-20 h-20 w-20 opacity-80 sm:left-4 sm:top-24 sm:h-28 sm:w-28"
         style={{ ['--sway-dur' as string]: '7.6s', ['--sway-delay' as string]: '0.2s' }}
       >
         <path
@@ -41,7 +41,7 @@ export function CollageOrnaments() {
       {/* Top-right drifting swan silhouette */}
       <svg
         viewBox="0 0 120 96"
-        className="ornament-float absolute right-2 top-24 h-14 w-18 opacity-70 drop-shadow-sm sm:right-6 sm:top-28 sm:h-20 sm:w-24"
+        className="ornament-float absolute right-2 top-24 h-14 w-18 opacity-70 sm:right-6 sm:top-28 sm:h-20 sm:w-24"
         style={{ ['--sway-dur' as string]: '8.2s', ['--sway-delay' as string]: '1.4s' }}
       >
         <path
@@ -60,7 +60,7 @@ export function CollageOrnaments() {
       {/* Bottom-left rose petal */}
       <svg
         viewBox="0 0 64 64"
-        className="ornament-float absolute bottom-8 left-2 h-12 w-12 opacity-75 drop-shadow-sm sm:left-6 sm:h-14 sm:w-14"
+        className="ornament-float absolute bottom-8 left-2 h-12 w-12 opacity-75 sm:left-6 sm:h-14 sm:w-14"
         style={{ ['--sway-dur' as string]: '6.2s', ['--sway-delay' as string]: '0.8s' }}
       >
         <path
@@ -74,7 +74,7 @@ export function CollageOrnaments() {
       {/* Bottom-right lace heart */}
       <svg
         viewBox="0 0 100 92"
-        className="ornament-float absolute bottom-6 right-2 h-14 w-14 opacity-75 drop-shadow-sm sm:bottom-10 sm:right-6 sm:h-20 sm:w-20"
+        className="ornament-float absolute bottom-6 right-2 h-14 w-14 opacity-75 sm:bottom-10 sm:right-6 sm:h-20 sm:w-20"
         style={{ ['--sway-dur' as string]: '6.9s', ['--sway-delay' as string]: '2.1s' }}
       >
         <path

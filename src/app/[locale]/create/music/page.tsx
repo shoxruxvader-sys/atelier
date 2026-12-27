@@ -1,12 +1,10 @@
 'use client';
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import dynamic from 'next/dynamic';
 import { useTranslations } from 'next-intl';
 import { useCreation } from '@/features/creation/CreationProvider';
 import { WizardNavigation } from '@/components/creation/WizardChrome';
-import { PaperAudioUploadProgress } from '@/components/creation/PaperAudioUploadProgress';
-import { SongPlayer } from '@/components/recipient/SongPlayer';
-import { FloralVintagePlayerCard } from '@/components/birthday/FloralVintagePlayerCard';
 import {
   clampMonotonicProgress,
   FOLD_OUT_MS,
@@ -16,6 +14,28 @@ import {
   type AudioUploadStatus,
 } from '@/lib/audio/upload-progress';
 import { isSafeHttpsUrl } from '@/lib/validation/creation';
+import '@/styles/birthday-tokens.css';
+
+const PaperAudioUploadProgress = dynamic(
+  () =>
+    import('@/components/creation/PaperAudioUploadProgress').then(
+      (m) => m.PaperAudioUploadProgress,
+    ),
+  { ssr: false },
+);
+
+const SongPlayer = dynamic(
+  () => import('@/components/recipient/SongPlayer').then((m) => m.SongPlayer),
+  { ssr: false },
+);
+
+const FloralVintagePlayerCard = dynamic(
+  () =>
+    import('@/components/birthday/FloralVintagePlayerCard').then(
+      (m) => m.FloralVintagePlayerCard,
+    ),
+  { ssr: false },
+);
 
 export default function MusicStepPage() {
   const t = useTranslations('wizard');

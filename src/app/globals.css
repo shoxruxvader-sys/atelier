@@ -1,35 +1,32 @@
 @import "tailwindcss";
+@import "../styles/fonts-core.css";
 @import "../styles/tokens.css";
-@import "../styles/birthday-tokens.css";
 
 @layer base {
   html {
     scroll-padding-top: 76px;
-    scroll-behavior: smooth;
     overflow-x: clip;
+    background-color: var(--color-background);
   }
 
-  html,
   body {
     background-color: var(--color-background);
     background-image:
       radial-gradient(circle at 14% 12%, rgba(233, 185, 192, 0.24), transparent 42%),
       radial-gradient(circle at 86% 18%, rgba(111, 122, 58, 0.14), transparent 40%),
-      radial-gradient(circle at 75% 84%, rgba(183, 154, 98, 0.16), transparent 46%),
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.045'/%3E%3C/svg%3E");
+      radial-gradient(circle at 75% 84%, rgba(183, 154, 98, 0.16), transparent 46%);
     color: var(--color-text-primary);
     font-family: var(--font-body);
     overflow-x: clip;
     -webkit-font-smoothing: antialiased;
-    transition: background-color 280ms ease, color 280ms ease;
+    transition: background-color 220ms ease, color 220ms ease;
   }
 
   [data-theme="velvet"] body {
     background-image:
       radial-gradient(ellipse at 20% 0%, rgba(150, 32, 58, 0.55), transparent 52%),
       radial-gradient(ellipse at 85% 25%, rgba(122, 31, 51, 0.45), transparent 50%),
-      radial-gradient(ellipse at 50% 100%, rgba(30, 3, 10, 0.72), transparent 60%),
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200' viewBox='0 0 200 200'%3E%3Cfilter id='v'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23v)' opacity='0.08'/%3E%3C/svg%3E");
+      radial-gradient(ellipse at 50% 100%, rgba(30, 3, 10, 0.72), transparent 60%);
   }
 
   h1,
@@ -87,12 +84,9 @@
   box-shadow: var(--sticker-shadow);
   transform: rotate(var(--sticker-rot));
   transition:
-    transform 450ms cubic-bezier(0.2, 0.8, 0.2, 1),
-    box-shadow 350ms ease,
-    border-color 220ms ease,
-    opacity 320ms ease,
-    filter 320ms ease;
-  will-change: transform;
+    transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    border-color 180ms ease,
+    opacity 220ms ease;
 }
 
 .sticker-base::after {
@@ -174,8 +168,7 @@
 
 /* Camera focus zoom when a sticker is tapped */
 .collage-board--focusing .sticker-base:not(.sticker-zooming) {
-  opacity: 0.62;
-  filter: blur(1.5px);
+  opacity: 0.65;
 }
 
 .sticker-zooming {
@@ -227,37 +220,56 @@
 @keyframes atelierStepDrop {
   0% {
     opacity: 0;
-    transform: translate3d(0, 22px, 0) rotate(calc(var(--sticker-rot, 0deg) - 3deg)) scale(0.95);
-  }
-  75% {
-    opacity: 1;
-    transform: translate3d(0, -3px, 0) rotate(calc(var(--sticker-rot, 0deg) + 0.6deg)) scale(1.015);
+    transform: translate3d(0, 12px, 0) rotate(var(--sticker-rot, 0deg));
   }
   100% {
     opacity: 1;
-    transform: translate3d(0, 0, 0) rotate(var(--sticker-rot, 0deg)) scale(1);
+    transform: translate3d(0, 0, 0) rotate(var(--sticker-rot, 0deg));
   }
 }
 
 @keyframes atelierBoardEnter {
   0% {
     opacity: 0;
-    transform: translate3d(0, 16px, 0) rotate(-0.6deg);
+    transform: translate3d(0, 10px, 0);
   }
   100% {
     opacity: 1;
-    transform: translate3d(0, 0, 0) rotate(0deg);
+    transform: translate3d(0, 0, 0);
   }
 }
 
 @keyframes atelierScrollReveal {
   0% {
     opacity: 0;
-    transform: translate3d(0, 30px, 0) rotate(var(--reveal-rot, -2.5deg));
+    transform: translate3d(0, 14px, 0);
   }
   100% {
     opacity: 1;
-    transform: translate3d(0, 0, 0) rotate(0deg);
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* Progressive-enhancement scroll reveal (visible by default without JS) */
+.atelier-reveal[data-reveal-state="pending"] {
+  opacity: 0;
+  transform: translate3d(0, 14px, 0);
+}
+
+.atelier-reveal[data-reveal-state="visible"] {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  transition:
+    transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 220ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .atelier-reveal[data-reveal-state="pending"],
+  .atelier-reveal[data-reveal-state="visible"] {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
   }
 }
 
@@ -340,33 +352,40 @@
 
 @keyframes atelierMarquee {
   from {
-    transform: translateX(0);
+    transform: translate3d(0, 0, 0);
   }
   to {
-    transform: translateX(-50%);
+    transform: translate3d(-50%, 0, 0);
   }
+}
+
+.atelier-cv-section {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 620px;
 }
 
 .atelier-seal-pulse {
-  filter: drop-shadow(0 8px 14px rgba(34, 12, 16, 0.32));
+  /* GPU-only transform animation; keep shadow light and non-filtered */
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .sticker-sway {
-    animation: atelierStickerSway var(--sway-dur, 6.4s) ease-in-out var(--sway-delay, 0s) infinite;
-  }
+  @media (min-width: 1024px) {
+    .sticker-sway {
+      animation: atelierStickerSway var(--sway-dur, 6.4s) ease-in-out var(--sway-delay, 0s) infinite;
+    }
 
-  .sticker-sway:hover,
-  .sticker-sway.sticker-zooming {
-    animation-play-state: paused;
+    .sticker-sway:hover,
+    .sticker-sway.sticker-zooming {
+      animation-play-state: paused;
+    }
   }
 
   .sticker-drop {
-    animation: atelierStepDrop 520ms cubic-bezier(0.2, 0.8, 0.2, 1) var(--drop-delay, 0ms) both;
+    animation: atelierStepDrop 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
   }
 
   .step-board-enter {
-    animation: atelierBoardEnter 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    animation: atelierBoardEnter 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
   }
 
   .ornament-float {
@@ -374,7 +393,7 @@
   }
 
   .scroll-reveal--visible {
-    animation: atelierScrollReveal 620ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    animation: atelierScrollReveal 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
   }
 
   .atelier-seal-pulse {
@@ -423,18 +442,40 @@
   }
 }
 
-/* Frosted architectural glass window panes */
+/* Frosted architectural glass window panes (lightweight single-pass surface on desktop, zero blur cost on mobile) */
+.atelier-frosted-window {
+  background: linear-gradient(
+    135deg,
+    rgba(66, 11, 19, 0.54) 0%,
+    rgba(50, 7, 14, 0.38) 100%
+  );
+}
+
+@media (min-width: 1024px) {
+  .atelier-frosted-window {
+    backdrop-filter: blur(6px) saturate(1.08);
+    -webkit-backdrop-filter: blur(6px) saturate(1.08);
+  }
+}
+
 .atelier-frosted-pane {
   background: linear-gradient(
     135deg,
-    rgba(255, 253, 247, 0.16) 0%,
-    rgba(74, 14, 23, 0.28) 100%
+    rgba(255, 253, 247, 0.11) 0%,
+    rgba(74, 14, 23, 0.2) 100%
   );
-  backdrop-filter: blur(12px) saturate(1.15);
-  -webkit-backdrop-filter: blur(12px) saturate(1.15);
+  box-shadow: inset 0 0 0 1px rgba(255, 253, 247, 0.14);
+}
+
+.atelier-frosted-card {
+  background: linear-gradient(
+    135deg,
+    rgba(62, 12, 20, 0.78) 0%,
+    rgba(38, 6, 11, 0.84) 100%
+  );
   box-shadow:
-    inset 0 0 0 1px rgba(255, 253, 247, 0.18),
-    inset 0 1px 18px rgba(255, 253, 247, 0.08);
+    inset 0 0 0 1px rgba(255, 253, 247, 0.2),
+    0 16px 36px rgba(10, 2, 4, 0.38);
 }
 
 /* 3D Envelope Mechanics */

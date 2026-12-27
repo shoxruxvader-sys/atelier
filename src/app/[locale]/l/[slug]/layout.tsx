@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
 import React from 'react';
+import '@/styles/fonts-specialty.css';
+import '@/styles/birthday-tokens.css';
 
 export const metadata: Metadata = {
   title: 'You have a letter',

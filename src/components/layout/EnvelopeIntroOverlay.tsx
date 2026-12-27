@@ -63,7 +63,7 @@ export function EnvelopeIntroOverlay() {
       role="dialog"
       aria-modal="true"
       aria-label={t('introAriaLabel')}
-      className={`fixed inset-0 z-[100] flex flex-col items-center justify-center overflow-hidden transition-all duration-700 ease-out ${
+      className={`fixed inset-0 z-[100] flex flex-col items-center justify-center overflow-hidden transition-[transform,opacity] duration-500 ease-out ${
         isOpening ? '-translate-y-full opacity-0 pointer-events-none' : 'translate-y-0 opacity-100'
       }`}
       style={{
@@ -117,7 +117,7 @@ export function EnvelopeIntroOverlay() {
             isOpening ? 'atelier-seal-cracking' : 'atelier-seal-pulse'
           }`}
         >
-          <svg viewBox="0 0 120 120" className="h-28 w-28 drop-shadow-xl" aria-hidden="true">
+          <svg viewBox="0 0 120 120" className="h-28 w-28" aria-hidden="true">
             <defs>
               <radialGradient id="introBlushSeal" cx="35%" cy="30%" r="70%">
                 <stop offset="0%" stopColor="#f8dce0" />
@@ -142,7 +142,7 @@ export function EnvelopeIntroOverlay() {
           </svg>
         </span>
 
-        <span className="font-label-sans mt-8 rounded-full border border-[#f1e6d6]/55 bg-[#4f5827]/45 px-5 py-2 text-[11px] uppercase tracking-[0.26em] text-[#fbf6ee] backdrop-blur-xs">
+        <span className="font-label-sans mt-8 rounded-full border border-[#f1e6d6]/55 bg-[#4f5827]/75 px-5 py-2 text-[11px] uppercase tracking-[0.26em] text-[#fbf6ee]">
           {t('introTapToOpen')}
         </span>
       </button>

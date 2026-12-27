@@ -18,9 +18,12 @@ export function OccasionCard({ occasion, locale, actionLabel }: OccasionCardProp
         ? '/invitation'
         : `/collections?occasion=${encodeURIComponent(occasion.slug)}`;
 
+  const isHeavyStudio = occasion.slug === 'birthday' || occasion.slug === 'wedding';
+
   return (
     <Link
       href={href}
+      prefetch={isHeavyStudio ? false : undefined}
       className="group flex flex-col justify-between rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface)] p-6 shadow-[var(--shadow-soft)] transition-transform duration-200 hover:-translate-y-0.5"
     >
       <div>

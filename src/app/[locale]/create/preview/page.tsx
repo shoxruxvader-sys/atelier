@@ -1,12 +1,25 @@
 'use client';
 
 import React from 'react';
+import dynamic from 'next/dynamic';
 import { useTranslations } from 'next-intl';
 import { useCreation } from '@/features/creation/CreationProvider';
 import { WizardNavigation } from '@/components/creation/WizardChrome';
-import { LetterExperience } from '@/components/recipient/LetterExperience';
-import { WeddingInvitationLivePreview } from '@/components/invitation/WeddingInvitationLivePreview';
 import { hasWeddingPublishableContent } from '@/lib/invitation/wedding-config';
+import '@/styles/birthday-tokens.css';
+
+const LetterExperience = dynamic(
+  () => import('@/components/recipient/LetterExperience').then((m) => m.LetterExperience),
+  { ssr: false },
+);
+
+const WeddingInvitationLivePreview = dynamic(
+  () =>
+    import('@/components/invitation/WeddingInvitationLivePreview').then(
+      (m) => m.WeddingInvitationLivePreview,
+    ),
+  { ssr: false },
+);
 
 export default function PreviewStepPage() {
   const t = useTranslations('wizard');

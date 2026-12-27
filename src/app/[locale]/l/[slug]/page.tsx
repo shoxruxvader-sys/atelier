@@ -1,25 +1,50 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import dynamic from 'next/dynamic';
 import { useParams } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
-import { LetterExperience } from '@/components/recipient/LetterExperience';
-import { InvitationExperience } from '@/components/invitation/InvitationExperience';
 import type { InvitationLocale } from '@/components/invitation/demoContent';
 import {
   buildInvitationContentFromCreation,
   DEFAULT_WEDDING_ENVELOPE_COLOR,
   DEFAULT_WEDDING_FONT_ID,
 } from '@/lib/invitation/wedding-config';
-import {
-  BirthdayPhotoStoryRecipient,
-  type BirthdayRecipientData,
-} from '@/components/birthday/BirthdayPhotoStoryRecipient';
+import type { BirthdayRecipientData } from '@/components/birthday/BirthdayPhotoStoryRecipient';
 import type { BirthdayStoryPhoto } from '@/components/birthday/BirthdayStoryPrimitives';
-import { BirthdayTopBar } from '@/components/birthday/BirthdayTopBar';
-import { BirthdayEnvelope } from '@/components/birthday/BirthdaySvgAssets';
 import type { CreationConfig } from '@/lib/validation/creation';
+
+const LetterExperience = dynamic(
+  () => import('@/components/recipient/LetterExperience').then((m) => m.LetterExperience),
+  { ssr: false },
+);
+
+const InvitationExperience = dynamic(
+  () =>
+    import('@/components/invitation/InvitationExperience').then(
+      (m) => m.InvitationExperience,
+    ),
+  { ssr: false },
+);
+
+const BirthdayPhotoStoryRecipient = dynamic(
+  () =>
+    import('@/components/birthday/BirthdayPhotoStoryRecipient').then(
+      (m) => m.BirthdayPhotoStoryRecipient,
+    ),
+  { ssr: false },
+);
+
+const BirthdayTopBar = dynamic(
+  () => import('@/components/birthday/BirthdayTopBar').then((m) => m.BirthdayTopBar),
+  { ssr: false },
+);
+
+const BirthdayEnvelope = dynamic(
+  () => import('@/components/birthday/BirthdaySvgAssets').then((m) => m.BirthdayEnvelope),
+  { ssr: false },
+);
 
 type LetterResponse =
   | {

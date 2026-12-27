@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import Image from 'next/image';
 
 interface HeroEnvelopeDemoProps {
   badgeText: string;
@@ -11,9 +12,9 @@ interface HeroEnvelopeDemoProps {
 }
 
 const DEMO_THEMES = [
-  { id: 'burgundy', hex: '#58121E', tex: '/assets/textures/texRed.png', seal: '/assets/seals/seal0.webp' },
-  { id: 'navy', hex: '#1B2438', tex: '/assets/textures/texNavy.png', seal: '/assets/seals/seal2.webp' },
-  { id: 'olive', hex: '#3D4B34', tex: '/assets/textures/texGreen.png', seal: '/assets/seals/seal4.webp' },
+  { id: 'burgundy', hex: '#58121E', tex: '/assets/textures/texRed.webp', seal: '/assets/seals/seal0.webp' },
+  { id: 'navy', hex: '#1B2438', tex: '/assets/textures/texNavy.webp', seal: '/assets/seals/seal2.webp' },
+  { id: 'olive', hex: '#3D4B34', tex: '/assets/textures/texGreen.webp', seal: '/assets/seals/seal4.webp' },
 ] as const;
 
 export function HeroEnvelopeDemo({
@@ -25,7 +26,28 @@ export function HeroEnvelopeDemo({
 }: HeroEnvelopeDemoProps) {
   const [opened, setOpened] = useState(false);
   const [themeIdx, setThemeIdx] = useState(0);
+  const [nearViewport, setNearViewport] = useState(false);
+  const containerRef = useRef<HTMLDivElement | null>(null);
   const theme = DEMO_THEMES[themeIdx];
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') {
+      setNearViewport(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setNearViewport(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '300px 0px' },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   const handleToggle = () => {
     if (!opened && typeof navigator !== 'undefined' && 'vibrate' in navigator) {
@@ -35,7 +57,7 @@ export function HeroEnvelopeDemo({
   };
 
   return (
-    <div className="flex flex-col items-center">
+    <div ref={containerRef} className="flex flex-col items-center">
       <div className="atelier-perspective relative w-full max-w-[380px] pt-24">
         <div
           role="button"
@@ -48,13 +70,13 @@ export function HeroEnvelopeDemo({
             }
           }}
           aria-expanded={opened}
-          className="relative h-[230px] w-full cursor-pointer select-none rounded-[6px] shadow-[0_26px_65px_rgba(10,4,6,0.45)] transition-colors duration-500"
+          className="relative h-[230px] w-full cursor-pointer select-none rounded-[6px] shadow-[0_20px_48px_rgba(10,4,6,0.4)] transition-colors duration-300"
           style={{ backgroundColor: theme.hex }}
         >
-          {/* Paper texture overlay */}
+          {/* Paper texture overlay (loads when within 300px of viewport) */}
           <div
             className="pointer-events-none absolute inset-0 rounded-[6px] bg-cover bg-center opacity-35 mix-blend-soft-light"
-            style={{ backgroundImage: `url(${theme.tex})`, zIndex: 5 }}
+            style={{ backgroundImage: nearViewport ? `url(${theme.tex})` : undefined, zIndex: 5 }}
           />
 
           {/* Rising letter card (zIndex 15: in front of open flap zIndex 8, behind front pocket zIndex 25) */}
@@ -64,10 +86,14 @@ export function HeroEnvelopeDemo({
             }`}
             style={{ zIndex: 15 }}
           >
-            <img
+            <Image
               src="/assets/flowers/watercolor-peony-bouquet.webp"
               alt=""
               aria-hidden="true"
+              width={80}
+              height={80}
+              sizes="80px"
+              loading="lazy"
               className="pointer-events-none absolute -right-2 -top-2 h-20 w-20 object-contain opacity-95"
             />
             <p className="text-[10px] uppercase tracking-[0.22em] text-[#7C5C34]">{badgeText}</p>
@@ -97,12 +123,16 @@ export function HeroEnvelopeDemo({
             />
           </svg>
 
-          {/* Botanical white calla sprig tucked on right edge (Image 11 reference) */}
-          <img
+          {/* Botanical white calla sprig tucked on right edge */}
+          <Image
             src="/assets/flowers/watercolor-white-calla.webp"
             alt=""
             aria-hidden="true"
-            className="pointer-events-none absolute -bottom-10 -right-8 h-40 w-auto object-contain drop-shadow-md transition-transform duration-700"
+            width={100}
+            height={160}
+            sizes="100px"
+            loading="lazy"
+            className="pointer-events-none absolute -bottom-10 -right-8 h-40 w-auto object-contain transition-transform duration-300"
             style={{
               zIndex: 32,
               transform: opened ? 'rotate(6deg) translateY(4px)' : 'rotate(0deg)',
@@ -152,9 +182,13 @@ export function HeroEnvelopeDemo({
             }`}
             style={{ zIndex: 45 }}
           >
-            <img
+            <Image
               src={theme.seal}
               alt="Wax seal"
+              width={64}
+              height={64}
+              sizes="64px"
+              loading="lazy"
               className="atelier-seal-pulse h-16 w-16 object-contain"
             />
           </div>

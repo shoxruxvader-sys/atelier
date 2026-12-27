@@ -21,13 +21,13 @@ export function AppFooter() {
           <Link href="/collections" className="hover:text-[var(--color-text-primary)]">
             {t('navigation.collections')}
           </Link>
-          <Link href="/create" className="hover:text-[var(--color-text-primary)]">
+          <Link href="/create" prefetch={false} className="hover:text-[var(--color-text-primary)]">
             {t('navigation.create')}
           </Link>
-          <Link href="/tape" className="hover:text-[var(--color-text-primary)]">
+          <Link href="/tape" prefetch={false} className="hover:text-[var(--color-text-primary)]">
             {t('footer.vintageCassette')}
           </Link>
-          <Link href="/invitation" className="hover:text-[var(--color-text-primary)]">
+          <Link href="/invitation" prefetch={false} className="hover:text-[var(--color-text-primary)]">
             {t('footer.weddingInvitation')}
           </Link>
           <Link href="/privacy" className="hover:text-[var(--color-text-primary)]">

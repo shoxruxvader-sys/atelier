@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { setRequestLocale } from 'next-intl/server';
 import { InvitationPageShell } from '@/components/invitation/InvitationPageShell';
+import '@/styles/fonts-specialty.css';
 
 export const metadata: Metadata = {
   title: 'Wedding Invitation — Atelier',

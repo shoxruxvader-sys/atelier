@@ -8,7 +8,6 @@ import React, {
   useState,
 } from 'react';
 import { useRouter } from '@/i18n/navigation';
-import { createBrowserSupabaseClient } from '@/lib/supabase/client';
 import type { AppRole, StaffRole } from '@/lib/security/roles';
 
 export interface SessionUser {
@@ -64,6 +63,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   const signOut = useCallback(async () => {
     try {
       if (authConfigured) {
+        const { createBrowserSupabaseClient } = await import('@/lib/supabase/client');
         const supabase = createBrowserSupabaseClient();
         await supabase.auth.signOut();
       }

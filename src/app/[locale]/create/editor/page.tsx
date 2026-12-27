@@ -1,11 +1,19 @@
 'use client';
 
 import React from 'react';
+import dynamic from 'next/dynamic';
 import { useTranslations } from 'next-intl';
 import { useRouter } from '@/i18n/navigation';
 import { useCreation } from '@/features/creation/CreationProvider';
 import { WizardNavigation } from '@/components/creation/WizardChrome';
-import { LetterCanvasEditor } from '@/components/editor/LetterCanvasEditor';
+
+const LetterCanvasEditor = dynamic(
+  () =>
+    import('@/components/editor/LetterCanvasEditor').then(
+      (m) => m.LetterCanvasEditor,
+    ),
+  { ssr: false },
+);
 
 export default function EditorStepPage() {
   const t = useTranslations('wizard');
