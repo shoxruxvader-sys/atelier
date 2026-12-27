@@ -14,8 +14,16 @@ import {
   getGuestTokenHashFromRequest,
   hashGuestToken,
 } from '@/lib/security/guest-session';
+import {
+  enforceDualRateLimit,
+  extractClientIp,
+} from '@/lib/security/rate-limit';
 import { isSupabaseConfigured } from '@/lib/supabase/server';
 import { localeSchema } from '@/lib/validation/creation';
+
+const CREATIONS_POST_IP_LIMIT = 30;
+const CREATIONS_POST_ACTOR_LIMIT = 20;
+const CREATIONS_POST_WINDOW_SECONDS = 10 * 60; // 10 minutes
 
 export async function GET(req: NextRequest) {
   const guestTokenHash = getGuestTokenHashFromRequest(req);
@@ -81,6 +89,31 @@ const postBodySchema = z.object({
 });
 
 export async function POST(req: NextRequest) {
+  const user = await getAuthenticatedUser();
+  const existingGuestTokenHash = !user ? getGuestTokenHashFromRequest(req) : null;
+
+  const rateLimit = await enforceDualRateLimit({
+    scope: 'creations:create',
+    ip: extractClientIp(req),
+    actor: {
+      ownerId: user?.id ?? null,
+      guestTokenHash: existingGuestTokenHash,
+    },
+    ipLimit: CREATIONS_POST_IP_LIMIT,
+    actorLimit: CREATIONS_POST_ACTOR_LIMIT,
+    windowSeconds: CREATIONS_POST_WINDOW_SECONDS,
+  });
+
+  if (!rateLimit.allowed) {
+    const res = apiError(
+      'RATE_LIMITED',
+      'Too many letters created. Please wait a moment and try again.',
+      { retryAfterSeconds: rateLimit.retryAfterSeconds },
+    );
+    res.headers.set('Retry-After', String(rateLimit.retryAfterSeconds));
+    return res;
+  }
+
   let body: unknown = {};
   try {
     body = await req.json();
@@ -94,8 +127,6 @@ export async function POST(req: NextRequest) {
       issues: parsed.error.flatten(),
     });
   }
-
-  const user = await getAuthenticatedUser();
 
   let rawToken = req.cookies.get(GUEST_COOKIE_NAME)?.value;
   let isNewCookie = false;

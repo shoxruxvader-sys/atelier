@@ -1,12 +1,12 @@
 import type { NextRequest } from 'next/server';
+import { createServiceRoleClient, isSupabaseConfigured } from '@/lib/supabase/server';
 
 /**
- * In-memory per-instance rate limiter for failed public letter unlock attempts.
- *
- * NOTE: This Map lives in process memory and is scoped to a single server instance.
- * For multi-instance / serverless production deployments, back this with a shared
- * store (such as a Supabase rate-limit table or Redis/Upstash) so limits apply
- * consistently across all instances.
+ * Rate-limiting utilities for Atelier:
+ * - Synchronous in-memory limiters for legacy unlock/reply flows & local tests.
+ * - Async serverless rate limiter backed by Supabase atomic RPC `public.consume_rate_limit`
+ *   when Supabase server credentials are configured, with automatic fixed-window in-memory
+ *   fallback for local dev, SQLite, and unit tests.
  */
 
 export interface RateLimitCheckResult {
@@ -148,4 +148,227 @@ export function extractClientIp(req: NextRequest): string {
 
 export function buildUnlockRateLimitKey(ip: string, slug: string): string {
   return `${ip}:${slug}`;
+}
+
+export interface ServerlessRateLimitOptions {
+  key: string;
+  limit: number;
+  windowSeconds: number;
+  now?: number;
+}
+
+export interface ServerlessRateLimitResult {
+  allowed: boolean;
+  remaining: number;
+  retryAfterSeconds: number;
+  currentCount: number;
+  limit: number;
+  source: 'supabase' | 'memory';
+}
+
+interface FixedWindowBucket {
+  count: number;
+  expiresAt: number;
+}
+
+const serverlessMemoryBuckets = new Map<string, FixedWindowBucket>();
+
+function pruneExpiredFixedWindows(now: number): void {
+  if (serverlessMemoryBuckets.size < 500) return;
+  for (const [k, bucket] of serverlessMemoryBuckets) {
+    if (bucket.expiresAt <= now) {
+      serverlessMemoryBuckets.delete(k);
+    }
+  }
+}
+
+export function resetServerlessRateLimitMemory(): void {
+  serverlessMemoryBuckets.clear();
+}
+
+function consumeInMemoryFixedWindow(
+  options: ServerlessRateLimitOptions,
+): ServerlessRateLimitResult {
+  const now = options.now ?? Date.now();
+  const limit = Math.max(1, Math.floor(options.limit));
+  const windowSeconds = Math.max(1, Math.floor(options.windowSeconds));
+  const windowMs = windowSeconds * 1000;
+
+  pruneExpiredFixedWindows(now);
+
+  const existing = serverlessMemoryBuckets.get(options.key);
+  let bucket: FixedWindowBucket;
+
+  if (!existing || existing.expiresAt <= now) {
+    bucket = {
+      count: 1,
+      expiresAt: now + windowMs,
+    };
+  } else {
+    bucket = {
+      count: existing.count + 1,
+      expiresAt: existing.expiresAt,
+    };
+  }
+
+  serverlessMemoryBuckets.set(options.key, bucket);
+
+  if (bucket.count <= limit) {
+    return {
+      allowed: true,
+      remaining: Math.max(0, limit - bucket.count),
+      retryAfterSeconds: 0,
+      currentCount: bucket.count,
+      limit,
+      source: 'memory',
+    };
+  }
+
+  const remainingMs = Math.max(1000, bucket.expiresAt - now);
+  return {
+    allowed: false,
+    remaining: 0,
+    retryAfterSeconds: Math.ceil(remainingMs / 1000),
+    currentCount: bucket.count,
+    limit,
+    source: 'memory',
+  };
+}
+
+/**
+ * Atomic fixed-window rate limiter backed by Supabase RPC `public.consume_rate_limit`
+ * when Supabase server credentials are configured, with automatic in-memory fallback
+ * for local development, SQLite mode, unit tests, or pre-migration deployments.
+ */
+export async function consumeServerlessRateLimit(
+  options: ServerlessRateLimitOptions,
+): Promise<ServerlessRateLimitResult> {
+  const limit = Math.max(1, Math.floor(options.limit));
+  const windowSeconds = Math.max(1, Math.floor(options.windowSeconds));
+
+  if (isSupabaseConfigured() && Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY)) {
+    try {
+      const supabase = createServiceRoleClient();
+      const { data, error } = await supabase.rpc('consume_rate_limit', {
+        p_key: options.key,
+        p_limit: limit,
+        p_window_seconds: windowSeconds,
+      });
+
+      if (!error && data) {
+        const row = (Array.isArray(data) ? data[0] : data) as
+          | {
+              allowed?: unknown;
+              remaining?: unknown;
+              retry_after_seconds?: unknown;
+              current_count?: unknown;
+            }
+          | undefined;
+
+        if (row && typeof row.allowed === 'boolean') {
+          return {
+            allowed: row.allowed,
+            remaining: Math.max(0, Number(row.remaining ?? 0)),
+            retryAfterSeconds: row.allowed
+              ? 0
+              : Math.max(1, Number(row.retry_after_seconds ?? 1)),
+            currentCount: Math.max(0, Number(row.current_count ?? 0)),
+            limit,
+            source: 'supabase',
+          };
+        }
+      }
+    } catch {
+      // Fall back gracefully to in-memory limiter if RPC fails or is not yet migrated.
+    }
+  }
+
+  return consumeInMemoryFixedWindow({
+    key: options.key,
+    limit,
+    windowSeconds,
+    now: options.now,
+  });
+}
+
+export function buildIpRateLimitKey(scope: string, ip: string): string {
+  const normalizedIp = ip.trim() || 'unknown';
+  return `${scope}:ip:${normalizedIp}`;
+}
+
+export function buildActorRateLimitKey(
+  scope: string,
+  actor: { ownerId?: string | null; guestTokenHash?: string | null },
+): string | null {
+  if (actor.ownerId) {
+    return `${scope}:user:${actor.ownerId}`;
+  }
+  if (actor.guestTokenHash) {
+    return `${scope}:guest:${actor.guestTokenHash.slice(0, 32)}`;
+  }
+  return null;
+}
+
+/**
+ * Enforces rate limits against BOTH the client IP and the authenticated/guest actor.
+ * If either bucket exceeds its limit, the request is denied with the stricter Retry-After.
+ */
+export async function enforceDualRateLimit(params: {
+  scope: string;
+  ip: string;
+  actor: { ownerId?: string | null; guestTokenHash?: string | null };
+  ipLimit: number;
+  actorLimit: number;
+  windowSeconds: number;
+  now?: number;
+}): Promise<ServerlessRateLimitResult> {
+  const ipKey = buildIpRateLimitKey(params.scope, params.ip);
+  const actorKey = buildActorRateLimitKey(params.scope, params.actor);
+
+  const [ipResult, actorResult] = await Promise.all([
+    consumeServerlessRateLimit({
+      key: ipKey,
+      limit: params.ipLimit,
+      windowSeconds: params.windowSeconds,
+      now: params.now,
+    }),
+    actorKey
+      ? consumeServerlessRateLimit({
+          key: actorKey,
+          limit: params.actorLimit,
+          windowSeconds: params.windowSeconds,
+          now: params.now,
+        })
+      : Promise.resolve(null),
+  ]);
+
+  if (!ipResult.allowed || (actorResult && !actorResult.allowed)) {
+    const retryAfterSeconds = Math.max(
+      1,
+      ipResult.retryAfterSeconds,
+      actorResult?.retryAfterSeconds ?? 0,
+    );
+    const blocking = !ipResult.allowed ? ipResult : actorResult!;
+    return {
+      allowed: false,
+      remaining: 0,
+      retryAfterSeconds,
+      currentCount: blocking.currentCount,
+      limit: blocking.limit,
+      source: blocking.source,
+    };
+  }
+
+  return {
+    allowed: true,
+    remaining: actorResult
+      ? Math.min(ipResult.remaining, actorResult.remaining)
+      : ipResult.remaining,
+    retryAfterSeconds: 0,
+    currentCount: actorResult
+      ? Math.max(ipResult.currentCount, actorResult.currentCount)
+      : ipResult.currentCount,
+    limit: actorResult ? Math.min(ipResult.limit, actorResult.limit) : ipResult.limit,
+    source: ipResult.source,
+  };
 }
