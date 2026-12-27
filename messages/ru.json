@@ -348,6 +348,8 @@
     "backToCreations": "Перейти к моим письмам",
     "emailLabel": "Электронная почта",
     "passwordLabel": "Пароль",
+    "showPassword": "Показать пароль",
+    "hidePassword": "Скрыть пароль",
     "signInBtn": "Войти",
     "signUpBtn": "Создать аккаунт",
     "switchToSignUp": "Нет аккаунта? Зарегистрироваться",

@@ -348,6 +348,8 @@
     "backToCreations": "Xatlarim sahifasiga o‘tish",
     "emailLabel": "Elektron pochta",
     "passwordLabel": "Parol",
+    "showPassword": "Parolni ko‘rsatish",
+    "hidePassword": "Parolni yashirish",
     "signInBtn": "Kirish",
     "signUpBtn": "Ro‘yxatdan o‘tish",
     "switchToSignUp": "Hisobingiz yo‘qmi? Yaratish",

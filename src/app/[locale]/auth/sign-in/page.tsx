@@ -7,6 +7,7 @@ import { Link, useRouter } from '@/i18n/navigation';
 import { createBrowserSupabaseClient } from '@/lib/supabase/client';
 import { useSession } from '@/features/auth/SessionProvider';
 import { getPostSignInRedirect } from '@/lib/security/safe-redirect';
+import { PasswordInput } from '@/components/ui/PasswordInput';
 
 function SignInInner() {
   const t = useTranslations('auth');
@@ -132,16 +133,21 @@ function SignInInner() {
             </div>
 
             <div>
-              <label className="block text-xs uppercase tracking-wider text-[#4A4136]">
+              <label
+                htmlFor="auth-password-input"
+                className="block text-xs uppercase tracking-wider text-[#4A4136]"
+              >
                 {t('passwordLabel')}
               </label>
-              <input
-                type="password"
+              <PasswordInput
+                id="auth-password-input"
                 required
                 minLength={6}
+                autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="mt-1 w-full rounded-[var(--radius-control)] border border-[#221D17]/20 bg-white px-3 py-2 text-sm text-[#221D17]"
+                wrapperClassName="mt-1"
+                className="w-full rounded-[var(--radius-control)] border border-[#221D17]/20 bg-white px-3 py-2 text-sm text-[#221D17]"
               />
             </div>
 

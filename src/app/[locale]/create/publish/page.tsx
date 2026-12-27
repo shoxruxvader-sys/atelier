@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useRouter } from '@/i18n/navigation';
+import { PasswordInput } from '@/components/ui/PasswordInput';
 import { useCreation } from '@/features/creation/CreationProvider';
 import { WizardNavigation } from '@/components/creation/WizardChrome';
 import { AncientShareSection } from '@/components/creation/AncientShareSection';
@@ -248,8 +249,7 @@ export default function PublishStepPage() {
               <label className="font-label-sans block text-[11px] uppercase tracking-[0.18em] text-[#5c4347]">
                 {t('publishPasswordLabel')}
               </label>
-              <input
-                type="password"
+              <PasswordInput
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder={
@@ -257,7 +257,8 @@ export default function PublishStepPage() {
                     ? t('publishNewPasswordPlaceholder')
                     : t('publishPasswordPlaceholder')
                 }
-                className="mt-1 min-h-[44px] w-full max-w-sm rounded-[var(--radius-control)] border border-[#b79a62]/50 bg-[#fffdf9] px-3 py-2 text-sm text-[#2d181c]"
+                wrapperClassName="mt-1 w-full max-w-sm"
+                className="min-h-[44px] w-full rounded-[var(--radius-control)] border border-[#b79a62]/50 bg-[#fffdf9] px-3 py-2 text-sm text-[#2d181c]"
               />
               {hasPassword && (
                 <p className="mt-1 text-xs text-[#5c4347]">

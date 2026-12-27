@@ -5,6 +5,7 @@ import dynamic from 'next/dynamic';
 import { useLocale, useTranslations } from 'next-intl';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Link } from '@/i18n/navigation';
+import { PasswordInput } from '@/components/ui/PasswordInput';
 import type { AppLocale } from '@/i18n/routing';
 import {
   BIRTHDAY_MAX_PHOTOS,
@@ -1152,9 +1153,8 @@ export function BirthdayCreatorStudio() {
                   <label htmlFor={passcodeId} className="sr-only">
                     {t('passcodePlaceholder')}
                   </label>
-                  <input
+                  <PasswordInput
                     id={passcodeId}
-                    type="password"
                     maxLength={72}
                     value={passwordInput}
                     onChange={(e) => setPasswordInput(e.target.value)}
@@ -1162,6 +1162,7 @@ export function BirthdayCreatorStudio() {
                       letter.hasPassword ? t('passcodeKeepHint') : t('passcodePlaceholder')
                     }
                     data-testid="birthday-passcode-input"
+                    toggleClassName="text-[#F0D9C8]/75 hover:text-[#F6ECD9]"
                     className="bday-serif min-h-[44px] w-full rounded-[8px] border border-[#E3B866]/35 bg-[#25060F] px-3.5 py-2 text-base text-[#F6ECD9]"
                   />
                 </div>

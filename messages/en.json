@@ -348,6 +348,8 @@
     "backToCreations": "Continue to My letters",
     "emailLabel": "Email",
     "passwordLabel": "Password",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
     "signInBtn": "Sign in",
     "signUpBtn": "Create account",
     "switchToSignUp": "Need an account? Create one",

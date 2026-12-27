@@ -5,6 +5,7 @@ import dynamic from 'next/dynamic';
 import { useParams } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
+import { PasswordInput } from '@/components/ui/PasswordInput';
 import type { InvitationLocale } from '@/components/invitation/demoContent';
 import {
   buildInvitationContentFromCreation,
@@ -167,13 +168,13 @@ export default function RecipientLetterPage() {
           </p>
 
           <form onSubmit={handleUnlock} className="mt-6 w-full max-w-[330px] space-y-3">
-            <input
-              type="password"
+            <PasswordInput
               value={passcode}
               onChange={(e) => setPasscode(e.target.value)}
               placeholder={tBday('passcodeGatePlaceholder')}
               aria-label={tBday('passcodeGatePlaceholder')}
               data-testid="birthday-unlock-input"
+              toggleClassName="text-[#F0D9C8]/75 hover:text-[#F6ECD9] right-2"
               className="bday-serif min-h-[46px] w-full rounded-full border border-[#E3B866]/70 bg-[#25060F]/75 px-5 py-2.5 text-center text-base text-[#F6ECD9] placeholder:text-[#F0D9C8]/55"
               required
             />
@@ -302,11 +303,11 @@ export default function RecipientLetterPage() {
             </p>
 
             <form onSubmit={handleUnlock} className="mt-5 space-y-3 text-left">
-              <input
-                type="password"
+              <PasswordInput
                 value={passcode}
                 onChange={(e) => setPasscode(e.target.value)}
                 placeholder={t('passcodePlaceholder')}
+                toggleClassName="text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
                 className="w-full rounded-[var(--radius-control)] border border-[var(--color-border)] bg-transparent px-3.5 py-2.5 text-sm"
                 required
               />
