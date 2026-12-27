@@ -14,6 +14,7 @@ interface AdminShellProps {
 
 const SECTIONS = [
   { id: 'overview', key: 'navOverview' },
+  { id: 'creations', key: 'navCreations' },
   { id: 'occasions', key: 'navOccasions' },
   { id: 'collections', key: 'navCollections' },
   { id: 'assets', key: 'navAssets' },

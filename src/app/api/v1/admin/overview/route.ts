@@ -29,12 +29,12 @@ export async function GET() {
       supabase
         .from('design_collections')
         .select(
-          'id, slug, title_i18n, description_i18n, occasion_id, cover_asset_id, is_published, is_premium',
+          'id, slug, title_i18n, description_i18n, occasion_id, cover_asset_id, is_published, is_premium, design_templates(id, slug, config)',
         )
         .order('created_at', { ascending: false }),
       supabase
         .from('assets')
-        .select('id, name, category, storage_path, mime_type, is_active, is_premium')
+        .select('id, name, category, storage_path, mime_type, license_info, is_active, is_premium')
         .order('created_at', { ascending: false }),
       supabase.from('creations').select('id', { count: 'exact', head: true }),
       supabase

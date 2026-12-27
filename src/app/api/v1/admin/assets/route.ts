@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
 import { apiError } from '@/lib/api/errors';
 import { requireAdminUser } from '@/lib/security/auth-server';
 import { createServiceRoleClient } from '@/lib/supabase/server';
@@ -8,11 +9,19 @@ import {
   ADMIN_UPLOAD_IMAGE_MIME,
   createAdminAssetJsonSchema,
   createAdminAssetUploadFieldsSchema,
+  decideCatalogRemoval,
   inferImageMimeType,
+  parseAdminDeleteId,
   patchAdminAssetSchema,
 } from '@/lib/validation/admin-catalog';
 
 const CATALOG_ASSETS_BUCKET = 'catalog-assets';
+
+function revalidateAssetPaths() {
+  for (const loc of ['uz', 'en', 'ru']) {
+    revalidatePath(`/${loc}/collections`);
+  }
+}
 
 async function ensureCatalogAssetsBucket() {
   const supabase = createServiceRoleClient();
@@ -119,7 +128,7 @@ export async function POST(req: NextRequest) {
         is_active: parsedFields.data.is_active,
         is_premium: parsedFields.data.is_premium,
       })
-      .select('id, name, category, storage_path, mime_type, is_active, is_premium')
+      .select('id, name, category, storage_path, mime_type, license_info, is_active, is_premium')
       .single();
 
     if (insertError || !data) {
@@ -154,7 +163,7 @@ export async function POST(req: NextRequest) {
       is_active: parsed.data.is_active,
       is_premium: parsed.data.is_premium,
     })
-    .select('id, name, category, storage_path, mime_type, is_active, is_premium')
+    .select('id, name, category, storage_path, mime_type, license_info, is_active, is_premium')
     .single();
 
   if (error || !data) {
@@ -180,28 +189,217 @@ export async function PATCH(req: NextRequest) {
     });
   }
 
-  const updates: Record<string, boolean> = {};
-  if (typeof parsed.data.is_active === 'boolean') {
-    updates.is_active = parsed.data.is_active;
-  }
-  if (typeof parsed.data.is_premium === 'boolean') {
-    updates.is_premium = parsed.data.is_premium;
-  }
-  if (Object.keys(updates).length === 0) {
-    return apiError('VALIDATION_ERROR', 'No updatable fields provided.');
+  const { id, name, category, license_source, is_active, is_premium } = parsed.data;
+  const supabase = createServiceRoleClient();
+
+  const updates: Record<string, unknown> = {};
+  if (name !== undefined) updates.name = name;
+  if (category !== undefined) updates.category = category;
+  if (typeof is_active === 'boolean') updates.is_active = is_active;
+  if (typeof is_premium === 'boolean') updates.is_premium = is_premium;
+
+  if (license_source !== undefined) {
+    const { data: currentRow, error: lookupErr } = await supabase
+      .from('assets')
+      .select('license_info')
+      .eq('id', id)
+      .maybeSingle();
+
+    if (lookupErr) {
+      return apiError('INTERNAL_ERROR', `Failed to load asset: ${lookupErr.message}`);
+    }
+    if (!currentRow) {
+      return apiError('NOT_FOUND', 'Asset not found.');
+    }
+
+    const existingLicense =
+      currentRow.license_info && typeof currentRow.license_info === 'object'
+        ? (currentRow.license_info as Record<string, unknown>)
+        : {};
+    updates.license_info = {
+      ...existingLicense,
+      source: license_source,
+    };
   }
 
-  const supabase = createServiceRoleClient();
   const { data, error } = await supabase
     .from('assets')
     .update(updates)
-    .eq('id', parsed.data.id)
-    .select('id, name, category, storage_path, mime_type, is_active, is_premium')
-    .single();
+    .eq('id', id)
+    .select('id, name, category, storage_path, mime_type, license_info, is_active, is_premium')
+    .maybeSingle();
 
-  if (error || !data) {
-    return apiError('VALIDATION_ERROR', error?.message || 'Failed to update asset.');
+  if (error) {
+    return apiError('VALIDATION_ERROR', error.message || 'Failed to update asset.');
+  }
+  if (!data) {
+    return apiError('NOT_FOUND', 'Asset not found.');
   }
 
+  revalidateAssetPaths();
+
   return NextResponse.json({ asset: data });
+}
+
+function extractBuiltInSlug(storagePath: string, metadata: Record<string, unknown>): string | null {
+  if (typeof metadata.slug === 'string' && metadata.slug.trim().length > 0) {
+    return metadata.slug.trim();
+  }
+  if (storagePath.startsWith('/assets/')) {
+    const file = storagePath.split('/').pop() ?? '';
+    const stem = file.replace(/\.[^.]+$/, '').trim();
+    if (stem.length > 0) return stem;
+  }
+  return null;
+}
+
+export async function DELETE(req: NextRequest) {
+  const auth = await requireAdminUser();
+  if (!auth.ok) {
+    return auth.reason === 'FORBIDDEN'
+      ? apiError('FORBIDDEN', 'Staff role required.')
+      : apiError('UNAUTHORIZED', 'Admin sign-in required.');
+  }
+
+  const rawBody = await req.json().catch(() => null);
+  const id = parseAdminDeleteId(req.nextUrl.searchParams.get('id'), rawBody);
+  if (!id) {
+    return apiError('VALIDATION_ERROR', 'Valid asset UUID id is required.');
+  }
+
+  const supabase = createServiceRoleClient();
+  const { data: existing, error: findErr } = await supabase
+    .from('assets')
+    .select('id, name, category, storage_path, mime_type, metadata, license_info, is_active, is_premium')
+    .eq('id', id)
+    .maybeSingle();
+
+  if (findErr) {
+    return apiError('INTERNAL_ERROR', `Failed to look up asset: ${findErr.message}`);
+  }
+  if (!existing) {
+    return apiError('NOT_FOUND', 'Asset not found.');
+  }
+
+  const meta =
+    existing.metadata && typeof existing.metadata === 'object'
+      ? (existing.metadata as Record<string, unknown>)
+      : {};
+  const metaSlug = extractBuiltInSlug(existing.storage_path ?? '', meta);
+
+  const [
+    colCoverRes,
+    tplPreviewRes,
+    tplConfigPreviewRes,
+    creationsSealByIdRes,
+    creationsDecorByIdRes,
+    creationsDecorByUrlRes,
+    creationsSealBySlugRes,
+    creationsDecorBySlugRes,
+  ] = await Promise.all([
+    supabase
+      .from('design_collections')
+      .select('id', { count: 'exact', head: true })
+      .eq('cover_asset_id', id),
+    supabase
+      .from('design_templates')
+      .select('id', { count: 'exact', head: true })
+      .eq('preview_asset_id', id),
+    supabase
+      .from('design_templates')
+      .select('id', { count: 'exact', head: true })
+      .eq('config->>previewImageUrl', existing.storage_path),
+    supabase
+      .from('creations')
+      .select('id', { count: 'exact', head: true })
+      .eq('config->stationery->>sealId', id),
+    supabase
+      .from('creations')
+      .select('id', { count: 'exact', head: true })
+      .contains('config', { decorations: [{ assetId: id }] }),
+    supabase
+      .from('creations')
+      .select('id', { count: 'exact', head: true })
+      .contains('config', { decorations: [{ assetUrl: existing.storage_path }] }),
+    metaSlug
+      ? supabase
+          .from('creations')
+          .select('id', { count: 'exact', head: true })
+          .eq('config->stationery->>sealId', metaSlug)
+      : Promise.resolve({ count: 0, error: null }),
+    metaSlug
+      ? supabase
+          .from('creations')
+          .select('id', { count: 'exact', head: true })
+          .contains('config', { decorations: [{ assetId: metaSlug }] })
+      : Promise.resolve({ count: 0, error: null }),
+  ]);
+
+  if (
+    colCoverRes.error ||
+    tplPreviewRes.error ||
+    tplConfigPreviewRes.error ||
+    creationsSealByIdRes.error ||
+    creationsDecorByIdRes.error ||
+    creationsDecorByUrlRes.error ||
+    creationsSealBySlugRes.error ||
+    creationsDecorBySlugRes.error
+  ) {
+    return apiError('INTERNAL_ERROR', 'Failed to verify asset usage references.');
+  }
+
+  const creationRefs =
+    (creationsSealByIdRes.count ?? 0) +
+    (creationsDecorByIdRes.count ?? 0) +
+    (creationsDecorByUrlRes.count ?? 0) +
+    (creationsSealBySlugRes.count ?? 0) +
+    (creationsDecorBySlugRes.count ?? 0);
+
+  const decision = decideCatalogRemoval({
+    collections: colCoverRes.count ?? 0,
+    templates: (tplPreviewRes.count ?? 0) + (tplConfigPreviewRes.count ?? 0),
+    creations: creationRefs,
+  });
+
+  if (decision.action === 'archive') {
+    const { data: archived, error: archiveErr } = await supabase
+      .from('assets')
+      .update({ is_active: false })
+      .eq('id', id)
+      .select('id, name, category, storage_path, mime_type, license_info, is_active, is_premium')
+      .single();
+
+    if (archiveErr) {
+      return apiError('INTERNAL_ERROR', `Failed to archive asset: ${archiveErr.message}`);
+    }
+
+    revalidateAssetPaths();
+
+    return NextResponse.json({
+      archived: true,
+      reason: 'in_use',
+      asset: archived,
+    });
+  }
+
+  const { error: deleteErr } = await supabase.from('assets').delete().eq('id', id);
+  if (deleteErr) {
+    return apiError('INTERNAL_ERROR', `Failed to delete asset: ${deleteErr.message}`);
+  }
+
+  let storageRemoved = false;
+  if (
+    meta.storageBucket === CATALOG_ASSETS_BUCKET &&
+    typeof meta.storageObjectPath === 'string' &&
+    meta.storageObjectPath.trim().length > 0
+  ) {
+    const { error: storageErr } = await supabase.storage
+      .from(CATALOG_ASSETS_BUCKET)
+      .remove([meta.storageObjectPath]);
+    storageRemoved = !storageErr;
+  }
+
+  revalidateAssetPaths();
+
+  return NextResponse.json({ deleted: true, id, storageRemoved });
 }
