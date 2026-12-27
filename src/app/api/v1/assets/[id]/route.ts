@@ -15,11 +15,13 @@ export async function GET(
   }
 
   const supabase = createServiceRoleClient();
+  // Serve both active and archived (is_active = false) assets on direct UUID lookup so
+  // existing published letters using an archived asset never break; the catalog picker
+  // (/api/v1/assets) still filters to is_active = true.
   const { data: row, error } = await supabase
     .from('assets')
     .select('id, storage_path, mime_type, metadata, is_active')
     .eq('id', id)
-    .eq('is_active', true)
     .maybeSingle();
 
   if (error || !row) {

@@ -18,9 +18,16 @@ import {
 } from '@/lib/validation/admin-catalog';
 
 const mockRequireAdminUser = vi.fn();
+const mockIsSupabaseConfigured = vi.fn(() => false);
+const mockCreateServiceRoleClient = vi.fn();
 
 vi.mock('@/lib/security/auth-server', () => ({
   requireAdminUser: (...args: unknown[]) => mockRequireAdminUser(...args),
+}));
+
+vi.mock('@/lib/supabase/server', () => ({
+  isSupabaseConfigured: () => mockIsSupabaseConfigured(),
+  createServiceRoleClient: () => mockCreateServiceRoleClient(),
 }));
 
 vi.mock('next/cache', () => ({
@@ -387,5 +394,85 @@ describe('Admin API non-admin auth enforcement', () => {
       }),
     );
     expect(assetDel.status).toBe(403);
+  });
+});
+
+describe('Direct asset serving for archived in-use UUID assets', () => {
+  beforeEach(() => {
+    mockIsSupabaseConfigured.mockReset();
+    mockCreateServiceRoleClient.mockReset();
+  });
+
+  it('serves archived (is_active = false) UUID assets on GET /api/v1/assets/[id] so published letters keep working', async () => {
+    const eqCalls: Array<[string, unknown]> = [];
+    const pngBytes = new Uint8Array([0x89, 0x50, 0x4e, 0x47]);
+
+    const queryChain = {
+      select: vi.fn().mockReturnThis(),
+      eq: vi.fn((col: string, val: unknown) => {
+        eqCalls.push([col, val]);
+        return queryChain;
+      }),
+      maybeSingle: vi.fn().mockResolvedValue({
+        data: {
+          id: SAMPLE_UUID,
+          storage_path: `/api/v1/assets/${SAMPLE_UUID}`,
+          mime_type: 'image/png',
+          metadata: {
+            storageBucket: 'catalog-assets',
+            storageObjectPath: `seal/${SAMPLE_UUID}.png`,
+          },
+          is_active: false,
+        },
+        error: null,
+      }),
+    };
+
+    const downloadMock = vi.fn().mockResolvedValue({
+      data: new Blob([pngBytes], { type: 'image/png' }),
+      error: null,
+    });
+
+    mockIsSupabaseConfigured.mockReturnValue(true);
+    mockCreateServiceRoleClient.mockReturnValue({
+      from: vi.fn(() => queryChain),
+      storage: {
+        from: vi.fn(() => ({
+          download: downloadMock,
+        })),
+      },
+    });
+
+    const { GET } = await import('@/app/api/v1/assets/[id]/route');
+    const res = await GET(new NextRequest(`http://localhost/api/v1/assets/${SAMPLE_UUID}`), {
+      params: Promise.resolve({ id: SAMPLE_UUID }),
+    });
+
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-type')).toBe('image/png');
+    expect(new Uint8Array(await res.arrayBuffer())).toEqual(pngBytes);
+    expect(eqCalls).toEqual([['id', SAMPLE_UUID]]);
+    expect(eqCalls.some(([col]) => col === 'is_active')).toBe(false);
+    expect(downloadMock).toHaveBeenCalledWith(`seal/${SAMPLE_UUID}.png`);
+  });
+
+  it('returns 404 when a deleted UUID asset no longer exists in the database', async () => {
+    const queryChain = {
+      select: vi.fn().mockReturnThis(),
+      eq: vi.fn().mockReturnThis(),
+      maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }),
+    };
+
+    mockIsSupabaseConfigured.mockReturnValue(true);
+    mockCreateServiceRoleClient.mockReturnValue({
+      from: vi.fn(() => queryChain),
+    });
+
+    const { GET } = await import('@/app/api/v1/assets/[id]/route');
+    const res = await GET(new NextRequest(`http://localhost/api/v1/assets/${SECOND_UUID}`), {
+      params: Promise.resolve({ id: SECOND_UUID }),
+    });
+
+    expect(res.status).toBe(404);
   });
 });
