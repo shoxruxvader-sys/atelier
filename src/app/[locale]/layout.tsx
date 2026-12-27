@@ -5,6 +5,7 @@ import { getMessages, setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import { routing, type AppLocale } from '@/i18n/routing';
 import { SiteChrome } from '@/components/layout/SiteChrome';
+import { AnalyticsMount } from '@/components/monitoring/AnalyticsMount';
 import {
   getGoogleSiteVerification,
   getLocalizedSiteMeta,
@@ -135,6 +136,7 @@ export default async function LocaleLayout({
         <NextIntlClientProvider messages={messages}>
           <SiteChrome>{children}</SiteChrome>
         </NextIntlClientProvider>
+        <AnalyticsMount />
       </body>
     </html>
   );
