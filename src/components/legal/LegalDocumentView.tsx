@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from '@/i18n/navigation';
 import type { LegalDocumentCopy } from '@/lib/legal/content';
-import { DEFAULT_CONTACT_URL, getContactEmail } from '@/lib/seo/site-url';
+import { getLegalContact } from '@/lib/seo/site-url';
 
 export function LegalDocumentView({
   doc,
@@ -10,7 +10,7 @@ export function LegalDocumentView({
   doc: LegalDocumentCopy;
   otherHref: '/privacy' | '/terms';
 }) {
-  const contactEmail = getContactEmail();
+  const contact = getLegalContact();
 
   return (
     <article className="mx-auto max-w-3xl px-4 py-12 sm:px-6 sm:py-16">
@@ -56,27 +56,19 @@ export function LegalDocumentView({
             <h2 className="font-[family-name:var(--font-display)] text-lg font-semibold text-[var(--color-text-primary)]">
               {doc.contactTitle}
             </h2>
-            {contactEmail ? (
+            {contact.kind === 'email' ? (
               <p className="mt-2 text-sm leading-relaxed text-[var(--color-text-secondary)]">
                 {doc.contactBodyWithEmail}{' '}
                 <a
-                  href={`mailto:${contactEmail}`}
+                  href={contact.href}
                   className="font-medium text-[var(--color-text-primary)] underline underline-offset-4"
                 >
-                  {contactEmail}
+                  {contact.email}
                 </a>
               </p>
             ) : (
               <p className="mt-2 text-sm leading-relaxed text-[var(--color-text-secondary)]">
-                {doc.contactBodyFallback}{' '}
-                <a
-                  href={DEFAULT_CONTACT_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="font-medium text-[var(--color-text-primary)] underline underline-offset-4"
-                >
-                  {doc.contactFallbackLinkText}
-                </a>
+                {doc.contactBodyFallback}
               </p>
             )}
           </section>

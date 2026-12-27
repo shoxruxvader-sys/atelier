@@ -19,10 +19,57 @@ export function getGoogleSiteVerification(): string | undefined {
 
 export function getContactEmail(): string | null {
   const email = process.env.NEXT_PUBLIC_CONTACT_EMAIL?.trim();
-  return email && email.includes('@') ? email : null;
+  if (!email) return null;
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? email : null;
 }
 
-export const DEFAULT_CONTACT_URL = 'https://github.com/shoxruxvader-sys/atelier/issues';
+export type LegalContactInfo =
+  | { kind: 'email'; email: string; href: string }
+  | { kind: 'unavailable' };
+
+export function getLegalContact(): LegalContactInfo {
+  const email = getContactEmail();
+  if (email) {
+    return { kind: 'email', email, href: `mailto:${email}` };
+  }
+  return { kind: 'unavailable' };
+}
+
+export interface LocalizedLetterMeta {
+  title: string;
+  description: string;
+  ogTitle: string;
+  ogDescription: string;
+  ogLocale: string;
+}
+
+const LETTER_META: Record<AppLocale, LocalizedLetterMeta> = {
+  uz: {
+    title: 'Sizga xat bor — Letters Atelier',
+    description: 'Letters Atelier’da sizni mum muhrli shaxsiy xat kutmoqda.',
+    ogTitle: 'Sizga xat bor — Letters Atelier',
+    ogDescription: 'Xatni o‘qish uchun mum muhrni bosing.',
+    ogLocale: 'uz_UZ',
+  },
+  en: {
+    title: 'You have a letter — Letters Atelier',
+    description: 'A sealed parchment letter is waiting for you on Letters Atelier.',
+    ogTitle: 'You have a letter — Letters Atelier',
+    ogDescription: 'Break the wax seal to read your letter.',
+    ogLocale: 'en_US',
+  },
+  ru: {
+    title: 'Вам пришло письмо — Letters Atelier',
+    description: 'В Letters Atelier вас ждёт личное письмо с сургучной печатью.',
+    ogTitle: 'Вам пришло письмо — Letters Atelier',
+    ogDescription: 'Сломайте сургучную печать, чтобы прочитать письмо.',
+    ogLocale: 'ru_RU',
+  },
+};
+
+export function getLocalizedLetterMeta(locale: AppLocale): LocalizedLetterMeta {
+  return LETTER_META[locale] ?? LETTER_META.uz;
+}
 
 export interface LocalizedSiteMeta {
   title: string;

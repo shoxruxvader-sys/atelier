@@ -17,7 +17,6 @@ export interface LegalDocumentCopy {
   contactTitle: string;
   contactBodyWithEmail: string;
   contactBodyFallback: string;
-  contactFallbackLinkText: string;
   sections: LegalSection[];
 }
 
@@ -28,15 +27,14 @@ export const PRIVACY_POLICY: Record<AppLocale, LegalDocumentCopy> = {
     subtitle:
       'Letters Atelier sizning shaxsiy xatlaringiz, suratlaringiz va ma’lumotlaringizni qanday yig‘ishi, saqlashi va himoya qilishini tushuntiradi.',
     updatedLabel: 'Oxirgi yangilanish',
-    updatedDate: '25-dekabr, 2026',
+    updatedDate: '27-dekabr, 2026',
     backHomeLabel: 'Bosh sahifaga qaytish',
     otherDocLabel: 'Foydalanish shartlari',
     contactTitle: 'Aloqa va ma’lumotlar bo‘yicha murojaat',
     contactBodyWithEmail:
       'Shaxsiy ma’lumotlaringizni o‘chirish yoki maxfiylik bo‘yicha savollar uchun quyidagi elektron manzilga murojaat qiling:',
     contactBodyFallback:
-      'Shaxsiy ma’lumotlarni o‘chirish yoki maxfiylik bo‘yicha murojaatlar uchun loyiha aloqa sahifasi orqali bog‘lanishingiz mumkin:',
-    contactFallbackLinkText: 'Aloqa / Murojaat qoldirish',
+      'Rasmiy aloqa elektron pochta manzili loyiha rasmiy domenida e’lon qilinadi. Ma’lumotlaringizni istalgan vaqtda «Xatlarim» bo‘limidan o‘chirishingiz yoki sayt administratori orqali murojaat qilishingiz mumkin.',
     sections: [
       {
         heading: '1. Qanday ma’lumotlar yig‘iladi',
@@ -53,7 +51,7 @@ export const PRIVACY_POLICY: Record<AppLocale, LegalDocumentCopy> = {
       {
         heading: '2. Xatlar va suratlar qanday himoyalanadi',
         paragraphs: [
-          'Shaxsiy xatlar va foto-hikoyalar ommaviy katalogda chiqmaydi hamda robots.txt orqali qidiruv tizimlaridan (Google va boshqalardan) yopilgan.',
+          'Shaxsiy xatlar va foto-hikoyalar ommaviy katalogda chiqmaydi hamda robots.txt va noindex meta-teglari orqali qidiruv tizimlaridan (Google va boshqalardan) yopilgan.',
         ],
         bullets: [
           'Tug‘ilgan kun suratlari yopiq (private) saqlash omborida turadi va faqat vaqtinchalik (5 daqiqalik) imzolangan havola orqali ko‘rsatiladi;',
@@ -91,15 +89,14 @@ export const PRIVACY_POLICY: Record<AppLocale, LegalDocumentCopy> = {
     subtitle:
       'Explains what data Letters Atelier collects, how your private letters and photos are protected, and how you can delete them at any time.',
     updatedLabel: 'Last updated',
-    updatedDate: 'December 25, 2026',
+    updatedDate: 'December 27, 2026',
     backHomeLabel: 'Back to Home',
     otherDocLabel: 'Terms of Service',
     contactTitle: 'Contact & Data Requests',
     contactBodyWithEmail:
       'For privacy questions, data deletion requests, or support inquiries, please contact us at:',
     contactBodyFallback:
-      'For privacy questions or data deletion requests, you can reach the site operator through our contact page:',
-    contactFallbackLinkText: 'Contact / Submit a request',
+      'An official contact email address will be published on this page once the official domain is active. You may delete your letters at any time from My Letters or reach out via the site administrator.',
     sections: [
       {
         heading: '1. Information We Collect',
@@ -116,7 +113,7 @@ export const PRIVACY_POLICY: Record<AppLocale, LegalDocumentCopy> = {
       {
         heading: '2. How Your Letters & Photos Are Protected',
         paragraphs: [
-          'Private shared letters are never listed in public directories and are excluded from search engines via robots.txt.',
+          'Private shared letters are never listed in public directories and are excluded from search engines via robots.txt and noindex meta tags.',
         ],
         bullets: [
           'Birthday story photos are stored in a private storage bucket with no public read access and are served only through short-lived (5-minute) signed URLs;',
@@ -153,15 +150,14 @@ export const PRIVACY_POLICY: Record<AppLocale, LegalDocumentCopy> = {
     subtitle:
       'Объясняет, какие данные обрабатывает Letters Atelier, как защищаются ваши личные письма и фотографии и как их можно удалить.',
     updatedLabel: 'Последнее обновление',
-    updatedDate: '25 декабря 2026',
+    updatedDate: '27 декабря 2026',
     backHomeLabel: 'Вернуться на главную',
     otherDocLabel: 'Условия использования',
     contactTitle: 'Контакты и запросы по данным',
     contactBodyWithEmail:
       'По вопросам конфиденциальности или удаления данных свяжитесь с нами по электронной почте:',
     contactBodyFallback:
-      'По вопросам конфиденциальности или удаления данных вы можете обратиться через страницу контактов проекта:',
-    contactFallbackLinkText: 'Связаться / Отправить запрос',
+      'Официальный адрес электронной почты для обращений будет опубликован на этой странице после подключения основного домена. Вы можете удалить свои письма в любое время в разделе «Мои письма» или обратиться к администратору сайта.',
     sections: [
       {
         heading: '1. Какие данные мы собираем',
@@ -178,7 +174,7 @@ export const PRIVACY_POLICY: Record<AppLocale, LegalDocumentCopy> = {
       {
         heading: '2. Как защищены письма и фотографии',
         paragraphs: [
-          'Личные ссылки на письма не публикуются в общих каталогах и закрыты от индексации поисковыми системами через robots.txt.',
+          'Личные ссылки на письма не публикуются в общих каталогах и закрыты от индексации поисковыми системами через robots.txt и метатеги noindex.',
         ],
         bullets: [
           'Фотографии историй ко дню рождения хранятся в приватном хранилище без публичного доступа и выдаются только по краткосрочным (5 минут) подписанным ссылкам;',
@@ -218,15 +214,14 @@ export const TERMS_OF_SERVICE: Record<AppLocale, LegalDocumentCopy> = {
     subtitle:
       'Letters Atelier xizmatidan foydalanish, mualliflik huquqi va yuklanadigan kontent bo‘yicha asosiy qoidalar.',
     updatedLabel: 'Oxirgi yangilanish',
-    updatedDate: '25-dekabr, 2026',
+    updatedDate: '27-dekabr, 2026',
     backHomeLabel: 'Bosh sahifaga qaytish',
     otherDocLabel: 'Maxfiylik siyosati',
     contactTitle: 'Shikoyatlar va mualliflik huquqi (DMCA)',
     contactBodyWithEmail:
       'Mualliflik huquqi buzilishi yoki noqonuniy kontentni olib tashlash bo‘yicha murojaatlar uchun:',
     contactBodyFallback:
-      'Mualliflik huquqi buzilishi yoki kontentni olib tashlash bo‘yicha murojaat qoldirish uchun:',
-    contactFallbackLinkText: 'Shikoyat / Murojaat yuborish',
+      'Mualliflik huquqi va shikoyatlar bo‘yicha rasmiy elektron pochta manzili loyiha rasmiy domenida e’lon qilinadi. Zarurat tug‘ilganda sayt administratori orqali murojaat qilishingiz mumkin.',
     sections: [
       {
         heading: '1. Xizmat haqida',
@@ -271,15 +266,14 @@ export const TERMS_OF_SERVICE: Record<AppLocale, LegalDocumentCopy> = {
     subtitle:
       'Core rules covering use of Letters Atelier, user-uploaded photos and audio, copyright compliance, and content removal.',
     updatedLabel: 'Last updated',
-    updatedDate: 'December 25, 2026',
+    updatedDate: 'December 27, 2026',
     backHomeLabel: 'Back to Home',
     otherDocLabel: 'Privacy Policy',
     contactTitle: 'Abuse Reports & Copyright (DMCA) Takedowns',
     contactBodyWithEmail:
       'To report copyright infringement or request removal of unlawful content, please contact:',
     contactBodyFallback:
-      'To report copyright infringement or request removal of unlawful content, please submit a notice here:',
-    contactFallbackLinkText: 'Report content / Contact operator',
+      'An official contact email address for copyright notices and abuse reports will be published on the official domain. In the meantime, inquiries may be directed to the site administrator.',
     sections: [
       {
         heading: '1. About the Service',
@@ -324,15 +318,14 @@ export const TERMS_OF_SERVICE: Record<AppLocale, LegalDocumentCopy> = {
     subtitle:
       'Основные правила использования Letters Atelier, авторских прав на загружаемые файлы и удаления контента.',
     updatedLabel: 'Последнее обновление',
-    updatedDate: '25 декабря 2026',
+    updatedDate: '27 декабря 2026',
     backHomeLabel: 'Вернуться на главную',
     otherDocLabel: 'Политика конфиденциальности',
     contactTitle: 'Жалобы и авторские права (DMCA)',
     contactBodyWithEmail:
       'Для сообщений о нарушении авторских прав или удаления неправомерного контента пишите на:',
     contactBodyFallback:
-      'Чтобы сообщить о нарушении авторских прав или запросить удаление контента, воспользуйтесь страницей обращений:',
-    contactFallbackLinkText: 'Отправить жалобу / Связаться',
+      'Официальный адрес электронной почты для обращений по авторским правам и жалобам будет опубликован на официальном домене. При необходимости вы можете связаться с администратором сайта.',
     sections: [
       {
         heading: '1. О сервисе',
