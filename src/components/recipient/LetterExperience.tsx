@@ -7,6 +7,7 @@ import { LetterCanvas } from '@/components/letter/LetterCanvas';
 import { getFontFamily, getPaperPalette } from '@/components/stationery/StationeryPreview';
 import { getLetterBackground } from '@/components/stationery/letter-backgrounds';
 import { SongPlayer, type SongPlayerHandle } from '@/components/recipient/SongPlayer';
+import { resolveSealImageUrl } from '@/lib/catalog/seals';
 
 function getEnvelopeTexture(hex?: string): string {
   const lower = (hex ?? '#1B2438').toLowerCase();
@@ -40,6 +41,7 @@ export function LetterExperience({
   const envelopeColor = config.stationery.envelopeColor || '#1B2438';
   const envelopeTexture = getEnvelopeTexture(envelopeColor);
   const sealId = config.stationery.sealId || 'seal0';
+  const sealImageUrl = resolveSealImageUrl(sealId);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -226,7 +228,7 @@ export function LetterExperience({
                   style={{ zIndex: 45 }}
                 >
                   <img
-                    src={`/assets/seals/${sealId}.webp`}
+                    src={sealImageUrl}
                     alt={sealId}
                     className="atelier-seal-pulse h-20 w-20 object-contain"
                   />
@@ -256,7 +258,7 @@ export function LetterExperience({
                   style={{ backgroundColor: palette.hex }}
                 >
                   <img
-                    src={`/assets/seals/${sealId}.webp`}
+                    src={sealImageUrl}
                     alt={sealId}
                     className="atelier-seal-pulse mx-auto h-16 w-16 object-contain"
                   />

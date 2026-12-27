@@ -15,6 +15,7 @@ import {
 import type { BirthdayRecipientData } from '@/components/birthday/BirthdayPhotoStoryRecipient';
 import type { BirthdayStoryPhoto } from '@/components/birthday/BirthdayStoryPrimitives';
 import type { CreationConfig } from '@/lib/validation/creation';
+import { resolveSealImageUrl } from '@/lib/catalog/seals';
 
 const LetterExperience = dynamic(
   () => import('@/components/recipient/LetterExperience').then((m) => m.LetterExperience),
@@ -289,7 +290,7 @@ export default function RecipientLetterPage() {
               style={{ backgroundColor: data.envelopeColor }}
             >
               <img
-                src={`/assets/seals/${/^[a-zA-Z0-9_-]+$/.test(data.sealId) ? data.sealId : 'seal0'}.webp`}
+                src={resolveSealImageUrl(data.sealId)}
                 alt={data.sealId}
                 className="h-14 w-14 object-contain"
               />

@@ -13,6 +13,7 @@ import {
   splitAddressTwoLines,
 } from '@/lib/invitation/wedding-config';
 import { isSafeHttpsUrl } from '@/lib/validation/creation';
+import { resolveOptionalSealImageUrl } from '@/lib/catalog/seals';
 
 const ARTBOARD_W = 736;
 const ARTBOARD_H = 1308;
@@ -267,6 +268,7 @@ export function InvitationExperience({
       ? envelopeColor
       : DEFAULT_WEDDING_ENVELOPE_COLOR;
   const validSealId = sealId && /^[a-zA-Z0-9_-]+$/.test(sealId) ? sealId : null;
+  const sealImageUrl = resolveOptionalSealImageUrl(validSealId);
   const resolvedFontId = fontId || DEFAULT_WEDDING_FONT_ID;
   const fontVars = resolveFontVars(resolvedFontId);
 
@@ -612,12 +614,12 @@ export function InvitationExperience({
               onClick={startSequence}
             >
               <span
-                className={`inv-seal ${validSealId ? 'inv-seal--image' : ''}`}
+                className={`inv-seal ${sealImageUrl ? 'inv-seal--image' : ''}`}
                 aria-hidden="true"
               >
-                {validSealId ? (
+                {sealImageUrl ? (
                   <img
-                    src={`/assets/seals/${validSealId}.webp`}
+                    src={sealImageUrl}
                     alt=""
                     className="inv-seal-img"
                     draggable={false}

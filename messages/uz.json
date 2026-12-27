@@ -694,5 +694,17 @@
     "loading": "Yuklanmoqda…",
     "error": "Xatolik yuz berdi. Qayta urinib ko‘ring.",
     "offline": "Oflayn — sinxronlash kutilmoqda"
+  },
+  "errors": {
+    "notFoundEyebrow": "404 · Arxivdan topilmadi",
+    "notFoundTitle": "Bu sahifa topilmadi",
+    "notFoundBody": "Eski yozuv stoli tortmasida qolib ketgan maktub kabi, siz izlagan sahifa ko‘chirilgan yoki mavjud bo‘lmasligi mumkin.",
+    "errorEyebrow": "Atelier · Kutilmagan tanaffus",
+    "errorTitle": "Kutilmagan xatolik yuz berdi",
+    "errorBody": "Sahifani hozir to‘liq ochib bo‘lmadi. Saqlangan qoralamalaringiz xavfsiz — qayta urinib ko‘ring yoki bosh sahifaga qayting.",
+    "tryAgain": "Qayta urinish",
+    "backHome": "Bosh sahifaga qaytish",
+    "createLetter": "Xat yaratish",
+    "errorReference": "Kod"
   }
 }

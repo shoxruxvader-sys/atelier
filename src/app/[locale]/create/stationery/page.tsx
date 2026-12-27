@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { useTranslations } from 'next-intl';
 import { useCreation } from '@/features/creation/CreationProvider';
@@ -12,6 +12,13 @@ import {
   DEFAULT_WEDDING_ENVELOPE_COLOR,
   DEFAULT_WEDDING_FONT_ID,
 } from '@/lib/invitation/wedding-config';
+import {
+  DEFAULT_SEAL_ID,
+  LEGACY_SEALS,
+  mergeSealCatalog,
+  type IncomingSealAsset,
+  type SealOption,
+} from '@/lib/catalog/seals';
 
 const WeddingInvitationLivePreview = dynamic(
   () =>
@@ -36,8 +43,6 @@ const ENVELOPE_COLORS = [
   { hex: '#7D5F42', labelKey: 'envWarmKraft' },
 ] as const;
 
-const SEALS = ['seal0', 'seal1', 'seal2', 'seal3', 'seal4', 'seal5', 'seal6', 'seal7'];
-
 const FONTS = [
   { id: 'cormorant', label: 'Cormorant Garamond', sample: 'Aa' },
   { id: 'ebgaramond', label: 'EB Garamond', sample: 'Aa' },
@@ -49,6 +54,27 @@ export default function StationeryStepPage() {
   const tStatus = useTranslations('status');
   const { config, isLoading, updateConfig } = useCreation();
   const { focusedId, triggerFocus } = useStickerFocus();
+  const [seals, setSeals] = useState<SealOption[]>(() => [...LEGACY_SEALS]);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function loadSeals() {
+      try {
+        const res = await fetch('/api/v1/assets?category=seal');
+        if (!res.ok) return;
+        const json = (await res.json()) as { assets?: IncomingSealAsset[] };
+        if (!cancelled) {
+          setSeals(mergeSealCatalog(json.assets));
+        }
+      } catch {
+        // Offline or network failure: keep initialized legacy seal0-seal7 fallback
+      }
+    }
+    void loadSeals();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   if (isLoading || !config) {
     return <p className="text-sm text-[var(--color-text-secondary)]">{tStatus('loading')}</p>;
@@ -223,23 +249,25 @@ export default function StationeryStepPage() {
               {t('sealLabel')}
             </label>
             <div className="mt-2.5 flex flex-wrap gap-2.5">
-              {SEALS.map((s) => {
-                const active = (config.stationery.sealId ?? 'seal0') === s;
+              {seals.map((seal) => {
+                const active = (config.stationery.sealId ?? DEFAULT_SEAL_ID) === seal.id;
                 return (
                   <button
-                    key={s}
+                    key={seal.id}
                     type="button"
                     aria-pressed={active}
+                    aria-label={seal.name}
+                    title={seal.name}
                     onClick={() =>
-                      updateConfig({ stationery: { ...config.stationery, sealId: s } })
+                      updateConfig({ stationery: { ...config.stationery, sealId: seal.id } })
                     }
                     className={`sticker-base flex h-13 w-13 items-center justify-center rounded-full p-1 cursor-pointer ${
                       active ? 'sticker-selected scale-105' : ''
                     }`}
                   >
                     <img
-                      src={`/assets/seals/${s}.webp`}
-                      alt={s}
+                      src={seal.url}
+                      alt={seal.name}
                       className="h-full w-full object-contain"
                     />
                   </button>

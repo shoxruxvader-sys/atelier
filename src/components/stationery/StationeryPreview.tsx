@@ -3,6 +3,7 @@
 import React from 'react';
 import type { CreationConfig } from '@/lib/validation/creation';
 import { LetterCanvas } from '@/components/letter/LetterCanvas';
+import { resolveSealImageUrl } from '@/lib/catalog/seals';
 
 export const PAPER_COLORS = [
   { hex: '#F4ECDD', label: 'Warm Ivory', labelKey: 'paperToneIvory', ink: '#221D17', muted: '#5D5245' },
@@ -48,6 +49,7 @@ export function StationeryPreview({
 }: StationeryPreviewProps) {
   const envelopeColor = config.stationery.envelopeColor || '#6f7a3a';
   const sealId = config.stationery.sealId || 'seal0';
+  const sealImageUrl = resolveSealImageUrl(sealId);
 
   return (
     <div className="space-y-5">
@@ -95,7 +97,7 @@ export function StationeryPreview({
 
             <div className="atelier-seal-pulse relative z-10 flex h-20 w-20 items-center justify-center rounded-full bg-[#e9b9c0]/25 ring-2 ring-[#b79a62]/65">
               <img
-                src={`/assets/seals/${sealId}.webp`}
+                src={sealImageUrl}
                 alt={sealId}
                 className="h-16 w-16 object-contain drop-shadow-lg"
               />

@@ -694,5 +694,17 @@
     "loading": "Loading…",
     "error": "Something went wrong. Please try again.",
     "offline": "Offline — sync pending"
+  },
+  "errors": {
+    "notFoundEyebrow": "404 · Lost in the Archive",
+    "notFoundTitle": "This page could not be found",
+    "notFoundBody": "Like a letter tucked away in an old desk drawer, the page you are looking for may have moved or never been penned.",
+    "errorEyebrow": "Atelier · Unexpected Pause",
+    "errorTitle": "Something went quietly wrong",
+    "errorBody": "We could not finish opening this page right now. Your saved drafts remain safe — please try again or return home.",
+    "tryAgain": "Try again",
+    "backHome": "Return home",
+    "createLetter": "Create a letter",
+    "errorReference": "Reference"
   }
 }
