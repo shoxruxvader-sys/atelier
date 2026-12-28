@@ -44,7 +44,6 @@ const InviteImg = ({
     src={`/invite/${name}.webp`}
     alt={alt}
     draggable={false}
-    decoding="async"
     style={{ display: 'block', ...style }}
   />
 );
@@ -53,9 +52,7 @@ const InviteImg = ({
 function CoupleNamesInline({ names }: { names: [string, string] }) {
   return (
     <>
-      {names[0]}
-      <span className="std-amp">&amp;</span>
-      {names[1]}
+      {names[0]} <span className="std-amp">&amp;</span> {names[1]}
     </>
   );
 }
@@ -69,7 +66,7 @@ const POCKET_CLIP =
  * ========================================================================== */
 export function CoverScene({ data, f }: { data: SaveTheDateData; f: number }) {
   const fullNames = `${data.names[0]} & ${data.names[1]}`;
-  const nameSize = fitScriptSize(fullNames, 120, 1340, 56);
+  const nameSize = fitScriptSize(fullNames, 120, 1560, 52);
   const stripY = -75 * (1 - progress(f, C.film));
 
   return (
@@ -177,7 +174,7 @@ export function EnvelopeScrollScene({
   const envBox = box(57, -5, 631, 780);
   const fullNames = `${data.names[0]} & ${data.names[1]}`;
   const doilyLongest = Math.max(data.names[0].trim().length, data.names[1].trim().length);
-  const doilyFontSize = Math.max(32, Math.min(54, Math.round(420 / Math.max(4, doilyLongest))));
+  const doilyFontSize = Math.max(28, Math.min(54, Math.round(350 / Math.max(4, doilyLongest))));
   const footerNamesSize = fitScriptSize(fullNames, 64, 780, 42);
   const countdownTitleSize = fitScriptSize(data.texts.countdownTitle, 96, 1780, 56);
   const kindlyReplySize = fitScriptSize(data.texts.kindlyReplyTitle, 82, 1020, 46);
@@ -267,7 +264,7 @@ export function EnvelopeScrollScene({
       <h2
         className="std-script"
         style={{
-          top: 1138,
+          top: 1142,
           fontSize: countdownTitleSize,
           color: '#C4999A',
         }}
@@ -277,7 +274,7 @@ export function EnvelopeScrollScene({
 
       <div
         className="std-countdown-row"
-        style={{ top: 1266 }}
+        style={{ top: 1272 }}
         aria-live="off"
         role="timer"
       >
@@ -308,7 +305,7 @@ export function EnvelopeScrollScene({
         </div>
       </div>
 
-      {/* ===== SCENE 4: SILVER TRAY & KINDLY REPLY (y: 1510..1970) ===== */}
+      {/* ===== SCENE 4: SILVER TRAY & KINDLY REPLY (y: 1512..1970) ===== */}
       <InviteImg name="tray" style={box(73, 1512, 590, 453, { zIndex: 2 })} />
 
       {/* Clickable Kindly Reply card (427x232) */}
@@ -369,10 +366,10 @@ export function EnvelopeScrollScene({
       {/* Second tilted sepia Polaroid overlapping bottom-right of silver tray */}
       <div
         aria-hidden="true"
-        style={box(504, 1752, 168, 192, {
+        style={box(512, 1766, 156, 180, {
           zIndex: 6,
           background: '#FAF3EC',
-          padding: '10px 10px 30px',
+          padding: '9px 9px 26px',
           boxShadow: '0 8px 22px rgba(20, 2, 5, 0.42)',
           transform: 'rotate(20deg)',
           pointerEvents: 'none',
@@ -381,7 +378,7 @@ export function EnvelopeScrollScene({
         <img src={data.photos[4]} alt="" draggable={false} className="std-fill" />
       </div>
 
-      {/* ===== SCENE 5: LOCKET & FOOTER (y: 2130..2570) ===== */}
+      {/* ===== SCENE 5: LOCKET & FOOTER (y: 2140..2590) ===== */}
       <p
         style={{
           position: 'absolute',
@@ -403,13 +400,13 @@ export function EnvelopeScrollScene({
         <InviteImg name="locket" style={box(0, 0, 302, 214)} />
         <span
           className="std-locket-initial"
-          style={{ left: 48, top: 88, transform: 'rotate(-8deg)' }}
+          style={{ left: 56, top: 102, transform: 'rotate(-8deg)' }}
         >
           {initLeft}
         </span>
         <span
           className="std-locket-initial"
-          style={{ left: 162, top: 76, transform: 'rotate(10deg)' }}
+          style={{ left: 172, top: 88, transform: 'rotate(10deg)' }}
         >
           {initRight}
         </span>
@@ -462,8 +459,8 @@ export function MailingDetailsScene({
   const [previewDone, setPreviewDone] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const line1Size = fitScriptSize(data.texts.mailingLine1, 130, 960, 74);
-  const line2Size = fitScriptSize(data.texts.mailingLine2, 130, 960, 74);
+  const line1Size = fitScriptSize(data.texts.mailingLine1, 130, 1080, 74);
+  const line2Size = fitScriptSize(data.texts.mailingLine2, 130, 1080, 74);
   const headingSize = Math.min(line1Size, line2Size);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -513,9 +510,9 @@ export function MailingDetailsScene({
       <h2
         className="std-script"
         style={{
-          top: 28,
+          top: -6,
           fontSize: headingSize,
-          lineHeight: 0.98,
+          lineHeight: 0.94,
           whiteSpace: 'normal',
           color: '#C4999A',
           ...enter(f, M.title),
@@ -628,7 +625,7 @@ export function MailingDetailsScene({
         type="button"
         onClick={onBackToEnvelope}
         className="std-back-btn"
-        style={{ top: 1054 }}
+        style={{ top: 1066 }}
       >
         {data.texts.goBack}
       </button>
