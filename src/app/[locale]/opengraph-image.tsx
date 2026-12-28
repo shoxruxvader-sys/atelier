@@ -4,6 +4,7 @@ import path from 'node:path';
 import { ImageResponse } from 'next/og';
 import { routing, type AppLocale } from '@/i18n/routing';
 
+export const runtime = 'nodejs';
 export const alt = 'Letters Atelier — Digital Stationery & Keepsake Invitations';
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
@@ -36,15 +37,46 @@ const BRAND_OG_COPY: Record<AppLocale, BrandOgCopy> = {
   },
 };
 
-let cachedFonts: { latin: Buffer; cyrillic: Buffer } | null = null;
+type OgFontConfig = {
+  name: string;
+  data: Buffer;
+  weight: 400;
+  style: 'normal';
+};
 
-function loadBrandOgFonts(): { latin: Buffer; cyrillic: Buffer } {
+let cachedFonts: OgFontConfig[] | null = null;
+
+function readFontSafely(fileName: string, moduleUrl: URL): Buffer | null {
+  try {
+    return fs.readFileSync(path.join(process.cwd(), 'public', 'fonts', fileName));
+  } catch {
+    // Fall back to module-relative URL resolution on serverless runtimes
+  }
+  try {
+    return fs.readFileSync(moduleUrl);
+  } catch {
+    return null;
+  }
+}
+
+function loadBrandOgFonts(): OgFontConfig[] {
   if (!cachedFonts) {
-    const fontsDir = path.join(process.cwd(), 'public', 'fonts');
-    cachedFonts = {
-      latin: fs.readFileSync(path.join(fontsDir, 'eb-garamond-og-latin.ttf')),
-      cyrillic: fs.readFileSync(path.join(fontsDir, 'eb-garamond-og-cyrillic.ttf')),
-    };
+    const fonts: OgFontConfig[] = [];
+    const latin = readFontSafely(
+      'eb-garamond-og-latin.ttf',
+      new URL('../../../public/fonts/eb-garamond-og-latin.ttf', import.meta.url),
+    );
+    if (latin) {
+      fonts.push({ name: 'EB Garamond', data: latin, weight: 400, style: 'normal' });
+    }
+    const cyrillic = readFontSafely(
+      'eb-garamond-og-cyrillic.ttf',
+      new URL('../../../public/fonts/eb-garamond-og-cyrillic.ttf', import.meta.url),
+    );
+    if (cyrillic) {
+      fonts.push({ name: 'EB Garamond Cyrillic', data: cyrillic, weight: 400, style: 'normal' });
+    }
+    cachedFonts = fonts;
   }
   return cachedFonts;
 }
@@ -59,7 +91,7 @@ export default async function OpenGraphImage({
     ? (locale as AppLocale)
     : routing.defaultLocale;
   const copy = BRAND_OG_COPY[appLocale];
-  const { latin, cyrillic } = loadBrandOgFonts();
+  const fonts = loadBrandOgFonts();
 
   return new ImageResponse(
     (
@@ -245,10 +277,7 @@ export default async function OpenGraphImage({
     ),
     {
       ...size,
-      fonts: [
-        { name: 'EB Garamond', data: latin, weight: 400, style: 'normal' },
-        { name: 'EB Garamond Cyrillic', data: cyrillic, weight: 400, style: 'normal' },
-      ],
+      ...(fonts.length > 0 ? { fonts } : {}),
     },
   );
 }

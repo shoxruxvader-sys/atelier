@@ -81,6 +81,12 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  outputFileTracingIncludes: {
+    '/[locale]/opengraph-image': ['./public/fonts/eb-garamond-og-*.ttf'],
+    '/[locale]/twitter-image': ['./public/fonts/eb-garamond-og-*.ttf'],
+    '/**/opengraph-image*': ['./public/fonts/eb-garamond-og-*.ttf'],
+    '/**/twitter-image*': ['./public/fonts/eb-garamond-og-*.ttf'],
+  },
   images: {
     unoptimized: false,
     formats: ['image/avif', 'image/webp'],
