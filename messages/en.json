@@ -412,7 +412,16 @@
     "resetExpiredTitle": "Reset link expired or invalid",
     "resetExpiredBody": "This password reset link has expired or has already been used. Please request a new one.",
     "resetRequestNewLink": "Request a new reset link",
-    "resetUpdateError": "Unable to update your password right now. Please try again or request a new reset link."
+    "resetUpdateError": "Unable to update your password right now. Please try again or request a new reset link.",
+    "continueWithGoogle": "Continue with Google",
+    "orDivider": "or",
+    "oauthSigningInTitle": "Completing sign-in",
+    "oauthCompleting": "Connecting your Google account to Atelier…",
+    "oauthErrorTitle": "Could not sign in with Google",
+    "oauthCancelled": "Google sign-in was cancelled. You can try again or sign in with your email.",
+    "oauthCallbackError": "We couldn’t complete your Google sign-in. Please return to the sign-in page and try again.",
+    "oauthProviderDisabled": "Google sign-in is not enabled yet. Please sign in with your email and password.",
+    "oauthStartError": "Unable to start Google sign-in right now. Please try again or use your email."
   },
   "admin": {
     "brandWordmark": "Atelier Admin",

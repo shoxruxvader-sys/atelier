@@ -412,7 +412,16 @@
     "resetExpiredTitle": "Tiklash havolasi eskirgan yoki yaroqsiz",
     "resetExpiredBody": "Ushbu parolni tiklash havolasining muddati tugagan yoki u allaqachon ishlatilgan. Iltimos, yangi havola so‘rang.",
     "resetRequestNewLink": "Yangi havola so‘rash",
-    "resetUpdateError": "Hozir parolni yangilab bo‘lmadi. Qayta urinib ko‘ring yoki yangi havola so‘rang."
+    "resetUpdateError": "Hozir parolni yangilab bo‘lmadi. Qayta urinib ko‘ring yoki yangi havola so‘rang.",
+    "continueWithGoogle": "Google bilan kirish",
+    "orDivider": "yoki",
+    "oauthSigningInTitle": "Kirish yakunlanmoqda",
+    "oauthCompleting": "Google hisobingiz Atelier bilan bog‘lanmoqda…",
+    "oauthErrorTitle": "Google orqali kirib bo‘lmadi",
+    "oauthCancelled": "Google orqali kirish bekor qilindi. Qayta urinib ko‘rishingiz yoki elektron pochta orqali kirishingiz mumkin.",
+    "oauthCallbackError": "Google orqali kirishni yakunlab bo‘lmadi. Kirish sahifasiga qaytib, qayta urinib ko‘ring.",
+    "oauthProviderDisabled": "Google orqali kirish hozircha faollashtirilmagan. Iltimos, elektron pochta va parol orqali kiring.",
+    "oauthStartError": "Hozir Google orqali kirishni boshlab bo‘lmadi. Qayta urinib ko‘ring yoki elektron pochtadan foydalaning."
   },
   "admin": {
     "brandWordmark": "Atelier Admin",

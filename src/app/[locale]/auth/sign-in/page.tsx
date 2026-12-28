@@ -12,7 +12,41 @@ import {
   isAuthRateLimitError,
   normalizeResetEmail,
 } from '@/lib/security/password-reset';
+import {
+  buildOAuthCallbackUrl,
+  isGoogleAuthEnabled,
+  isOAuthProviderDisabledError,
+} from '@/lib/security/oauth-helpers';
 import { PasswordInput } from '@/components/ui/PasswordInput';
+
+function GoogleMarkIcon() {
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      className="shrink-0"
+    >
+      <path
+        fill="#4285F4"
+        d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.3h6.44a5.51 5.51 0 0 1-2.39 3.62v3h3.87c2.26-2.08 3.57-5.15 3.57-8.65Z"
+      />
+      <path
+        fill="#34A853"
+        d="M12 24c3.24 0 5.95-1.07 7.93-2.91l-3.87-3c-1.07.72-2.45 1.14-4.06 1.14-3.12 0-5.77-2.11-6.72-4.95H1.28v3.1A12 12 0 0 0 12 24Z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M5.28 14.28A7.2 7.2 0 0 1 4.9 12c0-.79.14-1.56.38-2.28v-3.1H1.28A12 12 0 0 0 0 12c0 1.94.46 3.77 1.28 5.38l4-3.1Z"
+      />
+      <path
+        fill="#EA4335"
+        d="M12 4.77c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.28 6.62l4 3.1c.95-2.84 3.6-4.95 6.72-4.95Z"
+      />
+    </svg>
+  );
+}
 
 type AuthMode = 'signin' | 'signup' | 'forgot';
 
@@ -35,9 +69,11 @@ function SignInInner() {
   const [password, setPassword] = useState('');
   const [mode, setMode] = useState<AuthMode>(() => parseAuthMode(modeParam));
   const [submitting, setSubmitting] = useState(false);
+  const [oauthLoading, setOauthLoading] = useState(false);
   const [forgotSent, setForgotSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const googleAuthEnabled = isGoogleAuthEnabled();
 
   useEffect(() => {
     if (modeParam) {
@@ -59,6 +95,44 @@ function SignInInner() {
     setForgotSent(false);
     setError(null);
     setMessage(null);
+  };
+
+  const handleGoogleSignIn = async () => {
+    setError(null);
+    setMessage(null);
+    setOauthLoading(true);
+
+    try {
+      const supabase = createBrowserSupabaseClient();
+      const redirectTo = buildOAuthCallbackUrl(
+        window.location.origin,
+        locale,
+        nextParam,
+      );
+      const { error: oauthErr } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: { redirectTo },
+      });
+      if (oauthErr) {
+        if (isOAuthProviderDisabledError(oauthErr)) {
+          setError(t('oauthProviderDisabled'));
+        } else if (isAuthRateLimitError(oauthErr)) {
+          setError(t('resetRateLimited'));
+        } else {
+          setError(t('oauthStartError'));
+        }
+        setOauthLoading(false);
+      }
+    } catch (err) {
+      if (isOAuthProviderDisabledError(err)) {
+        setError(t('oauthProviderDisabled'));
+      } else if (isAuthRateLimitError(err)) {
+        setError(t('resetRateLimited'));
+      } else {
+        setError(t('oauthStartError'));
+      }
+      setOauthLoading(false);
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -199,100 +273,123 @@ function SignInInner() {
             </button>
           </div>
         ) : (
-          <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-            <div>
-              <label
-                htmlFor="auth-email-input"
-                className="block text-xs uppercase tracking-wider text-[#4A4136]"
-              >
-                {t('emailLabel')}
-              </label>
-              <input
-                id="auth-email-input"
-                type="email"
-                required
-                autoComplete="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="mt-1 w-full rounded-[var(--radius-control)] border border-[#221D17]/20 bg-white px-3 py-2 text-sm text-[#221D17]"
-              />
-            </div>
-
-            {mode !== 'forgot' && (
-              <div>
-                <div className="flex items-center justify-between gap-2">
-                  <label
-                    htmlFor="auth-password-input"
-                    className="block text-xs uppercase tracking-wider text-[#4A4136]"
-                  >
-                    {t('passwordLabel')}
-                  </label>
-                  {mode === 'signin' && (
-                    <button
-                      type="button"
-                      onClick={() => switchMode('forgot')}
-                      className="text-xs text-[#7C5C34] underline underline-offset-2 hover:text-[#221D17] cursor-pointer"
-                    >
-                      {t('forgotPasswordLink')}
-                    </button>
-                  )}
+          <div className="mt-6 space-y-4">
+            {mode !== 'forgot' && googleAuthEnabled && (
+              <>
+                <button
+                  type="button"
+                  onClick={handleGoogleSignIn}
+                  disabled={submitting || oauthLoading}
+                  className="flex w-full items-center justify-center gap-2.5 rounded-full border border-[#221D17]/20 bg-white px-4 py-2.5 text-xs font-semibold tracking-[0.08em] text-[#221D17] shadow-xs transition-colors hover:bg-[#F4ECDD]/60 disabled:opacity-40 cursor-pointer"
+                >
+                  <GoogleMarkIcon />
+                  <span>{oauthLoading ? '…' : t('continueWithGoogle')}</span>
+                </button>
+                <div className="flex items-center gap-3" aria-hidden="true">
+                  <span className="h-px flex-1 bg-[#221D17]/12" />
+                  <span className="text-[11px] uppercase tracking-[0.18em] text-[#7C5C34]/80">
+                    {t('orDivider')}
+                  </span>
+                  <span className="h-px flex-1 bg-[#221D17]/12" />
                 </div>
-                <PasswordInput
-                  id="auth-password-input"
+              </>
+            )}
+
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div>
+                <label
+                  htmlFor="auth-email-input"
+                  className="block text-xs uppercase tracking-wider text-[#4A4136]"
+                >
+                  {t('emailLabel')}
+                </label>
+                <input
+                  id="auth-email-input"
+                  type="email"
                   required
-                  minLength={6}
-                  autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  wrapperClassName="mt-1"
-                  className="w-full rounded-[var(--radius-control)] border border-[#221D17]/20 bg-white px-3 py-2 text-sm text-[#221D17]"
+                  autoComplete="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="mt-1 w-full rounded-[var(--radius-control)] border border-[#221D17]/20 bg-white px-3 py-2 text-sm text-[#221D17]"
                 />
               </div>
-            )}
 
-            {error && (
-              <p role="alert" className="text-xs text-[var(--color-danger)]">
-                {error}
-              </p>
-            )}
-            {message && (
-              <p role="status" className="text-xs text-[var(--color-success)]">
-                {message}
-              </p>
-            )}
+              {mode !== 'forgot' && (
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <label
+                      htmlFor="auth-password-input"
+                      className="block text-xs uppercase tracking-wider text-[#4A4136]"
+                    >
+                      {t('passwordLabel')}
+                    </label>
+                    {mode === 'signin' && (
+                      <button
+                        type="button"
+                        onClick={() => switchMode('forgot')}
+                        className="text-xs text-[#7C5C34] underline underline-offset-2 hover:text-[#221D17] cursor-pointer"
+                      >
+                        {t('forgotPasswordLink')}
+                      </button>
+                    )}
+                  </div>
+                  <PasswordInput
+                    id="auth-password-input"
+                    required
+                    minLength={6}
+                    autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    wrapperClassName="mt-1"
+                    className="w-full rounded-[var(--radius-control)] border border-[#221D17]/20 bg-white px-3 py-2 text-sm text-[#221D17]"
+                  />
+                </div>
+              )}
 
-            <button
-              type="submit"
-              disabled={submitting}
-              className="w-full rounded-full bg-[#1B2438] px-4 py-2.5 text-xs font-semibold uppercase tracking-[0.16em] text-[#FFFDF7] disabled:opacity-40 cursor-pointer"
-            >
-              {submitting
-                ? '…'
-                : mode === 'signin'
-                  ? t('signInBtn')
-                  : mode === 'signup'
-                    ? t('signUpBtn')
-                    : t('forgotSubmitBtn')}
-            </button>
+              {error && (
+                <p role="alert" className="text-xs text-[var(--color-danger)]">
+                  {error}
+                </p>
+              )}
+              {message && (
+                <p role="status" className="text-xs text-[var(--color-success)]">
+                  {message}
+                </p>
+              )}
 
-            {mode === 'forgot' ? (
               <button
-                type="button"
-                onClick={() => switchMode('signin')}
-                className="w-full text-center text-xs text-[#4A4136] underline cursor-pointer"
+                type="submit"
+                disabled={submitting || oauthLoading}
+                className="w-full rounded-full bg-[#1B2438] px-4 py-2.5 text-xs font-semibold uppercase tracking-[0.16em] text-[#FFFDF7] disabled:opacity-40 cursor-pointer"
               >
-                {t('backToSignIn')}
+                {submitting
+                  ? '…'
+                  : mode === 'signin'
+                    ? t('signInBtn')
+                    : mode === 'signup'
+                      ? t('signUpBtn')
+                      : t('forgotSubmitBtn')}
               </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => switchMode(mode === 'signin' ? 'signup' : 'signin')}
-                className="w-full text-center text-xs text-[#4A4136] underline cursor-pointer"
-              >
-                {mode === 'signin' ? t('switchToSignUp') : t('switchToSignIn')}
-              </button>
-            )}
-          </form>
+
+              {mode === 'forgot' ? (
+                <button
+                  type="button"
+                  onClick={() => switchMode('signin')}
+                  className="w-full text-center text-xs text-[#4A4136] underline cursor-pointer"
+                >
+                  {t('backToSignIn')}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => switchMode(mode === 'signin' ? 'signup' : 'signin')}
+                  className="w-full text-center text-xs text-[#4A4136] underline cursor-pointer"
+                >
+                  {mode === 'signin' ? t('switchToSignUp') : t('switchToSignIn')}
+                </button>
+              )}
+            </form>
+          </div>
         )}
       </div>
     </section>
