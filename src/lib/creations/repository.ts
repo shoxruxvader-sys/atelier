@@ -154,6 +154,7 @@ export function getDevDb(): DatabaseSync {
       password_hash TEXT,
       expires_at TEXT,
       revoked_at TEXT,
+      reveal_at TEXT,
       created_at TEXT NOT NULL
     );
     CREATE TABLE IF NOT EXISTS creation_events (
@@ -162,7 +163,52 @@ export function getDevDb(): DatabaseSync {
       event_type TEXT NOT NULL,
       created_at TEXT NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS wedding_rsvps (
+      id TEXT PRIMARY KEY,
+      creation_id TEXT NOT NULL,
+      guest_name TEXT NOT NULL,
+      attendance TEXT NOT NULL,
+      guest_count INTEGER NOT NULL DEFAULT 1,
+      note TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS creation_replies (
+      id TEXT PRIMARY KEY,
+      creation_id TEXT NOT NULL,
+      sender_label TEXT,
+      message TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS payment_orders (
+      id TEXT PRIMARY KEY,
+      creation_id TEXT,
+      owner_id TEXT,
+      guest_token_hash TEXT,
+      provider TEXT NOT NULL,
+      plan_code TEXT NOT NULL,
+      amount_tiyin INTEGER NOT NULL,
+      currency TEXT NOT NULL DEFAULT 'UZS',
+      status TEXT NOT NULL DEFAULT 'pending',
+      provider_tx_id TEXT,
+      metadata TEXT NOT NULL DEFAULT '{}',
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_wedding_rsvps_creation_created
+      ON wedding_rsvps (creation_id, created_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_creation_replies_creation_created
+      ON creation_replies (creation_id, created_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_creation_events_creation_type
+      ON creation_events (creation_id, event_type);
+    CREATE INDEX IF NOT EXISTS idx_creations_status_updated
+      ON creations (status, updated_at);
   `);
+  // Upgrade existing local SQLite dev databases seamlessly if reveal_at column is missing
+  try {
+    db.exec('ALTER TABLE share_links ADD COLUMN reveal_at TEXT');
+  } catch {
+    // Column already exists
+  }
   devDb = db;
   return db;
 }
@@ -455,6 +501,8 @@ export async function deleteCreationForActor(
     db.prepare('DELETE FROM share_links WHERE creation_id = ?').run(id);
     db.prepare('DELETE FROM creation_events WHERE creation_id = ?').run(id);
     db.prepare('DELETE FROM creation_media WHERE creation_id = ?').run(id);
+    db.prepare('DELETE FROM wedding_rsvps WHERE creation_id = ?').run(id);
+    db.prepare('DELETE FROM creation_replies WHERE creation_id = ?').run(id);
 
     if (ownsByOwner) {
       db.prepare('DELETE FROM creations WHERE id = ? AND owner_id = ?').run(id, actor.ownerId!);

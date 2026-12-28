@@ -11,6 +11,7 @@ const publishBodySchema = z.object({
   password: z.string().max(72).optional().nullable(),
   keepExistingPassword: z.boolean().optional(),
   customSlug: z.string().max(40).optional(),
+  revealAt: z.string().max(64).optional().nullable(),
 });
 
 export async function POST(
@@ -36,6 +37,7 @@ export async function POST(
     password: parsed.data.password,
     keepExistingPassword: parsed.data.keepExistingPassword,
     customSlug: parsed.data.customSlug,
+    revealAt: parsed.data.revealAt,
   });
 
   if (!result.ok) {
@@ -48,12 +50,19 @@ export async function POST(
     if (result.reason === 'EMPTY_BODY') {
       return apiError('VALIDATION_ERROR', 'Add your letter message before publishing');
     }
+    if (result.reason === 'INVALID_REVEAL_AT') {
+      return apiError(
+        'VALIDATION_ERROR',
+        'Scheduled reveal time must be a valid future date and time.',
+      );
+    }
     return apiError('VALIDATION_ERROR', 'Password must be at least 4 characters');
   }
 
   return NextResponse.json({
     slug: result.slug,
     hasPassword: result.hasPassword,
+    revealAt: result.revealAt ?? null,
     status: 'published',
   });
 }

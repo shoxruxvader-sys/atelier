@@ -7,6 +7,7 @@ import {
 } from '@/lib/birthday/repository';
 import {
   getPublicShareBySlug,
+  isRevealLocked,
   logCreationEvent,
 } from '@/lib/creations/share-repository';
 import { isRequestUnlockedForSlug } from '@/lib/security/unlock-cookie';
@@ -44,6 +45,10 @@ export async function GET(
     const rawPhotos = await listLetterPhotos(birthdayLetter.id);
     const photos = await signLetterPhotos(rawPhotos);
 
+    if (birthdayLetter.creationId) {
+      await logCreationEvent(birthdayLetter.creationId, 'opened').catch(() => {});
+    }
+
     return NextResponse.json(
       {
         protected: false,
@@ -74,6 +79,24 @@ export async function GET(
   }
 
   const { creation, share } = found;
+
+  // Enforce Time Capsule lock strictly server-side: never return letter body or config before revealAt
+  if (isRevealLocked(share.revealAt)) {
+    return NextResponse.json(
+      {
+        protected: false,
+        scheduled: true,
+        revealAt: share.revealAt,
+        slug: share.slug,
+        locale: creation.locale,
+        occasion: creation.occasionSlug,
+        envelopeColor: creation.config.stationery.envelopeColor ?? '#1B2438',
+        sealId: creation.config.stationery.sealId ?? 'seal0',
+      },
+      { headers: { 'Cache-Control': 'private, no-store' } },
+    );
+  }
+
   const unlocked =
     !share.hasPassword ||
     (Boolean(share.passwordHash) &&
@@ -90,10 +113,12 @@ export async function GET(
     });
   }
 
-  await logCreationEvent(creation.id, 'opened');
+  await logCreationEvent(creation.id, 'opened').catch(() => {});
 
   return NextResponse.json({
     protected: false,
+    scheduled: false,
+    revealAt: share.revealAt,
     slug: share.slug,
     locale: creation.locale,
     occasion: creation.occasionSlug,

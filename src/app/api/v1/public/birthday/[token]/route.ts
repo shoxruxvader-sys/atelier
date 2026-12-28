@@ -5,6 +5,7 @@ import {
   listLetterPhotos,
   signLetterPhotos,
 } from '@/lib/birthday/repository';
+import { logCreationEvent } from '@/lib/creations/share-repository';
 import { isRequestUnlockedForSlug } from '@/lib/security/unlock-cookie';
 
 export async function GET(
@@ -37,6 +38,10 @@ export async function GET(
 
   const rawPhotos = await listLetterPhotos(letter.id);
   const photos = await signLetterPhotos(rawPhotos);
+
+  if (letter.creationId) {
+    await logCreationEvent(letter.creationId, 'opened').catch(() => {});
+  }
 
   return NextResponse.json(
     {

@@ -8,7 +8,7 @@ import {
 import { hashPassword } from '@/lib/security/password';
 import { canAccessCreation } from '@/lib/security/creation-access';
 import { hasWeddingPublishableContent } from '@/lib/invitation/wedding-config';
-import type { CreationConfig } from '@/lib/validation/creation';
+import { isValidFutureRevealAt, type CreationConfig } from '@/lib/validation/creation';
 
 export interface ShareLinkRecord {
   id: string;
@@ -18,7 +18,22 @@ export interface ShareLinkRecord {
   passwordHash: string | null;
   expiresAt: string | null;
   revokedAt: string | null;
+  revealAt: string | null;
   createdAt: string;
+}
+
+export interface ShareMeta {
+  slug: string;
+  hasPassword: boolean;
+  revokedAt: string | null;
+  expiresAt: string | null;
+  revealAt: string | null;
+}
+
+export function isRevealLocked(revealAt: string | null | undefined, now = Date.now()): boolean {
+  if (!revealAt) return false;
+  const ts = new Date(revealAt).getTime();
+  return Number.isFinite(ts) && ts > now;
 }
 
 export function generateShareSlug(preferred?: string): string {
@@ -59,9 +74,18 @@ export async function publishCreationForGuest(params: {
   password?: string | null;
   keepExistingPassword?: boolean;
   customSlug?: string;
+  revealAt?: string | null;
 }): Promise<
-  | { ok: true; slug: string; hasPassword: boolean }
-  | { ok: false; reason: 'NOT_FOUND' | 'FORBIDDEN' | 'EMPTY_BODY' | 'INVALID_PASSWORD' }
+  | { ok: true; slug: string; hasPassword: boolean; revealAt?: string | null }
+  | {
+      ok: false;
+      reason:
+        | 'NOT_FOUND'
+        | 'FORBIDDEN'
+        | 'EMPTY_BODY'
+        | 'INVALID_PASSWORD'
+        | 'INVALID_REVEAL_AT';
+    }
 > {
   const creation = await getCreationById(params.creationId);
   if (!creation) return { ok: false, reason: 'NOT_FOUND' };
@@ -86,20 +110,36 @@ export async function publishCreationForGuest(params: {
     newPasswordHash = await hashPassword(params.password.trim());
   }
 
+  let normalizedRevealAt: string | null | undefined = undefined;
+  if (params.revealAt !== undefined) {
+    if (params.revealAt === null || params.revealAt.trim() === '') {
+      normalizedRevealAt = null;
+    } else {
+      if (!isValidFutureRevealAt(params.revealAt)) {
+        return { ok: false, reason: 'INVALID_REVEAL_AT' };
+      }
+      normalizedRevealAt = new Date(params.revealAt).toISOString();
+    }
+  }
+
   const now = new Date().toISOString();
 
   if (!isSupabaseConfigured()) {
     const db = getDevDb();
     const existingShare = db
-      .prepare('SELECT id, slug, password_hash FROM share_links WHERE creation_id = ?')
+      .prepare('SELECT id, slug, password_hash, reveal_at FROM share_links WHERE creation_id = ?')
       .get(params.creationId) as
-      | { id: string; slug: string; password_hash: string | null }
+      | { id: string; slug: string; password_hash: string | null; reveal_at: string | null }
       | undefined;
 
     const slug = existingShare?.slug ?? generateShareSlug(params.customSlug);
     const passwordHash =
       newPasswordHash ??
       (params.keepExistingPassword ? (existingShare?.password_hash ?? null) : null);
+    const resolvedRevealAt =
+      normalizedRevealAt !== undefined
+        ? normalizedRevealAt
+        : (existingShare?.reveal_at ?? null);
 
     db.prepare('UPDATE creations SET status = ?, updated_at = ? WHERE id = ?').run(
       'published',
@@ -109,43 +149,86 @@ export async function publishCreationForGuest(params: {
 
     if (existingShare) {
       db.prepare(
-        'UPDATE share_links SET password_hash = ?, revoked_at = NULL WHERE id = ?',
-      ).run(passwordHash, existingShare.id);
+        'UPDATE share_links SET password_hash = ?, reveal_at = ?, revoked_at = NULL WHERE id = ?',
+      ).run(passwordHash, resolvedRevealAt, existingShare.id);
     } else {
       db.prepare(
-        `INSERT INTO share_links (id, creation_id, slug, password_hash, expires_at, revoked_at, created_at)
-         VALUES (?, ?, ?, ?, NULL, NULL, ?)`,
-      ).run(crypto.randomUUID(), params.creationId, slug, passwordHash, now);
+        `INSERT INTO share_links (id, creation_id, slug, password_hash, expires_at, revoked_at, reveal_at, created_at)
+         VALUES (?, ?, ?, ?, NULL, NULL, ?, ?)`,
+      ).run(crypto.randomUUID(), params.creationId, slug, passwordHash, resolvedRevealAt, now);
     }
 
     await logCreationEvent(params.creationId, 'published');
-    return { ok: true, slug, hasPassword: Boolean(passwordHash) };
+    return {
+      ok: true,
+      slug,
+      hasPassword: Boolean(passwordHash),
+      ...(resolvedRevealAt ? { revealAt: resolvedRevealAt } : {}),
+    };
   }
 
   const supabase = createServiceRoleClient();
-  const { data: existingShare, error: lookupError } = await supabase
+  let existingShare: {
+    id: string;
+    slug: string;
+    password_hash: string | null;
+    reveal_at?: string | null;
+  } | null = null;
+  let revealColumnAvailable = true;
+
+  const lookupWithReveal = await supabase
     .from('share_links')
-    .select('id, slug, password_hash')
+    .select('id, slug, password_hash, reveal_at')
     .eq('creation_id', params.creationId)
     .maybeSingle();
-  if (lookupError) throw lookupError;
+
+  if (
+    lookupWithReveal.error &&
+    (lookupWithReveal.error.code === '42703' || lookupWithReveal.error.code === 'PGRST204')
+  ) {
+    revealColumnAvailable = false;
+    const fallbackLookup = await supabase
+      .from('share_links')
+      .select('id, slug, password_hash')
+      .eq('creation_id', params.creationId)
+      .maybeSingle();
+    if (fallbackLookup.error) throw fallbackLookup.error;
+    existingShare = fallbackLookup.data;
+  } else if (lookupWithReveal.error) {
+    throw lookupWithReveal.error;
+  } else {
+    existingShare = lookupWithReveal.data;
+  }
+
+  if (normalizedRevealAt && !revealColumnAvailable) {
+    throw new Error('Time Capsule scheduling requires migration 0007_growth_and_engagement.sql');
+  }
 
   const slug = existingShare?.slug ?? generateShareSlug(params.customSlug);
   const passwordHash =
     newPasswordHash ??
     (params.keepExistingPassword ? (existingShare?.password_hash ?? null) : null);
+  const resolvedRevealAt =
+    normalizedRevealAt !== undefined
+      ? normalizedRevealAt
+      : (existingShare?.reveal_at ?? null);
 
-  // Write the link (and its passcode) before marking the letter live.
+  // Write the link (and its passcode / reveal_at) before marking the letter live.
+  const updatePayload: Record<string, unknown> = {
+    password_hash: passwordHash,
+    revoked_at: null,
+    ...(revealColumnAvailable ? { reveal_at: resolvedRevealAt } : {}),
+  };
+  const insertPayload: Record<string, unknown> = {
+    creation_id: params.creationId,
+    slug,
+    password_hash: passwordHash,
+    ...(revealColumnAvailable ? { reveal_at: resolvedRevealAt } : {}),
+  };
+
   const { error: shareError } = existingShare
-    ? await supabase
-        .from('share_links')
-        .update({ password_hash: passwordHash, revoked_at: null })
-        .eq('id', existingShare.id)
-    : await supabase.from('share_links').insert({
-        creation_id: params.creationId,
-        slug,
-        password_hash: passwordHash,
-      });
+    ? await supabase.from('share_links').update(updatePayload).eq('id', existingShare.id)
+    : await supabase.from('share_links').insert(insertPayload);
   if (shareError) throw shareError;
 
   const { error: statusError } = await supabase
@@ -155,7 +238,12 @@ export async function publishCreationForGuest(params: {
   if (statusError) throw statusError;
 
   await logCreationEvent(params.creationId, 'published');
-  return { ok: true, slug, hasPassword: Boolean(passwordHash) };
+  return {
+    ok: true,
+    slug,
+    hasPassword: Boolean(passwordHash),
+    ...(resolvedRevealAt ? { revealAt: resolvedRevealAt } : {}),
+  };
 }
 
 export async function unpublishCreationForGuest(params: {
@@ -211,22 +299,20 @@ export function isShareExpired(expiresAt: string | null | undefined, now = Date.
   return Number.isFinite(ts) && ts <= now;
 }
 
-export async function getShareMetaForCreation(creationId: string): Promise<{
-  slug: string;
-  hasPassword: boolean;
-  revokedAt: string | null;
-  expiresAt: string | null;
-} | null> {
+export async function getShareMetaForCreation(creationId: string): Promise<ShareMeta | null> {
   if (!isSupabaseConfigured()) {
     const db = getDevDb();
     const row = db
-      .prepare('SELECT slug, password_hash, revoked_at, expires_at FROM share_links WHERE creation_id = ?')
+      .prepare(
+        'SELECT slug, password_hash, revoked_at, expires_at, reveal_at FROM share_links WHERE creation_id = ?',
+      )
       .get(creationId) as
       | {
           slug: string;
           password_hash: string | null;
           revoked_at: string | null;
           expires_at: string | null;
+          reveal_at: string | null;
         }
       | undefined;
     if (!row) return null;
@@ -235,15 +321,32 @@ export async function getShareMetaForCreation(creationId: string): Promise<{
       hasPassword: Boolean(row.password_hash),
       revokedAt: row.revoked_at,
       expiresAt: row.expires_at ?? null,
+      revealAt: row.reveal_at ?? null,
     };
   }
 
   const supabase = createServiceRoleClient();
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from('share_links')
-    .select('slug, password_hash, revoked_at, expires_at')
+    .select('slug, password_hash, revoked_at, expires_at, reveal_at')
     .eq('creation_id', creationId)
     .maybeSingle();
+
+  if (error && (error.code === '42703' || error.code === 'PGRST204')) {
+    const { data: fallback } = await supabase
+      .from('share_links')
+      .select('slug, password_hash, revoked_at, expires_at')
+      .eq('creation_id', creationId)
+      .maybeSingle();
+    if (!fallback) return null;
+    return {
+      slug: fallback.slug,
+      hasPassword: Boolean(fallback.password_hash),
+      revokedAt: fallback.revoked_at,
+      expiresAt: fallback.expires_at ?? null,
+      revealAt: null,
+    };
+  }
 
   if (!data) return null;
   return {
@@ -251,6 +354,7 @@ export async function getShareMetaForCreation(creationId: string): Promise<{
     hasPassword: Boolean(data.password_hash),
     revokedAt: data.revoked_at,
     expiresAt: data.expires_at ?? null,
+    revealAt: data.reveal_at ?? null,
   };
 }
 
@@ -280,6 +384,7 @@ export async function getPublicShareBySlug(slug: string): Promise<{
         passwordHash: shareRow.password_hash ? String(shareRow.password_hash) : null,
         expiresAt,
         revokedAt: shareRow.revoked_at ? String(shareRow.revoked_at) : null,
+        revealAt: shareRow.reveal_at ? String(shareRow.reveal_at) : null,
         createdAt: String(shareRow.created_at),
       },
     };
@@ -330,6 +435,7 @@ export async function getPublicShareBySlug(slug: string): Promise<{
       passwordHash: shareRow.password_hash ?? null,
       expiresAt: shareRow.expires_at ?? null,
       revokedAt: shareRow.revoked_at ?? null,
+      revealAt: shareRow.reveal_at ?? null,
       createdAt: shareRow.created_at,
     },
   };

@@ -10,6 +10,28 @@ export function isSafeHttpsUrl(value: string): boolean {
   }
 }
 
+const ISO_DATETIME_WITH_TZ_REGEX =
+  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,6})?)?(?:Z|[+-]\d{2}:\d{2})$/;
+
+export const MAX_REVEAL_LEAD_MS = 5 * 365 * 24 * 60 * 60 * 1000; // 5 years
+
+/**
+ * Validates an optional Time Capsule reveal timestamp:
+ * must be an unambiguous ISO-8601 datetime with timezone strictly in the future
+ * and within 5 years of `now`.
+ */
+export function isValidFutureRevealAt(value: string, now = Date.now()): boolean {
+  const trimmed = value.trim();
+  if (!ISO_DATETIME_WITH_TZ_REGEX.test(trimmed)) {
+    return false;
+  }
+  const ts = Date.parse(trimmed);
+  if (!Number.isFinite(ts)) {
+    return false;
+  }
+  return ts > now && ts <= now + MAX_REVEAL_LEAD_MS;
+}
+
 export const localeSchema = z.enum(['en', 'uz', 'ru']);
 
 export const decorationElementSchema = z.object({

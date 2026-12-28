@@ -22,6 +22,19 @@ const CELEBRATION_PETALS = Array.from({ length: 18 }, (_, i) => ({
   isPetal: i % 2 === 0,
 }));
 
+function toDatetimeLocalValue(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '';
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+function defaultFutureDatetimeLocal(): string {
+  const tomorrow = new Date(Date.now() + 24 * 60 * 60 * 1000);
+  tomorrow.setMinutes(0, 0, 0);
+  return toDatetimeLocalValue(tomorrow.toISOString());
+}
+
 export default function PublishStepPage() {
   const t = useTranslations('wizard');
   const tStatus = useTranslations('status');
@@ -31,6 +44,9 @@ export default function PublishStepPage() {
 
   const [usePassword, setUsePassword] = useState(false);
   const [password, setPassword] = useState('');
+  const [useTimeCapsule, setUseTimeCapsule] = useState(false);
+  const [revealAtLocal, setRevealAtLocal] = useState('');
+  const [savedRevealAt, setSavedRevealAt] = useState<string | null>(null);
   const [publishing, setPublishing] = useState(false);
   const [unpublishing, setUnpublishing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -44,19 +60,40 @@ export default function PublishStepPage() {
     setHasPassword(false);
     setUsePassword(false);
     setPassword('');
+    setUseTimeCapsule(false);
+    setRevealAtLocal('');
+    setSavedRevealAt(null);
     setError(null);
     if (!creationId) return;
     let cancelled = false;
     fetch(`/api/v1/creations/${creationId}`)
       .then((r) => (r.ok ? r.json() : null))
-      .then((json: { status?: string; shareMeta?: { slug: string; hasPassword: boolean; revokedAt: string | null } | null } | null) => {
-        if (cancelled || !json) return;
-        if (json.status === 'published' && json.shareMeta && !json.shareMeta.revokedAt) {
-          setPublishedSlug(json.shareMeta.slug);
-          setHasPassword(json.shareMeta.hasPassword);
-          setUsePassword(json.shareMeta.hasPassword);
-        }
-      })
+      .then(
+        (
+          json: {
+            status?: string;
+            shareMeta?: {
+              slug: string;
+              hasPassword: boolean;
+              revokedAt: string | null;
+              revealAt?: string | null;
+            } | null;
+          } | null,
+        ) => {
+          if (cancelled || !json) return;
+          if (json.status === 'published' && json.shareMeta && !json.shareMeta.revokedAt) {
+            setPublishedSlug(json.shareMeta.slug);
+            setHasPassword(json.shareMeta.hasPassword);
+            setUsePassword(json.shareMeta.hasPassword);
+            const rawReveal = json.shareMeta.revealAt ?? null;
+            if (rawReveal && new Date(rawReveal).getTime() > Date.now()) {
+              setUseTimeCapsule(true);
+              setRevealAtLocal(toDatetimeLocalValue(rawReveal));
+              setSavedRevealAt(rawReveal);
+            }
+          }
+        },
+      )
       .catch(() => {});
     return () => {
       cancelled = true;
@@ -91,6 +128,20 @@ export default function PublishStepPage() {
       return;
     }
 
+    let revealAtIso: string | null = null;
+    if (useTimeCapsule) {
+      if (!revealAtLocal) {
+        setError(t('publishTimeCapsuleFutureError'));
+        return;
+      }
+      const parsedReveal = new Date(revealAtLocal);
+      if (Number.isNaN(parsedReveal.getTime()) || parsedReveal.getTime() <= Date.now()) {
+        setError(t('publishTimeCapsuleFutureError'));
+        return;
+      }
+      revealAtIso = parsedReveal.toISOString();
+    }
+
     setPublishing(true);
     try {
       await saveNow();
@@ -100,11 +151,13 @@ export default function PublishStepPage() {
         body: JSON.stringify({
           password: usePassword && trimmedPassword.length > 0 ? trimmedPassword : null,
           keepExistingPassword: keepExisting,
+          revealAt: revealAtIso,
         }),
       });
       const json = (await res.json()) as {
         slug?: string;
         hasPassword?: boolean;
+        revealAt?: string | null;
         message?: string;
         error?: { message?: string };
       };
@@ -113,6 +166,7 @@ export default function PublishStepPage() {
       }
       setPublishedSlug(json.slug);
       setHasPassword(Boolean(json.hasPassword));
+      setSavedRevealAt(json.revealAt ?? null);
       setPassword('');
       if (!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
         setShowCelebration(true);
@@ -268,6 +322,55 @@ export default function PublishStepPage() {
             </div>
           )}
         </div>
+
+        {/* Optional Time Capsule (Scheduled Reveal) */}
+        <div className="space-y-3 border-t border-dashed border-[#b79a62]/40 pt-4">
+          <label className="inline-flex min-h-[44px] items-center gap-2.5 text-sm text-[#2d181c] cursor-pointer">
+            <input
+              type="checkbox"
+              checked={useTimeCapsule}
+              onChange={(e) => {
+                const checked = e.target.checked;
+                setUseTimeCapsule(checked);
+                if (checked && !revealAtLocal) {
+                  setRevealAtLocal(defaultFutureDatetimeLocal());
+                }
+              }}
+              className="h-4 w-4 accent-[#6a1628]"
+            />
+            <span>{t('publishTimeCapsuleToggle')}</span>
+          </label>
+
+          {useTimeCapsule && (
+            <div>
+              <label
+                htmlFor="publish-reveal-at"
+                className="font-label-sans block text-[11px] uppercase tracking-[0.18em] text-[#5c4347]"
+              >
+                {t('publishTimeCapsuleDateLabel')}
+              </label>
+              <input
+                id="publish-reveal-at"
+                type="datetime-local"
+                value={revealAtLocal}
+                min={toDatetimeLocalValue(new Date(Date.now() + 60_000).toISOString())}
+                onChange={(e) => setRevealAtLocal(e.target.value)}
+                className="mt-1 min-h-[44px] w-full max-w-sm rounded-[var(--radius-control)] border border-[#b79a62]/50 bg-[#fffdf9] px-3 py-2 text-sm text-[#2d181c]"
+              />
+              <p className="mt-1 text-xs text-[#5c4347]">{t('publishTimeCapsuleHint')}</p>
+            </div>
+          )}
+        </div>
+
+        {publishedSlug && savedRevealAt && new Date(savedRevealAt).getTime() > Date.now() && (
+          <div className="rounded-[var(--radius-control)] border border-[#b79a62]/60 bg-[#f6efe2] px-3.5 py-2.5 text-xs text-[#420b13]">
+            <span className="font-medium">{t('publishTimeCapsuleBadge')}:</span>{' '}
+            {new Intl.DateTimeFormat(locale === 'uz' ? 'uz-UZ' : locale === 'ru' ? 'ru-RU' : 'en-US', {
+              dateStyle: 'medium',
+              timeStyle: 'short',
+            }).format(new Date(savedRevealAt))}
+          </div>
+        )}
 
         <div className="flex flex-wrap items-center gap-3">
           <button

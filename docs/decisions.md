@@ -37,3 +37,8 @@ Concise one-line log of key architectural, security, UX, privacy, and monitoring
 
 ## 7. Tooling & Quality Gates
 - Added ESLint 9 flat config (`eslint.config.mjs`) with `eslint-config-next@^15.5.29` (`next/core-web-vitals`, `next/typescript`) and `@eslint/eslintrc` `FlatCompat` ignoring `reference/` and build artifacts so `npm run lint` runs non-interactively and exits 0.
+
+## 8. Phase 2 — Schema 0007, Time Capsule & Draft Cleanup Cron
+- Added `supabase/migrations/0007_growth_and_engagement.sql` (local only) with RLS-protected `public.wedding_rsvps`, `public.creation_replies`, `public.payment_orders`, `share_links.reveal_at`, and composite indexes, mirrored idempotently in SQLite `getDevDb()` with graceful pre-0007 fallback in Supabase queries.
+- Enforced Time Capsule scheduling server-side across `GET /api/v1/public/letters/[slug]` (returning `{ protected: false, scheduled: true, revealAt, ... }` with zero `config`/body and `Cache-Control: private, no-store`), `POST /api/v1/public/letters/[slug]/unlock` (403 while locked), and `GET /api/v1/media/[id]` (403 for non-owners while locked), plus best-effort `'opened'` event logging on unlocked classic and birthday letters.
+- Added `/api/cron/cleanup-drafts` (`GET`/`POST`) and `vercel.json` (`0 3 * * *`) gated by timing-safe `Bearer CRON_SECRET` (503 unset, 401 invalid), supporting `?dryRun=true` and `?days=45` clamped to a 14-day safety floor, deleting ONLY stale empty `status = 'draft'` rows with no share link after pruning `creation-media` and `birthday-letter-photos` storage objects.

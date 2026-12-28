@@ -5,6 +5,7 @@ import { getCreationById } from '@/lib/creations/repository';
 import {
   getPublicShareBySlug,
   getShareMetaForCreation,
+  isRevealLocked,
   isShareExpired,
 } from '@/lib/creations/share-repository';
 import { canAccessCreation, resolveCreationActor } from '@/lib/security/creation-access';
@@ -35,7 +36,12 @@ export async function GET(
     }
 
     const shareMeta = await getShareMetaForCreation(creation.id);
-    if (!shareMeta || shareMeta.revokedAt || isShareExpired(shareMeta.expiresAt)) {
+    if (
+      !shareMeta ||
+      shareMeta.revokedAt ||
+      isShareExpired(shareMeta.expiresAt) ||
+      isRevealLocked(shareMeta.revealAt)
+    ) {
       return apiError('FORBIDDEN', 'This letter media is unavailable.');
     }
 

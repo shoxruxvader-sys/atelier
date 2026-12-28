@@ -8,6 +8,7 @@ import {
 } from '@/lib/birthday/repository';
 import {
   getPublicShareBySlug,
+  isRevealLocked,
   logCreationEvent,
 } from '@/lib/creations/share-repository';
 import { verifyPassword } from '@/lib/security/password';
@@ -118,6 +119,10 @@ export async function POST(
   }
 
   const { creation, share } = found;
+  if (isRevealLocked(share.revealAt)) {
+    return apiError('FORBIDDEN', 'This letter is sealed until its scheduled reveal time.');
+  }
+
   if (share.hasPassword && share.passwordHash) {
     const valid = await verifyPassword(parsed.data.password.trim(), share.passwordHash);
     if (!valid) {
