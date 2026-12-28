@@ -224,3 +224,90 @@ export function validateUploadedMedia(params: {
     sizeBytes,
   };
 }
+
+export function inferMediaMimeFromFilename(fileName: string): string {
+  const lower = fileName.trim().toLowerCase();
+  if (lower.endsWith('.mp3')) return 'audio/mpeg';
+  if (lower.endsWith('.m4a')) return 'audio/mp4';
+  if (lower.endsWith('.aac')) return 'audio/aac';
+  if (lower.endsWith('.ogg')) return 'audio/ogg';
+  if (lower.endsWith('.wav')) return 'audio/wav';
+  if (lower.endsWith('.webp')) return 'image/webp';
+  if (lower.endsWith('.png')) return 'image/png';
+  if (lower.endsWith('.jpg') || lower.endsWith('.jpeg')) return 'image/jpeg';
+  return '';
+}
+
+/**
+ * Validates declared file size + MIME + leading 64-byte magic-byte signature
+ * before issuing a direct-to-storage signed upload URL (used to bypass
+ * serverless 4.5 MB request body limits for 5–10 MB audio files).
+ */
+export function validateMediaHeaderAndDeclaredSize(params: {
+  headerBuffer: Uint8Array;
+  declaredSizeBytes: number;
+  mimeType: string;
+  maxImageBytes?: number;
+  maxAudioBytes?: number;
+}): MediaValidationResult {
+  const normalizedMime = normalizeMediaMimeType(params.mimeType);
+  const isImage = Boolean(ALLOWED_IMAGE_MIME[normalizedMime]);
+  const isAudio = Boolean(ALLOWED_AUDIO_MIME[normalizedMime]);
+
+  if (!isImage && !isAudio) {
+    return {
+      ok: false,
+      reason: 'UNSUPPORTED_MIME',
+      message:
+        'Unsupported media format. Allowed audio: MP3, M4A, AAC, OGG, WAV; images: WebP, JPEG, PNG',
+    };
+  }
+
+  if (!Number.isFinite(params.declaredSizeBytes) || params.declaredSizeBytes <= 0) {
+    return {
+      ok: false,
+      reason: 'EMPTY_FILE',
+      message: 'Uploaded media file is empty',
+    };
+  }
+
+  const maxBytes = isImage
+    ? (params.maxImageBytes ?? MAX_IMAGE_BYTES)
+    : (params.maxAudioBytes ?? MAX_AUDIO_BYTES);
+
+  if (params.declaredSizeBytes > maxBytes) {
+    return {
+      ok: false,
+      reason: 'FILE_TOO_LARGE',
+      message: isImage
+        ? 'Image file must be 5 MB or smaller'
+        : 'Audio file must be 10 MB or smaller',
+    };
+  }
+
+  const detectedFormat = detectMediaFormatFromBytes(params.headerBuffer);
+  if (!detectedFormat) {
+    return {
+      ok: false,
+      reason: 'INVALID_MAGIC_BYTES',
+      message: 'File content does not match any supported image or audio format',
+    };
+  }
+
+  const expectedFormats = MIME_EXPECTED_FORMATS[normalizedMime] ?? [];
+  if (!expectedFormats.includes(detectedFormat)) {
+    return {
+      ok: false,
+      reason: 'MIME_SIGNATURE_MISMATCH',
+      message: `Uploaded file signature (${detectedFormat}) does not match declared type (${normalizedMime})`,
+    };
+  }
+
+  return {
+    ok: true,
+    mediaType: isImage ? 'image' : 'audio',
+    mimeType: normalizedMime,
+    detectedFormat,
+    sizeBytes: params.declaredSizeBytes,
+  };
+}
