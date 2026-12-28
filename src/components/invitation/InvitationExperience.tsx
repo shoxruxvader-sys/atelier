@@ -14,6 +14,8 @@ import {
 } from '@/lib/invitation/wedding-config';
 import { isSafeHttpsUrl } from '@/lib/validation/creation';
 import { resolveOptionalSealImageUrl } from '@/lib/catalog/seals';
+import { WeddingRsvpForm } from '@/components/invitation/WeddingRsvpForm';
+import { ViralCreateCta } from '@/components/recipient/ViralCreateCta';
 
 const ARTBOARD_W = 736;
 const ARTBOARD_H = 1308;
@@ -39,6 +41,8 @@ export interface InvitationExperienceProps {
   hideTopControls?: boolean;
   /** Hide the scrolled second details section (e.g., for compact sidebar or pure 736x1308 poster capture). */
   hideDetailsSection?: boolean;
+  /** Published share slug (enables live RSVP submission to `/api/v1/public/letters/[slug]/rsvp`). */
+  shareSlug?: string;
   /** Optional back-link slot rendered in the non-overlapping header bar. */
   backLink?: React.ReactNode;
   onReplay?: () => void;
@@ -107,6 +111,7 @@ export function InvitationExperience({
   replaySignal,
   hideTopControls = false,
   hideDetailsSection = false,
+  shareSlug,
   backLink,
   onReplay,
 }: InvitationExperienceProps) {
@@ -635,7 +640,7 @@ export function InvitationExperience({
       </div>
 
       {/* Second Scrolled Section (below the 9:16 artboard — keeps first screen 100% pure) */}
-      {!hideDetailsSection && hasDetailsContent && (
+      {!hideDetailsSection && (hasDetailsContent || Boolean(shareSlug)) && (
         <section
           className="inv-details-section"
           data-testid="invitation-scene-rsvp"
@@ -681,6 +686,10 @@ export function InvitationExperience({
                 ↺ {copy.replay}
               </button>
             </div>
+
+            <WeddingRsvpForm shareSlug={shareSlug} />
+
+            <ViralCreateCta variant="dark" className="mt-6" />
           </div>
         </section>
       )}

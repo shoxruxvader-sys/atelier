@@ -7,6 +7,8 @@ import { LetterCanvas } from '@/components/letter/LetterCanvas';
 import { getFontFamily, getPaperPalette } from '@/components/stationery/StationeryPreview';
 import { getLetterBackground } from '@/components/stationery/letter-backgrounds';
 import { SongPlayer, type SongPlayerHandle } from '@/components/recipient/SongPlayer';
+import { LetterReplyCard } from '@/components/recipient/LetterReplyCard';
+import { ViralCreateCta } from '@/components/recipient/ViralCreateCta';
 import { resolveSealImageUrl } from '@/lib/catalog/seals';
 
 function getEnvelopeTexture(hex?: string): string {
@@ -20,12 +22,16 @@ interface LetterExperienceProps {
   config: CreationConfig;
   isPreview?: boolean;
   slug?: string;
+  shareSlug?: string;
+  isDemo?: boolean;
 }
 
 export function LetterExperience({
   config,
   isPreview = false,
   slug,
+  shareSlug,
+  isDemo = false,
 }: LetterExperienceProps) {
   const t = useTranslations('recipient');
   const preset = config.opening.preset ?? 'classic-envelope';
@@ -329,6 +335,12 @@ export function LetterExperience({
               animateBackground
             />
           </div>
+
+          {shareSlug && !isPreview && !isDemo && (
+            <LetterReplyCard shareSlug={shareSlug} />
+          )}
+
+          {!isPreview && <ViralCreateCta variant="light" className="mt-6" />}
         </div>
       )}
 

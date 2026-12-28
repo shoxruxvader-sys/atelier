@@ -29,6 +29,7 @@ import {
   RuledLetterCard,
   type BirthdayStoryPhoto,
 } from '@/components/birthday/BirthdayStoryPrimitives';
+import { ViralCreateCta } from '@/components/recipient/ViralCreateCta';
 
 const BurgundyVintagePlayer = dynamic(
   () =>
@@ -618,6 +619,8 @@ export function BirthdayPhotoStoryRecipient({
               <p aria-hidden="true" className="text-[11px] tracking-[0.45em] text-[#E3B866]/85">
                 ✦ · ✦
               </p>
+
+              {!previewMode && <ViralCreateCta variant="dark" className="pt-2" />}
             </div>
           </section>
         )}

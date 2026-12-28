@@ -16,6 +16,7 @@ import type { BirthdayRecipientData } from '@/components/birthday/BirthdayPhotoS
 import type { BirthdayStoryPhoto } from '@/components/birthday/BirthdayStoryPrimitives';
 import type { CreationConfig } from '@/lib/validation/creation';
 import { resolveSealImageUrl } from '@/lib/catalog/seals';
+import { TimeCapsuleGate } from '@/components/recipient/TimeCapsuleGate';
 
 const LetterExperience = dynamic(
   () => import('@/components/recipient/LetterExperience').then((m) => m.LetterExperience),
@@ -61,6 +62,18 @@ type LetterResponse =
     }
   | {
       protected: false;
+      scheduled: true;
+      kind?: 'birthday' | 'classic';
+      revealAt: string;
+      slug: string;
+      locale: string;
+      occasion: string;
+      envelopeColor: string;
+      sealId: string;
+    }
+  | {
+      protected: false;
+      scheduled?: false;
       kind: 'birthday';
       slug: string;
       locale: string;
@@ -70,6 +83,7 @@ type LetterResponse =
     }
   | {
       protected: false;
+      scheduled?: false;
       kind?: 'classic';
       slug: string;
       locale: string;
@@ -92,6 +106,7 @@ export default function RecipientLetterPage() {
   const [passcode, setPasscode] = useState('');
   const [unlocking, setUnlocking] = useState(false);
   const [unlockError, setUnlockError] = useState<string | null>(null);
+  const [reloadNonce, setReloadNonce] = useState(0);
 
   useEffect(() => {
     if (!slug) return;
@@ -118,7 +133,7 @@ export default function RecipientLetterPage() {
     return () => {
       cancelled = true;
     };
-  }, [slug]);
+  }, [slug, reloadNonce]);
 
   const handleUnlock = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -152,7 +167,7 @@ export default function RecipientLetterPage() {
     }
   };
 
-  if (!loading && data?.kind === 'birthday' && data.protected) {
+  if (!loading && data?.protected && data.kind === 'birthday') {
     return (
       <div
         data-birthday-fullscreen="true"
@@ -198,7 +213,7 @@ export default function RecipientLetterPage() {
     );
   }
 
-  if (!loading && data && !data.protected && data.kind === 'birthday') {
+  if (!loading && data && !data.protected && !data.scheduled && data.kind === 'birthday') {
     return (
       <div data-birthday-fullscreen="true">
         <BirthdayPhotoStoryRecipient
@@ -214,6 +229,7 @@ export default function RecipientLetterPage() {
     !loading &&
     data &&
     !data.protected &&
+    !data.scheduled &&
     data.kind !== 'birthday' &&
     data.config.occasion === 'wedding'
   ) {
@@ -234,6 +250,7 @@ export default function RecipientLetterPage() {
             envelopeColor={data.config.stationery.envelopeColor || DEFAULT_WEDDING_ENVELOPE_COLOR}
             sealId={data.config.stationery.sealId || 'seal0'}
             fontId={data.config.stationery.fontId || DEFAULT_WEDDING_FONT_ID}
+            shareSlug={data.slug}
             backLink={
               <Link
                 href="/"
@@ -326,8 +343,18 @@ export default function RecipientLetterPage() {
           </div>
         )}
 
-        {!loading && data && !data.protected && data.kind !== 'birthday' && (
-          <LetterExperience config={data.config} slug={data.slug} />
+        {!loading && data && !data.protected && data.scheduled && (
+          <TimeCapsuleGate
+            revealAt={data.revealAt}
+            envelopeColor={data.envelopeColor}
+            sealId={data.sealId}
+            occasion={data.occasion}
+            onUnlockReady={() => setReloadNonce((n) => n + 1)}
+          />
+        )}
+
+        {!loading && data && !data.protected && !data.scheduled && data.kind !== 'birthday' && (
+          <LetterExperience config={data.config} slug={data.slug} shareSlug={data.slug} />
         )}
       </div>
     </main>
