@@ -5,6 +5,12 @@ import {
   listBirthdayLettersForActor,
   listBirthdayReplies,
 } from '@/lib/birthday/repository';
+import {
+  createEmptyWeddingRsvpSummary,
+  getCreationOpenStats,
+  getCreationReplyCounts,
+  getWeddingRsvpSummaries,
+} from '@/lib/creations/engagement-repository';
 import { createCreation, listCreationsForActor } from '@/lib/creations/repository';
 import { getAuthenticatedUser } from '@/lib/security/auth-server';
 import {
@@ -45,17 +51,33 @@ export async function GET(req: NextRequest) {
       .map((b) => [b.creationId!, b]),
   );
 
+  const creationIds = items.map((item) => item.id);
+  const weddingCreationIds = items
+    .filter((item) => item.occasionSlug === 'wedding')
+    .map((item) => item.id);
+
   const replyCounts = new Map<string, number>();
-  await Promise.all(
-    birthdayLetters.map(async (b) => {
-      const replies = await listBirthdayReplies(b.id);
-      replyCounts.set(b.id, replies.length);
-    }),
-  );
+  const [, openStatsMap, classicReplyCountsMap, rsvpSummariesMap] = await Promise.all([
+    Promise.all(
+      birthdayLetters.map(async (b) => {
+        const replies = await listBirthdayReplies(b.id);
+        replyCounts.set(b.id, replies.length);
+      }),
+    ),
+    getCreationOpenStats(creationIds),
+    getCreationReplyCounts(creationIds),
+    getWeddingRsvpSummaries(weddingCreationIds),
+  ]);
 
   return NextResponse.json({
     creations: items.map((item) => {
       const bday = birthdayByCreationId.get(item.id);
+      const openStats = openStatsMap.get(item.id) ?? { openCount: 0, lastOpenedAt: null };
+      const classicReplyCount = classicReplyCountsMap.get(item.id) ?? 0;
+      const rsvpSummary =
+        item.occasionSlug === 'wedding'
+          ? (rsvpSummariesMap.get(item.id) ?? createEmptyWeddingRsvpSummary())
+          : null;
       return {
         id: item.id,
         title:
@@ -73,6 +95,10 @@ export async function GET(req: NextRequest) {
         updatedAt: item.updatedAt,
         birthdayLetterId: bday?.id ?? null,
         replyCount: bday ? (replyCounts.get(bday.id) ?? 0) : 0,
+        classicReplyCount,
+        openCount: openStats.openCount,
+        lastOpenedAt: openStats.lastOpenedAt,
+        rsvpSummary,
       };
     }),
     authConfigured: isSupabaseConfigured(),
