@@ -1,4 +1,4 @@
--- Atelier Phase 2: Growth, Engagement & Monetization Suite
+-- Atelier Phase 2: Growth & Engagement Suite (Items 1–9)
 -- Local migration file — apply manually to production Supabase when ready.
 -- Safe additive migration: preserves all existing tables and migrations 0001-0006.
 
@@ -77,34 +77,7 @@ alter table public.share_links
   add column if not exists reveal_at timestamptz;
 
 -- =============================================================================
--- 4. Payment Orders (Payme / Click / Uzum monetization-ready schema)
--- =============================================================================
-create table if not exists public.payment_orders (
-  id uuid primary key default gen_random_uuid(),
-  creation_id uuid references public.creations(id) on delete set null,
-  owner_id uuid references auth.users(id) on delete set null,
-  guest_token_hash text,
-  provider text not null check (provider in ('payme', 'click', 'uzum')),
-  plan_code text not null,
-  amount_tiyin bigint not null check (amount_tiyin > 0),
-  currency text not null default 'UZS',
-  status text not null default 'pending' check (status in ('pending', 'paid', 'cancelled', 'refunded')),
-  provider_tx_id text,
-  metadata jsonb not null default '{}'::jsonb,
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
-);
-
-alter table public.payment_orders enable row level security;
-
--- Authenticated owners can read only their own payment orders; all inserts and status
--- transitions are managed exclusively server-side via service_role.
-drop policy if exists "payment_orders_owner_select" on public.payment_orders;
-create policy "payment_orders_owner_select" on public.payment_orders
-  for select using (auth.uid() = owner_id);
-
--- =============================================================================
--- 5. Indexes for Engagement, Read Receipts, Cleanup Cron & Payments
+-- 4. Indexes for Engagement, Read Receipts & Cleanup Cron
 -- =============================================================================
 create index if not exists idx_wedding_rsvps_creation_created
   on public.wedding_rsvps (creation_id, created_at desc);
@@ -117,10 +90,3 @@ create index if not exists idx_creation_events_creation_type
 
 create index if not exists idx_creations_status_updated
   on public.creations (status, updated_at);
-
-create index if not exists idx_payment_orders_owner_created
-  on public.payment_orders (owner_id, created_at desc);
-
-create index if not exists idx_payment_orders_provider_tx
-  on public.payment_orders (provider, provider_tx_id)
-  where provider_tx_id is not null;

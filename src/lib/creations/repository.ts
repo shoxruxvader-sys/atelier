@@ -179,21 +179,6 @@ export function getDevDb(): DatabaseSync {
       message TEXT NOT NULL,
       created_at TEXT NOT NULL
     );
-    CREATE TABLE IF NOT EXISTS payment_orders (
-      id TEXT PRIMARY KEY,
-      creation_id TEXT,
-      owner_id TEXT,
-      guest_token_hash TEXT,
-      provider TEXT NOT NULL,
-      plan_code TEXT NOT NULL,
-      amount_tiyin INTEGER NOT NULL,
-      currency TEXT NOT NULL DEFAULT 'UZS',
-      status TEXT NOT NULL DEFAULT 'pending',
-      provider_tx_id TEXT,
-      metadata TEXT NOT NULL DEFAULT '{}',
-      created_at TEXT NOT NULL,
-      updated_at TEXT NOT NULL
-    );
     CREATE INDEX IF NOT EXISTS idx_wedding_rsvps_creation_created
       ON wedding_rsvps (creation_id, created_at DESC);
     CREATE INDEX IF NOT EXISTS idx_creation_replies_creation_created
