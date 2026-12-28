@@ -53,7 +53,23 @@
     "privacyBody": "Start creating immediately as a guest. Protect published letters with a password so only your recipient can break the seal.",
     "introAriaLabel": "Atelier envelope introduction",
     "introDeliveryFrom": "A special delivery from",
-    "introTapToOpen": "Tap to open"
+    "introTapToOpen": "Tap to open",
+    "demos": {
+      "eyebrow": "Interactive demos",
+      "title": "Open live interactive demos",
+      "subtitle": "Break the wax seal and explore a real letter, birthday photo-story, or wedding invitation in one click.",
+      "noSignIn": "Zero sign-in",
+      "openDemo": "Open live demo",
+      "loveTag": "Classic envelope",
+      "loveTitle": "Love letter",
+      "loveDesc": "Unseal a burgundy wax-stamped envelope and read a botanical parchment letter.",
+      "birthdayTag": "Photo-story + music",
+      "birthdayTitle": "Birthday photo-story",
+      "birthdayDesc": "Flip through polaroid memories, play vintage audio, and blow out the birthday candle.",
+      "weddingTag": "Invitation + RSVP",
+      "weddingTitle": "Wedding invitation",
+      "weddingDesc": "Experience the embossed burgundy wedding collage with event details and online RSVP."
+    }
   },
   "occasions": {
     "eyebrow": "Occasions",
@@ -797,5 +813,14 @@
     "backHome": "Return home",
     "createLetter": "Create a letter",
     "errorReference": "Reference"
+  },
+  "demo": {
+    "liveBadge": "Live demo",
+    "backHome": "Home",
+    "createOwnCta": "Create your own",
+    "loveTitle": "Classic Love Letter",
+    "loveSubtitle": "Tap the wax seal to open this interactive parchment letter.",
+    "birthdayTitle": "Birthday Photo-Story",
+    "birthdaySubtitle": "Explore polaroid memories, vintage music, and a birthday wish."
   }
 }

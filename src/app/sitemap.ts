@@ -24,6 +24,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { suffix: '/occasions', priority: 0.85, freq: 'weekly' },
     { suffix: '/collections', priority: 0.85, freq: 'weekly' },
     { suffix: '/invitation', priority: 0.85, freq: 'monthly' },
+    { suffix: '/demo/love', priority: 0.85, freq: 'monthly' },
+    { suffix: '/demo/birthday', priority: 0.85, freq: 'monthly' },
     { suffix: '/tape', priority: 0.75, freq: 'monthly' },
     { suffix: '/privacy', priority: 0.4, freq: 'monthly' },
     { suffix: '/terms', priority: 0.4, freq: 'monthly' },

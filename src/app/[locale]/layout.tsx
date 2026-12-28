@@ -52,20 +52,11 @@ export async function generateMetadata({
       url: `${baseUrl}/${appLocale}`,
       title: meta.title,
       description: meta.description,
-      images: [
-        {
-          url: '/assets/editorial/hero-white-roses.webp',
-          width: 1200,
-          height: 630,
-          alt: 'Letters Atelier — Digital Stationery & Keepsake Invitations',
-        },
-      ],
     },
     twitter: {
       card: 'summary_large_image',
       title: meta.title,
       description: meta.description,
-      images: ['/assets/editorial/hero-white-roses.webp'],
     },
     robots: {
       index: true,

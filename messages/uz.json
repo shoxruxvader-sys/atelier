@@ -53,7 +53,23 @@
     "privacyBody": "Mehmon sifatida darhol yaratishni boshlang. Xatingizni parol bilan yoping — uni faqat egasi ocha oladi.",
     "introAriaLabel": "Atelier kirish konverti",
     "introDeliveryFrom": "Siz uchun maxsus maktub",
-    "introTapToOpen": "Ochish uchun bosing"
+    "introTapToOpen": "Ochish uchun bosing",
+    "demos": {
+      "eyebrow": "Jonli namunalar",
+      "title": "Jonli namunalarni ochib ko‘ring",
+      "subtitle": "Ro‘yxatdan o‘tmasdan — bir bosishda muhrni ochib, haqiqiy xat, foto-hikoya va taklifnomani sinab ko‘ring.",
+      "noSignIn": "Ro‘yxatdan o‘tmasdan",
+      "openDemo": "Namunani ochish",
+      "loveTag": "Klassik konvert",
+      "loveTitle": "Sevgi xati",
+      "loveDesc": "Bordo mum muhrli konvertni ochib, akvarel gulli qog‘oz xatni o‘qib ko‘ring.",
+      "birthdayTag": "Foto-hikoya + musiqa",
+      "birthdayTitle": "Tug‘ilgan kun foto-hikoyasi",
+      "birthdayDesc": "Polaroid xotiralar, vintaj musiqa va tug‘ilgan kun shamini jonli sinab ko‘ring.",
+      "weddingTag": "Taklifnoma + RSVP",
+      "weddingTitle": "To‘y taklifnomasi",
+      "weddingDesc": "Bordo dizayndagi animatsiyali to‘y taklifnomasi, tafsilotlar va onlayn RSVP formasini ko‘ring."
+    }
   },
   "occasions": {
     "eyebrow": "Sabablar",
@@ -797,5 +813,14 @@
     "backHome": "Bosh sahifaga qaytish",
     "createLetter": "Xat yaratish",
     "errorReference": "Kod"
+  },
+  "demo": {
+    "liveBadge": "Jonli namuna",
+    "backHome": "Bosh sahifa",
+    "createOwnCta": "O‘z xatingizni yarating",
+    "loveTitle": "Klassik sevgi xati",
+    "loveSubtitle": "Interaktiv qog‘oz xatni ochish uchun mum muhrni bosing.",
+    "birthdayTitle": "Tug‘ilgan kun foto-hikoyasi",
+    "birthdaySubtitle": "Polaroid suratlar, vintaj musiqa va tug‘ilgan kun tilagini sinab ko‘ring."
   }
 }

@@ -6,6 +6,7 @@ import { getCollections, getOccasions } from '@/lib/catalog/repository';
 import type { AppLocale } from '@/i18n/routing';
 import { OccasionCard } from '@/components/occasions/OccasionCard';
 import { HeroEnvelopeDemo } from '@/components/home/HeroEnvelopeDemo';
+import { LiveDemosSection } from '@/components/home/LiveDemosSection';
 import { ScrollReveal } from '@/components/ui/ScrollReveal';
 
 const EDITORIAL_COVERS = [
@@ -143,6 +144,11 @@ export default async function HomePage({
           ))}
         </div>
       </div>
+
+      {/* 2.5. Live Interactive Demos Showcase (3 one-click demos, below the fold) */}
+      <ScrollReveal className="atelier-cv-section">
+        <LiveDemosSection />
+      </ScrollReveal>
 
       {/* 3. Tall Editorial Collections Gallery (3 vertical portrait cards on deep crimson) */}
       <ScrollReveal className="atelier-cv-section">
