@@ -2,8 +2,9 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import type { WeddingPhotos } from '@/lib/validation/creation';
+import type { WeddingPhotos, WeddingTemplateId } from '@/lib/validation/creation';
 import { DEFAULT_WEDDING_PLACEHOLDER_PHOTOS } from '@/components/invitation/demoContent';
+import { DEFAULT_SAVE_THE_DATE_PHOTOS } from '@/components/invitation/save-the-date/types';
 
 export type WeddingPhotoSlotKey = keyof WeddingPhotos;
 
@@ -24,6 +25,23 @@ const SLOT_SPECS: readonly SlotSpec[] = [
   { key: 'vinyl', labelKey: 'weddingPhotoVinyl', shape: 'circle', grayscale: true, outW: 600, outH: 600 },
 ];
 
+const SAVE_THE_DATE_SLOT_SPECS: readonly SlotSpec[] = [
+  { key: 'strip1', labelKey: 'weddingPhotoStrip1', shape: 'square', grayscale: true, outW: 720, outH: 720 },
+  { key: 'strip2', labelKey: 'weddingPhotoStrip2', shape: 'square', grayscale: true, outW: 720, outH: 720 },
+  { key: 'strip3', labelKey: 'weddingPhotoStrip3', shape: 'square', grayscale: true, outW: 720, outH: 720 },
+  { key: 'strip4', labelKey: 'weddingPhotoStrip4', shape: 'square', grayscale: true, outW: 720, outH: 720 },
+  { key: 'oval', labelKey: 'weddingPhotoPolaroid', shape: 'square', grayscale: true, outW: 720, outH: 720 },
+];
+
+const SAVE_THE_DATE_FALLBACK_MAP: Record<WeddingPhotoSlotKey, string> = {
+  strip1: DEFAULT_SAVE_THE_DATE_PHOTOS[0],
+  strip2: DEFAULT_SAVE_THE_DATE_PHOTOS[1],
+  strip3: DEFAULT_SAVE_THE_DATE_PHOTOS[2],
+  strip4: DEFAULT_SAVE_THE_DATE_PHOTOS[3],
+  oval: DEFAULT_SAVE_THE_DATE_PHOTOS[4],
+  vinyl: DEFAULT_SAVE_THE_DATE_PHOTOS[4],
+};
+
 interface CropSession {
   slot: SlotSpec;
   objectUrl: string;
@@ -34,6 +52,7 @@ interface CropSession {
 export interface WeddingPhotoSlotsEditorProps {
   creationId: string | null;
   photos: WeddingPhotos;
+  template?: WeddingTemplateId;
   onChangePhotos: (next: WeddingPhotos) => void;
 }
 
@@ -104,8 +123,10 @@ async function renderCroppedBlob(params: {
 export function WeddingPhotoSlotsEditor({
   creationId,
   photos,
+  template = 'editorial-collage',
   onChangePhotos,
 }: WeddingPhotoSlotsEditorProps) {
+  const activeSpecs = template === 'save-the-date' ? SAVE_THE_DATE_SLOT_SPECS : SLOT_SPECS;
   const t = useTranslations('wizard');
   const [cropSession, setCropSession] = useState<CropSession | null>(null);
   const [zoom, setZoom] = useState(1);
@@ -252,12 +273,17 @@ export function WeddingPhotoSlotsEditor({
       )}
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        {SLOT_SPECS.map((slot) => {
+        {activeSpecs.map((slot) => {
           const mediaId = photos[slot.key];
+          const fallbackUrl =
+            template === 'save-the-date'
+              ? SAVE_THE_DATE_FALLBACK_MAP[slot.key]
+              : DEFAULT_WEDDING_PLACEHOLDER_PHOTOS[slot.key as keyof typeof DEFAULT_WEDDING_PLACEHOLDER_PHOTOS] ??
+                DEFAULT_SAVE_THE_DATE_PHOTOS[3];
           const previewUrl =
             mediaId && /^[0-9a-f-]{36}$/i.test(mediaId)
               ? `/api/v1/media/${encodeURIComponent(mediaId)}`
-              : DEFAULT_WEDDING_PLACEHOLDER_PHOTOS[slot.key];
+              : fallbackUrl;
           const hasCustom = Boolean(mediaId);
           const inputId = `wedding-photo-input-${slot.key}`;
 

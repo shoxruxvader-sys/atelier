@@ -9,6 +9,7 @@ import { PasswordInput } from '@/components/ui/PasswordInput';
 import type { InvitationLocale } from '@/components/invitation/demoContent';
 import {
   buildInvitationContentFromCreation,
+  buildSaveTheDateDataFromCreation,
   DEFAULT_WEDDING_ENVELOPE_COLOR,
   DEFAULT_WEDDING_FONT_ID,
 } from '@/lib/invitation/wedding-config';
@@ -27,6 +28,14 @@ const InvitationExperience = dynamic(
   () =>
     import('@/components/invitation/InvitationExperience').then(
       (m) => m.InvitationExperience,
+    ),
+  { ssr: false },
+);
+
+const SaveTheDateExperience = dynamic(
+  () =>
+    import('@/components/invitation/save-the-date/SaveTheDateExperience').then(
+      (m) => m.SaveTheDateExperience,
     ),
   { ssr: false },
 );
@@ -233,6 +242,15 @@ export default function RecipientLetterPage() {
     data.kind !== 'birthday' &&
     data.config.occasion === 'wedding'
   ) {
+    if (data.config.wedding?.template === 'save-the-date') {
+      const saveTheDateData = buildSaveTheDateDataFromCreation(data.config, locale);
+      return (
+        <main data-birthday-fullscreen="true" data-testid="save-the-date-recipient-page">
+          <SaveTheDateExperience data={saveTheDateData} shareSlug={data.slug} />
+        </main>
+      );
+    }
+
     const invitationContent = buildInvitationContentFromCreation(data.config, locale);
     return (
       <main

@@ -9,8 +9,9 @@ export type WeddingAttendance = (typeof WEDDING_ATTENDANCE_VALUES)[number];
 
 export const createWeddingRsvpSchema = z.object({
   guestName: z.string().trim().min(1, 'Guest name is required.').max(80),
-  attendance: z.enum(WEDDING_ATTENDANCE_VALUES),
+  attendance: z.enum(WEDDING_ATTENDANCE_VALUES).default('attending'),
   guestCount: z.coerce.number().int().min(1).max(20).default(1),
+  mailingAddress: z.string().trim().max(300).optional().default(''),
   note: z.string().trim().max(400).optional().default(''),
 });
 
@@ -25,6 +26,7 @@ export interface WeddingRsvpRecord {
   guestName: string;
   attendance: WeddingAttendance;
   guestCount: number;
+  mailingAddress: string;
   note: string;
   createdAt: string;
 }
@@ -67,6 +69,7 @@ export function ensureEngagementTables(db: DatabaseSync): void {
       guest_name TEXT NOT NULL,
       attendance TEXT NOT NULL,
       guest_count INTEGER NOT NULL DEFAULT 1,
+      mailing_address TEXT NOT NULL DEFAULT '',
       note TEXT NOT NULL DEFAULT '',
       created_at TEXT NOT NULL
     );
@@ -83,6 +86,11 @@ export function ensureEngagementTables(db: DatabaseSync): void {
     CREATE INDEX IF NOT EXISTS idx_creation_replies_creation
       ON creation_replies(creation_id, created_at DESC);
   `);
+  try {
+    db.exec(`ALTER TABLE wedding_rsvps ADD COLUMN mailing_address TEXT NOT NULL DEFAULT ''`);
+  } catch {
+    // Column already exists
+  }
 }
 
 export function createEmptyWeddingRsvpSummary(): WeddingRsvpSummary {
@@ -126,6 +134,7 @@ function mapRsvpRow(row: Record<string, unknown>): WeddingRsvpRecord {
     guestName: String(row.guest_name ?? ''),
     attendance: normalizeAttendance(row.attendance),
     guestCount: Math.max(1, Number(row.guest_count ?? 1)),
+    mailingAddress: String(row.mailing_address ?? ''),
     note: String(row.note ?? ''),
     createdAt: String(row.created_at),
   };
@@ -147,10 +156,12 @@ export async function createWeddingRsvp(params: {
   guestName: string;
   attendance: WeddingAttendance;
   guestCount: number;
+  mailingAddress?: string;
   note?: string;
 }): Promise<WeddingRsvpRecord> {
   const guestName = params.guestName.trim().slice(0, 80);
   const guestCount = Math.min(20, Math.max(1, Math.floor(params.guestCount || 1)));
+  const mailingAddress = (params.mailingAddress ?? '').trim().slice(0, 300);
   const note = (params.note ?? '').trim().slice(0, 400);
   const now = new Date().toISOString();
 
@@ -159,9 +170,9 @@ export async function createWeddingRsvp(params: {
     ensureEngagementTables(db);
     const id = crypto.randomUUID();
     db.prepare(
-      `INSERT INTO wedding_rsvps (id, creation_id, guest_name, attendance, guest_count, note, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
-    ).run(id, params.creationId, guestName, params.attendance, guestCount, note, now);
+      `INSERT INTO wedding_rsvps (id, creation_id, guest_name, attendance, guest_count, mailing_address, note, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    ).run(id, params.creationId, guestName, params.attendance, guestCount, mailingAddress, note, now);
 
     return {
       id,
@@ -169,29 +180,51 @@ export async function createWeddingRsvp(params: {
       guestName,
       attendance: params.attendance,
       guestCount,
+      mailingAddress,
       note,
       createdAt: now,
     };
   }
 
   const supabase = createServiceRoleClient();
-  const { data, error } = await supabase
+  const primary = await supabase
     .from('wedding_rsvps')
     .insert({
       creation_id: params.creationId,
       guest_name: guestName,
       attendance: params.attendance,
       guest_count: guestCount,
+      mailing_address: mailingAddress,
       note,
+    })
+    .select('id, creation_id, guest_name, attendance, guest_count, mailing_address, note, created_at')
+    .single();
+
+  if (!primary.error && primary.data) {
+    return mapRsvpRow(primary.data as Record<string, unknown>);
+  }
+
+  // Graceful fallback if migration 0008 (mailing_address column) is not applied yet
+  const combinedNote = mailingAddress
+    ? (note ? `${mailingAddress} — ${note}` : mailingAddress).slice(0, 400)
+    : note;
+  const fallback = await supabase
+    .from('wedding_rsvps')
+    .insert({
+      creation_id: params.creationId,
+      guest_name: guestName,
+      attendance: params.attendance,
+      guest_count: guestCount,
+      note: combinedNote,
     })
     .select('id, creation_id, guest_name, attendance, guest_count, note, created_at')
     .single();
 
-  if (error || !data) {
-    throw new Error(error?.message || 'Failed to save wedding RSVP.');
+  if (fallback.error || !fallback.data) {
+    throw new Error(fallback.error?.message || primary.error?.message || 'Failed to save wedding RSVP.');
   }
 
-  return mapRsvpRow(data as Record<string, unknown>);
+  return mapRsvpRow(fallback.data as Record<string, unknown>);
 }
 
 export async function listWeddingRsvps(creationId: string): Promise<WeddingRsvpRecord[]> {
@@ -200,7 +233,7 @@ export async function listWeddingRsvps(creationId: string): Promise<WeddingRsvpR
     ensureEngagementTables(db);
     const rows = db
       .prepare(
-        `SELECT id, creation_id, guest_name, attendance, guest_count, note, created_at
+        `SELECT id, creation_id, guest_name, attendance, guest_count, mailing_address, note, created_at
          FROM wedding_rsvps
          WHERE creation_id = ?
          ORDER BY created_at DESC`,
@@ -210,17 +243,27 @@ export async function listWeddingRsvps(creationId: string): Promise<WeddingRsvpR
   }
 
   const supabase = createServiceRoleClient();
-  const { data, error } = await supabase
+  const primary = await supabase
+    .from('wedding_rsvps')
+    .select('id, creation_id, guest_name, attendance, guest_count, mailing_address, note, created_at')
+    .eq('creation_id', creationId)
+    .order('created_at', { ascending: false });
+
+  if (!primary.error && primary.data) {
+    return (primary.data as Array<Record<string, unknown>>).map(mapRsvpRow);
+  }
+
+  const fallback = await supabase
     .from('wedding_rsvps')
     .select('id, creation_id, guest_name, attendance, guest_count, note, created_at')
     .eq('creation_id', creationId)
     .order('created_at', { ascending: false });
 
-  if (error || !data) {
+  if (fallback.error || !fallback.data) {
     return [];
   }
 
-  return (data as Array<Record<string, unknown>>).map(mapRsvpRow);
+  return (fallback.data as Array<Record<string, unknown>>).map(mapRsvpRow);
 }
 
 export async function getWeddingRsvpSummaries(

@@ -58,17 +58,25 @@ export const weddingPhotosSchema = z
     strip1: optionalMediaIdSchema,
     strip2: optionalMediaIdSchema,
     strip3: optionalMediaIdSchema,
+    strip4: optionalMediaIdSchema,
     oval: optionalMediaIdSchema,
     vinyl: optionalMediaIdSchema,
   })
   .default({});
 
+export const weddingTemplateSchema = z.enum(['editorial-collage', 'save-the-date']);
+export type WeddingTemplateId = z.infer<typeof weddingTemplateSchema>;
+
 export const weddingConfigSchema = z.object({
+  template: weddingTemplateSchema.optional(),
   brideName: z.string().max(80).default(''),
   groomName: z.string().max(80).default(''),
   monogram: z.string().max(3).default(''),
   heading: z.string().max(120).default(''),
   message: z.string().max(240).default(''),
+  overline: z.string().max(100).optional(),
+  tapLabel: z.string().max(60).optional(),
+  saveTheDateTitle: z.string().max(80).optional(),
   eventDateIso: z
     .string()
     .regex(/^$|^\d{4}-\d{2}-\d{2}$/, 'Invalid ISO date')

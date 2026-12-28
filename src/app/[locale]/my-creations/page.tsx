@@ -673,7 +673,16 @@ export default function MyCreationsPage() {
                                       : t('rsvpPartySize', { count: rsvp.guestCount })}
                                   </td>
                                   <td className="px-3 py-2.5 text-[var(--color-text-secondary)] max-w-xs break-words">
-                                    {rsvp.note || '—'}
+                                    {rsvp.mailingAddress ? (
+                                      <div className="space-y-0.5">
+                                        <div className="font-medium text-[var(--color-text-primary)]">
+                                          {rsvp.mailingAddress}
+                                        </div>
+                                        {rsvp.note && <div>{rsvp.note}</div>}
+                                      </div>
+                                    ) : (
+                                      rsvp.note || '—'
+                                    )}
                                   </td>
                                 </tr>
                               ))}

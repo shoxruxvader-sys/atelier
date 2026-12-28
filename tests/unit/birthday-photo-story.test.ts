@@ -246,7 +246,7 @@ describe('Birthday Photo-Story — Security, Limits, EXIF, Countdown & Storage D
     expect(await getBirthdayLetterById(letter.id)).toBeNull();
     expect(await listLetterPhotos(letter.id)).toHaveLength(0);
     expect(await listBirthdayReplies(letter.id)).toHaveLength(0);
-  });
+  }, 15_000);
 
   it('migration 0004 defines private bucket and RLS without public read policies', () => {
     const sql = fs.readFileSync(

@@ -6,6 +6,11 @@ import {
   type InvitationLocale,
   type InvitationPhotoUrls,
 } from '@/components/invitation/demoContent';
+import {
+  DEFAULT_SAVE_THE_DATE_PHOTOS,
+  DEFAULT_SAVE_THE_DATE_TEXTS,
+  type SaveTheDateData,
+} from '@/components/invitation/save-the-date/types';
 import type { CreationConfig, WeddingConfig } from '@/lib/validation/creation';
 
 export const DEFAULT_WEDDING_ENVELOPE_COLOR = '#6A2230';
@@ -160,11 +165,15 @@ export function buildDefaultWeddingConfig(locale: InvitationLocale = 'en'): Wedd
   const copy = demoContent.languages[locale] ?? demoContent.languages.en;
   const iso = demoContent.eventDateIso ?? '2027-10-20';
   return {
+    template: 'editorial-collage',
     brideName: demoContent.sampleNames.first,
     groomName: demoContent.sampleNames.second,
     monogram: demoContent.monogram ?? 'K',
     heading: copy.invitedLine,
     message: copy.gettingMarried,
+    overline: '',
+    tapLabel: '',
+    saveTheDateTitle: '',
     eventDateIso: iso,
     date: formatLocalizedWeekdayDate(iso, locale, copy.date ?? demoContent.date),
     time: copy.time ?? demoContent.time,
@@ -284,5 +293,47 @@ export function buildInvitationContentFromCreation(
       uz: buildLangCopy('uz'),
       ru: buildLangCopy('ru'),
     },
+  };
+}
+
+export function buildSaveTheDateDataFromCreation(
+  config: CreationConfig,
+  displayLocale?: InvitationLocale,
+): SaveTheDateData {
+  const activeLocale: InvitationLocale = displayLocale ?? config.locale ?? 'uz';
+  const w = resolveWeddingConfig(config, activeLocale);
+  const baseTexts = DEFAULT_SAVE_THE_DATE_TEXTS[activeLocale] ?? DEFAULT_SAVE_THE_DATE_TEXTS.en;
+  const p = w.photos ?? {};
+
+  const toPhotoUrl = (id: string | null | undefined, fallback: string) =>
+    id && /^[0-9a-f-]{36}$/i.test(id) ? `/api/v1/media/${encodeURIComponent(id)}` : fallback;
+
+  const musicUrl =
+    config.music.type === 'uploaded' && config.music.mediaId
+      ? `/api/v1/media/${encodeURIComponent(config.music.mediaId)}`
+      : undefined;
+
+  const isoDate = w.eventDateIso
+    ? `${w.eventDateIso}T17:00:00+05:00`
+    : '2027-10-19T17:00:00+05:00';
+
+  return {
+    locale: activeLocale,
+    names: [w.brideName.trim() || 'Aziza', w.groomName.trim() || 'Timur'],
+    date: isoDate,
+    texts: {
+      ...baseTexts,
+      overline: w.overline?.trim() || baseTexts.overline,
+      tap: w.tapLabel?.trim() || baseTexts.tap,
+      title: w.saveTheDateTitle?.trim() || baseTexts.title,
+    },
+    photos: [
+      toPhotoUrl(p.strip1, DEFAULT_SAVE_THE_DATE_PHOTOS[0]),
+      toPhotoUrl(p.strip2, DEFAULT_SAVE_THE_DATE_PHOTOS[1]),
+      toPhotoUrl(p.strip3, DEFAULT_SAVE_THE_DATE_PHOTOS[2]),
+      toPhotoUrl(p.strip4, DEFAULT_SAVE_THE_DATE_PHOTOS[3]),
+      toPhotoUrl(p.oval, DEFAULT_SAVE_THE_DATE_PHOTOS[4]),
+    ],
+    music: musicUrl,
   };
 }

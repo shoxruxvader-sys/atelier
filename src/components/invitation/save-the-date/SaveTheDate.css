@@ -1,0 +1,407 @@
+/* Save the Date — Pixel-accurate 720x1128 single-scale wedding template */
+
+.std-root {
+  min-height: 100dvh;
+  background-color: #400507;
+  color: #faf3ec;
+  position: relative;
+}
+
+.std-frame {
+  width: 100%;
+  max-width: 430px;
+  margin: 0 auto;
+  overflow: hidden;
+  position: relative;
+}
+
+.std-frame--qa720 {
+  max-width: 720px;
+}
+
+.std-stage {
+  position: relative;
+  width: 720px;
+  transform-origin: 0 0;
+  color: #c4999a;
+  font-family: var(--font-eb-garamond), "EB Garamond", Georgia, serif;
+  transition: opacity 220ms ease-out;
+}
+
+.std-stage--fading {
+  opacity: 0;
+}
+
+.std-stage p,
+.std-stage h1,
+.std-stage h2,
+.std-stage h3 {
+  margin: 0;
+}
+
+.std-caps,
+.std-script,
+.std-date {
+  position: absolute;
+  left: 0;
+  width: 720px;
+  text-align: center;
+  white-space: nowrap;
+  font-weight: 400;
+}
+
+.std-caps {
+  text-transform: uppercase;
+}
+
+/* Primary Latin calligraphy: Pinyon Script, falling directly to Great Vibes for Cyrillic + "&"
+   (deliberately omitting local Arial fallback so Cyrillic never drops to sans-serif) */
+.std-script {
+  font-family: "Pinyon Script", "Great Vibes", cursive;
+  line-height: 1.24;
+  color: #c4999a;
+}
+
+.std-amp {
+  font-family: "Great Vibes", cursive;
+  display: inline-block;
+  padding: 0 0.06em;
+}
+
+.std-title {
+  font-size: 112px;
+  color: #7d4046;
+  z-index: 2;
+}
+
+.std-title span {
+  display: inline-block;
+  white-space: pre;
+}
+
+.std-date {
+  font-size: 27px;
+  font-style: italic;
+  letter-spacing: 0.12em;
+  color: #50151f;
+  z-index: 2;
+}
+
+/* "i love you" subtle background script (Marck Script -> Great Vibes fallback) */
+.std-love {
+  position: absolute;
+  left: 80px;
+  top: 750px;
+  width: 560px;
+  overflow: hidden;
+  font-family: var(--font-marck), "Marck Script", var(--font-great-vibes), "Great Vibes", cursive;
+  font-size: 35px;
+  line-height: 60px;
+  color: #c4999a;
+  white-space: nowrap;
+  pointer-events: none;
+  user-select: none;
+}
+
+.std-love span {
+  display: block;
+}
+
+.std-doily-names {
+  position: absolute;
+  inset: 122px 32px auto 12px;
+  text-align: center;
+  font-family: "Pinyon Script", "Great Vibes", cursive;
+  line-height: 1.08;
+  color: #50151f;
+  transform: rotate(12deg);
+}
+
+.std-photo {
+  display: block;
+  width: 117px;
+  height: 122px;
+  margin: 0 2px 6px;
+  object-fit: cover;
+  filter: sepia(0.72) contrast(1.04);
+}
+
+.std-fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: sepia(0.72) contrast(1.04);
+}
+
+.std-hit {
+  position: absolute;
+  inset: 0;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  z-index: 20;
+}
+
+.std-hit:focus-visible {
+  outline: 4px solid #faf3ec;
+  outline-offset: -8px;
+}
+
+/* Scene 3: Countdown */
+.std-countdown-row {
+  position: absolute;
+  left: 0;
+  width: 720px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 16px;
+  color: #faf3ec;
+  font-variant-numeric: tabular-nums;
+}
+
+.std-cd-unit {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 74px;
+}
+
+.std-cd-num {
+  font-size: 46px;
+  line-height: 1.1;
+  color: #faf3ec;
+  letter-spacing: 0.04em;
+}
+
+.std-cd-label {
+  margin-top: 6px;
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #c4999a;
+}
+
+.std-cd-colon {
+  font-size: 42px;
+  line-height: 1.06;
+  color: #faf3ec;
+  opacity: 0.9;
+}
+
+/* Scene 4: Tray & Kindly Reply interactive card */
+.std-reply-card {
+  position: absolute;
+  background: #eaddd3;
+  border: 0;
+  padding: 16px 32px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  cursor: pointer;
+  color: #50151f;
+  box-shadow: 0 6px 20px rgba(24, 3, 6, 0.28);
+  transition: transform 180ms ease-out, filter 180ms ease-out;
+}
+
+.std-reply-card:hover {
+  filter: brightness(1.03);
+}
+
+.std-reply-card:active {
+  transform: scale(0.988);
+}
+
+.std-reply-card:focus-visible {
+  outline: 3px solid #faf3ec;
+  outline-offset: 4px;
+}
+
+.std-reply-title {
+  font-family: "Pinyon Script", "Great Vibes", cursive;
+  font-weight: 400;
+  color: #b78d8e;
+  line-height: 1.05;
+  white-space: nowrap;
+}
+
+.std-reply-body {
+  margin-top: 10px;
+  font-style: italic;
+  font-size: 19px;
+  line-height: 1.42;
+  color: #50151f;
+  white-space: pre-line;
+  max-width: 356px;
+}
+
+/* Scene 5: Locket & Footer */
+.std-locket-initial {
+  position: absolute;
+  font-family: "Pinyon Script", "Great Vibes", cursive;
+  font-size: 50px;
+  line-height: 1;
+  color: #faf3ec;
+  pointer-events: none;
+  user-select: none;
+  text-align: center;
+  width: 64px;
+}
+
+.std-back-btn {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  min-height: 48px;
+  padding: 8px 24px;
+  background: transparent;
+  border: 0;
+  color: #faf3ec;
+  font-family: var(--font-eb-garamond), "EB Garamond", Georgia, serif;
+  font-size: 20px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: opacity 160ms ease-out;
+}
+
+.std-back-btn:hover {
+  opacity: 0.78;
+}
+
+.std-back-btn:focus-visible {
+  outline: 2px solid #faf3ec;
+  outline-offset: 4px;
+}
+
+/* Scene 6: Mailing Details Form */
+.std-form-wrap {
+  position: absolute;
+  left: 66px;
+  top: 416px;
+  width: 588px;
+}
+
+.std-field-group {
+  margin-bottom: 34px;
+}
+
+.std-field-label {
+  display: block;
+  margin-bottom: 12px;
+  font-style: italic;
+  font-size: 24px;
+  line-height: 1.3;
+  color: #e9dcd2;
+  text-align: left;
+}
+
+.std-input,
+.std-textarea {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  background: transparent;
+  border: 1px solid rgba(196, 153, 154, 0.52);
+  border-radius: 4px;
+  padding: 16px 18px;
+  color: #faf3ec;
+  font-family: var(--font-eb-garamond), "EB Garamond", Georgia, serif;
+  font-size: 24px;
+  line-height: 1.4;
+}
+
+.std-input {
+  height: 68px;
+}
+
+.std-textarea {
+  height: 126px;
+  resize: none;
+}
+
+.std-input:focus,
+.std-textarea:focus {
+  outline: none;
+  border-color: #faf3ec;
+}
+
+.std-submit-btn {
+  display: block;
+  width: 100%;
+  height: 62px;
+  margin-top: 10px;
+  background: rgba(196, 153, 154, 0.42);
+  border: 0;
+  border-radius: 4px;
+  color: #faf3ec;
+  font-family: var(--font-eb-garamond), "EB Garamond", Georgia, serif;
+  font-style: italic;
+  font-size: 24px;
+  cursor: pointer;
+  transition: opacity 160ms ease-out;
+}
+
+.std-submit-btn:hover:not(:disabled) {
+  opacity: 0.9;
+}
+
+.std-submit-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* Music floating control */
+.std-music-pill {
+  position: fixed;
+  top: 14px;
+  right: 14px;
+  z-index: 40;
+  min-height: 40px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(196, 153, 154, 0.48);
+  background: rgba(64, 5, 7, 0.88);
+  color: #faf3ec;
+  font-family: var(--font-eb-garamond), "EB Garamond", Georgia, serif;
+  font-size: 13px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.std-music-pill:focus-visible {
+  outline: 2px solid #faf3ec;
+  outline-offset: 2px;
+}
+
+/* Scroll reveal helper (GPU-only transform + opacity) */
+.std-reveal {
+  opacity: 0;
+  transform: translateY(28px);
+  transition: opacity 240ms ease-out, transform 240ms ease-out;
+}
+
+.std-reveal--in {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .std-stage,
+  .std-reply-card,
+  .std-back-btn,
+  .std-submit-btn,
+  .std-reveal {
+    transition: none !important;
+    animation: none !important;
+  }
+
+  .std-reveal {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}

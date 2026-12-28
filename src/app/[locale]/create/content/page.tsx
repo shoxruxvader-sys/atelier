@@ -126,6 +126,52 @@ export default function ContentStepPage() {
         </p>
 
         <div className="mt-6 space-y-5">
+          {/* Wedding Template Selector: Editorial Collage vs Save the Date */}
+          <div className="sticker-base sticker-scallop space-y-3 p-5 sm:p-6">
+            <p className="font-label-sans text-[11px] font-semibold uppercase tracking-[0.2em] text-[#6a1628]">
+              {t('weddingTemplateSection')}
+            </p>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {(
+                [
+                  {
+                    id: 'editorial-collage' as const,
+                    titleKey: 'weddingTemplateEditorialTitle',
+                    descKey: 'weddingTemplateEditorialDesc',
+                  },
+                  {
+                    id: 'save-the-date' as const,
+                    titleKey: 'weddingTemplateSaveTheDateTitle',
+                    descKey: 'weddingTemplateSaveTheDateDesc',
+                  },
+                ] as const
+              ).map((tpl) => {
+                const active = (wedding.template ?? 'editorial-collage') === tpl.id;
+                return (
+                  <button
+                    key={tpl.id}
+                    type="button"
+                    aria-pressed={active}
+                    data-testid={`wedding-template-${tpl.id}`}
+                    onClick={() => patchWedding({ template: tpl.id })}
+                    className={`cursor-pointer rounded-[var(--radius-control)] border p-4 text-left transition-colors ${
+                      active
+                        ? 'border-[#6a1628] bg-[#6a1628] text-[#fbf6ee]'
+                        : 'border-[#b79a62]/50 bg-[#fffdf9] text-[#2d181c] hover:border-[#6a1628]'
+                    }`}
+                  >
+                    <p className="font-[family-name:var(--font-display)] text-base font-semibold">
+                      {t(tpl.titleKey)}
+                    </p>
+                    <p className={`mt-1 text-xs leading-relaxed ${active ? 'text-[#f4ecdd]/85' : 'text-[#5c4347]'}`}>
+                      {t(tpl.descKey)}
+                    </p>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
           {/* Couple Names, Monogram & Invitation Heading / Message */}
           <div className="sticker-base sticker-scallop space-y-4 p-5 sm:p-6">
             <p className="font-label-sans text-[11px] font-semibold uppercase tracking-[0.2em] text-[#6a1628]">
@@ -243,10 +289,64 @@ export default function ContentStepPage() {
             </div>
           </div>
 
-          {/* 5 Collage Photos (3 Strip grayscale, 1 Oval color, 1 Vinyl grayscale) */}
+          {/* Save the Date custom cover & envelope texts */}
+          {wedding.template === 'save-the-date' && (
+            <div className="sticker-base sticker-scallop space-y-4 p-5 sm:p-6">
+              <p className="font-label-sans text-[11px] font-semibold uppercase tracking-[0.2em] text-[#6a1628]">
+                {t('weddingSaveTheDateTextsSection')}
+              </p>
+              <div className="grid gap-4 sm:grid-cols-3">
+                <div>
+                  <label htmlFor="wedding-std-overline" className={labelClass}>
+                    {t('weddingStdOverlineLabel')}
+                  </label>
+                  <input
+                    id="wedding-std-overline"
+                    type="text"
+                    maxLength={100}
+                    placeholder={t('weddingStdOverlinePlaceholder')}
+                    value={wedding.overline ?? ''}
+                    onChange={(e) => patchWedding({ overline: e.target.value.slice(0, 100) })}
+                    className={inputClass}
+                  />
+                </div>
+                <div>
+                  <label htmlFor="wedding-std-title" className={labelClass}>
+                    {t('weddingStdTitleLabel')}
+                  </label>
+                  <input
+                    id="wedding-std-title"
+                    type="text"
+                    maxLength={80}
+                    placeholder="Save The Date"
+                    value={wedding.saveTheDateTitle ?? ''}
+                    onChange={(e) => patchWedding({ saveTheDateTitle: e.target.value.slice(0, 80) })}
+                    className={inputClass}
+                  />
+                </div>
+                <div>
+                  <label htmlFor="wedding-std-tap" className={labelClass}>
+                    {t('weddingStdTapLabel')}
+                  </label>
+                  <input
+                    id="wedding-std-tap"
+                    type="text"
+                    maxLength={60}
+                    placeholder={t('weddingStdTapPlaceholder')}
+                    value={wedding.tapLabel ?? ''}
+                    onChange={(e) => patchWedding({ tapLabel: e.target.value.slice(0, 60) })}
+                    className={inputClass}
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* 5 Photos with crop */}
           <WeddingPhotoSlotsEditor
             creationId={creationId}
             photos={wedding.photos ?? {}}
+            template={wedding.template ?? 'editorial-collage'}
             onChangePhotos={(nextPhotos) => patchWedding({ photos: nextPhotos })}
           />
 

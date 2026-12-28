@@ -76,6 +76,7 @@ export async function POST(
     guestName: parsed.data.guestName,
     attendance: parsed.data.attendance,
     guestCount: parsed.data.guestCount,
+    mailingAddress: parsed.data.mailingAddress,
     note: parsed.data.note,
   });
 
