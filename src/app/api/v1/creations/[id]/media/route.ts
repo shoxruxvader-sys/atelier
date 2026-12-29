@@ -77,7 +77,7 @@ export async function POST(
   if (!isAudio && !isImage) {
     return apiError(
       'VALIDATION_ERROR',
-      'Unsupported media format. Allowed audio: MP3, M4A, AAC, OGG, WAV; images: WebP, JPEG, PNG',
+      'Unsupported media format. Allowed audio: MP3, M4A, AAC, OGG, WAV, WebM; images: WebP, JPEG, PNG',
     );
   }
 
@@ -85,7 +85,7 @@ export async function POST(
   if (file.size <= 0 || file.size > maxBytes) {
     return apiError(
       'VALIDATION_ERROR',
-      isImage ? 'Image file must be 5 MB or smaller' : 'Audio file must be 10 MB or smaller',
+      isImage ? 'Image file must be 5 MB or smaller' : 'Audio file must be 20 MB or smaller',
     );
   }
 

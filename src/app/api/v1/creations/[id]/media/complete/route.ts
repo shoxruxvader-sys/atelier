@@ -51,7 +51,7 @@ export async function POST(
   if (sizeBytes > maxBytes) {
     return apiError(
       'VALIDATION_ERROR',
-      mediaType === 'image' ? 'Image file must be 5 MB or smaller' : 'Audio file must be 10 MB or smaller',
+      mediaType === 'image' ? 'Image file must be 5 MB or smaller' : 'Audio file must be 20 MB or smaller',
     );
   }
 

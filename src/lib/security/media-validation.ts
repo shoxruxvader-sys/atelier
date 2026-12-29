@@ -13,7 +13,8 @@ export type DetectedMediaFormat =
   | 'm4a'
   | 'aac'
   | 'ogg'
-  | 'wav';
+  | 'wav'
+  | 'webm';
 
 export type MediaValidationFailureReason =
   | 'UNSUPPORTED_MIME'
@@ -49,6 +50,7 @@ const MIME_EXPECTED_FORMATS: Record<string, readonly DetectedMediaFormat[]> = {
   'audio/ogg': ['ogg'],
   'audio/wav': ['wav'],
   'audio/x-wav': ['wav'],
+  'audio/webm': ['webm'],
 };
 
 const PNG_MAGIC = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a] as const;
@@ -106,6 +108,11 @@ export function detectMediaFormatFromBytes(buffer: Uint8Array): DetectedMediaFor
   // OGG: "OggS"
   if (buffer.byteLength >= 4 && matchesAscii(buffer, 0, 'OggS')) {
     return 'ogg';
+  }
+
+  // WebM / Matroska EBML header: 1A 45 DF A3
+  if (buffer.byteLength >= 4 && matchesBytes(buffer, 0, [0x1a, 0x45, 0xdf, 0xa3])) {
+    return 'webm';
   }
 
   // ISO BMFF (M4A / MP4): box size >= 12, bytes 4..7 = "ftyp", printable 4-byte major brand
@@ -171,7 +178,7 @@ export function validateUploadedMedia(params: {
       ok: false,
       reason: 'UNSUPPORTED_MIME',
       message:
-        'Unsupported media format. Allowed audio: MP3, M4A, AAC, OGG, WAV; images: WebP, JPEG, PNG',
+        'Unsupported media format. Allowed audio: MP3, M4A, AAC, OGG, WAV, WebM; images: WebP, JPEG, PNG',
     };
   }
 
@@ -194,7 +201,7 @@ export function validateUploadedMedia(params: {
       reason: 'FILE_TOO_LARGE',
       message: isImage
         ? 'Image file must be 5 MB or smaller'
-        : 'Audio file must be 10 MB or smaller',
+        : 'Audio file must be 20 MB or smaller',
     };
   }
 
@@ -232,6 +239,7 @@ export function inferMediaMimeFromFilename(fileName: string): string {
   if (lower.endsWith('.aac')) return 'audio/aac';
   if (lower.endsWith('.ogg')) return 'audio/ogg';
   if (lower.endsWith('.wav')) return 'audio/wav';
+  if (lower.endsWith('.webm')) return 'audio/webm';
   if (lower.endsWith('.webp')) return 'image/webp';
   if (lower.endsWith('.png')) return 'image/png';
   if (lower.endsWith('.jpg') || lower.endsWith('.jpeg')) return 'image/jpeg';
@@ -259,7 +267,7 @@ export function validateMediaHeaderAndDeclaredSize(params: {
       ok: false,
       reason: 'UNSUPPORTED_MIME',
       message:
-        'Unsupported media format. Allowed audio: MP3, M4A, AAC, OGG, WAV; images: WebP, JPEG, PNG',
+        'Unsupported media format. Allowed audio: MP3, M4A, AAC, OGG, WAV, WebM; images: WebP, JPEG, PNG',
     };
   }
 
@@ -281,7 +289,7 @@ export function validateMediaHeaderAndDeclaredSize(params: {
       reason: 'FILE_TOO_LARGE',
       message: isImage
         ? 'Image file must be 5 MB or smaller'
-        : 'Audio file must be 10 MB or smaller',
+        : 'Audio file must be 20 MB or smaller',
     };
   }
 

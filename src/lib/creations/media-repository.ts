@@ -4,7 +4,7 @@ import path from 'node:path';
 import { createServiceRoleClient, isSupabaseConfigured } from '@/lib/supabase/server';
 import { getDevDb } from '@/lib/creations/repository';
 
-export const MAX_AUDIO_BYTES = 10 * 1024 * 1024; // 10 MB
+export const MAX_AUDIO_BYTES = 20 * 1024 * 1024; // 20 MB
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024; // 5 MB
 
 export const ALLOWED_AUDIO_MIME: Record<string, string> = {
@@ -16,6 +16,7 @@ export const ALLOWED_AUDIO_MIME: Record<string, string> = {
   'audio/ogg': 'ogg',
   'audio/wav': 'wav',
   'audio/x-wav': 'wav',
+  'audio/webm': 'webm',
 };
 
 export const ALLOWED_IMAGE_MIME: Record<string, string> = {
@@ -45,7 +46,7 @@ export async function saveAudioMedia(params: {
     throw new Error('Unsupported audio MIME type');
   }
   if (params.buffer.byteLength <= 0 || params.buffer.byteLength > MAX_AUDIO_BYTES) {
-    throw new Error('Audio file size out of range (max 10 MB)');
+    throw new Error('Audio file size out of range (max 20 MB)');
   }
 
   const id = crypto.randomUUID();

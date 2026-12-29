@@ -7,11 +7,13 @@ import {
   getBirthdayTrackById,
 } from '@/lib/validation/birthday';
 import {
+  ALLOWED_AUDIO_ACCEPT,
   clampMonotonicProgress,
   FOLD_OUT_MS,
   MIN_UPLOAD_ANIMATION_MS,
   SUCCESS_HOLD_MS,
   uploadAudioWithProgress,
+  validateAudioFileBeforeUpload,
   type AudioUploadStatus,
 } from '@/lib/audio/upload-progress';
 
@@ -93,6 +95,16 @@ export function CassetteTapeUploadDeck({
 
       abortRef.current?.abort();
       clearScheduledWork();
+
+      const preValidationError = validateAudioFileBeforeUpload(file);
+      if (preValidationError) {
+        setUploadFileName(file.name);
+        setUploadProgress(0);
+        setFoldingOut(false);
+        setUploadStatus('error');
+        setUploadError(preValidationError);
+        return;
+      }
 
       const controller = new AbortController();
       abortRef.current = controller;
@@ -288,7 +300,7 @@ export function CassetteTapeUploadDeck({
         ref={inputRef}
         id={inputId}
         type="file"
-        accept="audio/mpeg,audio/mp3,audio/mp4,audio/x-m4a,audio/aac,audio/ogg,audio/wav,audio/x-wav,.mp3,.m4a,.aac,.ogg,.wav"
+        accept={ALLOWED_AUDIO_ACCEPT}
         disabled={isBusy || atMax || !creationId}
         onChange={(e) => {
           handleFileInput(e.target.files?.[0]);

@@ -9,6 +9,49 @@ export type AudioUploadStatus =
 export const MIN_UPLOAD_ANIMATION_MS = 1500;
 export const SUCCESS_HOLD_MS = 1350;
 export const FOLD_OUT_MS = 420;
+export const MAX_AUDIO_UPLOAD_BYTES = 20 * 1024 * 1024; // 20 MB
+
+export const ALLOWED_AUDIO_ACCEPT =
+  'audio/mpeg,audio/mp4,audio/x-m4a,audio/aac,audio/wav,audio/ogg,audio/webm,.mp3,.m4a,.aac,.wav,.ogg,.webm';
+
+const ALLOWED_AUDIO_MIME_SET = new Set([
+  'audio/mpeg',
+  'audio/mp3',
+  'audio/mp4',
+  'audio/x-m4a',
+  'audio/aac',
+  'audio/wav',
+  'audio/x-wav',
+  'audio/ogg',
+  'audio/webm',
+]);
+
+const ALLOWED_AUDIO_EXT_RE = /\.(mp3|m4a|aac|wav|ogg|webm)$/i;
+
+/**
+ * Validates file type and 20 MB size limit on the client before requesting
+ * a signed upload URL or starting the upload animation.
+ */
+export function validateAudioFileBeforeUpload(file: Pick<File, 'name' | 'type' | 'size'>): string | null {
+  if (!file || file.size <= 0) {
+    return 'Selected audio file is empty.';
+  }
+
+  if (file.size > MAX_AUDIO_UPLOAD_BYTES) {
+    const sizeMb = (file.size / (1024 * 1024)).toFixed(1);
+    return `Audio file is too large (${sizeMb} MB). Maximum allowed size is 20 MB.`;
+  }
+
+  const normalizedMime = file.type.split(';')[0]?.trim().toLowerCase() ?? '';
+  const hasAllowedMime = normalizedMime ? ALLOWED_AUDIO_MIME_SET.has(normalizedMime) : false;
+  const hasAllowedExt = ALLOWED_AUDIO_EXT_RE.test(file.name.trim());
+
+  if (!hasAllowedMime && !hasAllowedExt) {
+    return 'Unsupported audio format. Allowed types: MP3, M4A, AAC, WAV, OGG, WebM.';
+  }
+
+  return null;
+}
 
 /**
  * Ensures upload progress never moves backwards and never shows 100%
@@ -50,84 +93,37 @@ function toBase64(bytes: Uint8Array): string {
   return btoa(binary);
 }
 
-function formatUploadHttpError(status: number, fallbackMessage?: string | null): string {
-  if (fallbackMessage && fallbackMessage.trim()) return fallbackMessage;
-  if (status === 413) {
-    return 'Audio file is too large for the server proxy (max 10 MB).';
+function extractStorageErrorMessage(responseText: string): string | null {
+  if (!responseText) return null;
+  try {
+    const parsed = JSON.parse(responseText) as {
+      message?: string;
+      error?: string | { message?: string };
+    };
+    if (typeof parsed.message === 'string' && parsed.message.trim()) {
+      return parsed.message.trim();
+    }
+    if (typeof parsed.error === 'string' && parsed.error.trim()) {
+      return parsed.error.trim();
+    }
+    if (parsed.error && typeof parsed.error === 'object' && parsed.error.message) {
+      return parsed.error.message.trim();
+    }
+  } catch {
+    const xmlMatch = responseText.match(/<Message>([^<]+)<\/Message>/i);
+    if (xmlMatch?.[1]) return xmlMatch[1].trim();
   }
-  return `Upload failed (${status || 'network error'})`;
+  return responseText.slice(0, 200).trim() || null;
 }
 
-function uploadMultipartFallback(options: UploadAudioOptions): Promise<UploadAudioResult> {
-  const { url, file, signal, onProgress, onTransferComplete } = options;
-
-  return new Promise<UploadAudioResult>((resolve, reject) => {
-    if (signal?.aborted) {
-      reject(createAbortError());
-      return;
-    }
-
-    const xhr = new XMLHttpRequest();
-    const formData = new FormData();
-    formData.append('file', file);
-
-    let lastReported = 0;
-    const handleAbortSignal = () => xhr.abort();
-    const cleanup = () => signal?.removeEventListener('abort', handleAbortSignal);
-
-    signal?.addEventListener('abort', handleAbortSignal, { once: true });
-
-    xhr.upload.addEventListener('progress', (event) => {
-      if (!event.lengthComputable || event.total <= 0) return;
-      const rawPct = (event.loaded / event.total) * 99;
-      lastReported = clampMonotonicProgress(lastReported, rawPct, false);
-      onProgress?.(lastReported);
-    });
-
-    xhr.upload.addEventListener('load', () => {
-      lastReported = clampMonotonicProgress(lastReported, 99, false);
-      onProgress?.(lastReported);
-      onTransferComplete?.();
-    });
-
-    xhr.addEventListener('load', () => {
-      cleanup();
-      let json: { mediaId?: string; error?: { message?: string }; message?: string } | null = null;
-      try {
-        json = JSON.parse(xhr.responseText) as {
-          mediaId?: string;
-          error?: { message?: string };
-          message?: string;
-        };
-      } catch {
-        json = null;
-      }
-
-      if (xhr.status >= 200 && xhr.status < 300 && json?.mediaId) {
-        resolve({ mediaId: json.mediaId });
-        return;
-      }
-
-      reject(
-        new Error(
-          formatUploadHttpError(xhr.status, json?.error?.message || json?.message),
-        ),
-      );
-    });
-
-    xhr.addEventListener('error', () => {
-      cleanup();
-      reject(new Error('Network error while uploading audio'));
-    });
-
-    xhr.addEventListener('abort', () => {
-      cleanup();
-      reject(createAbortError());
-    });
-
-    xhr.open('POST', url, true);
-    xhr.send(formData);
-  });
+function formatUploadHttpError(status: number, fallbackMessage?: string | null): string {
+  if (fallbackMessage && fallbackMessage.trim()) {
+    return status ? `${fallbackMessage.trim()} (${status})` : fallbackMessage.trim();
+  }
+  if (status === 413) {
+    return 'Audio file exceeds the 20 MB storage limit (413).';
+  }
+  return `Upload failed (${status || 'network error'})`;
 }
 
 function putFileToSignedUrl(params: {
@@ -172,12 +168,22 @@ function putFileToSignedUrl(params: {
         resolve();
         return;
       }
-      reject(new Error(formatUploadHttpError(xhr.status)));
+      const detail = extractStorageErrorMessage(xhr.responseText);
+      const formatted = formatUploadHttpError(xhr.status, detail);
+      console.error('[audio-upload] Supabase Storage PUT failed', {
+        status: xhr.status,
+        message: detail,
+        responseText: xhr.responseText?.slice(0, 500),
+      });
+      reject(new Error(formatted));
     });
 
     xhr.addEventListener('error', () => {
       cleanup();
-      reject(new Error('Network error while uploading audio'));
+      console.error('[audio-upload] Network error during Supabase Storage PUT', {
+        status: xhr.status,
+      });
+      reject(new Error('Network error while uploading audio directly to storage'));
     });
 
     xhr.addEventListener('abort', () => {
@@ -192,9 +198,9 @@ function putFileToSignedUrl(params: {
 }
 
 /**
- * Uploads an audio file using direct-to-Supabase signed upload when available
- * (bypassing Vercel's 4.5 MB serverless body limit for 5–10 MB songs), with
- * automatic fallback to multipart proxy upload in SQLite dev mode.
+ * Uploads an audio file directly from the browser to Supabase Storage using a
+ * signed upload URL (never sending the file through a Next.js API route or
+ * Server Action), then registers the uploaded object via `/complete`.
  */
 export async function uploadAudioWithProgress(
   options: UploadAudioOptions,
@@ -202,6 +208,17 @@ export async function uploadAudioWithProgress(
   const { url, file, signal, onProgress, onTransferComplete } = options;
   if (signal?.aborted) {
     throw createAbortError();
+  }
+
+  const preValidationError = validateAudioFileBeforeUpload(file);
+  if (preValidationError) {
+    console.error('[audio-upload] Client pre-validation failed', {
+      fileName: file.name,
+      mimeType: file.type,
+      sizeBytes: file.size,
+      message: preValidationError,
+    });
+    throw new Error(preValidationError);
   }
 
   const headerSlice = new Uint8Array(await file.slice(0, 64).arrayBuffer());
@@ -219,10 +236,6 @@ export async function uploadAudioWithProgress(
     }),
   });
 
-  if (prepareRes.status === 404 || prepareRes.status === 405) {
-    return uploadMultipartFallback(options);
-  }
-
   const prepareJson = (await prepareRes.json().catch(() => ({}))) as {
     mode?: 'direct' | 'proxy';
     mediaId?: string;
@@ -235,13 +248,18 @@ export async function uploadAudioWithProgress(
   };
 
   if (!prepareRes.ok) {
-    throw new Error(
-      formatUploadHttpError(prepareRes.status, prepareJson.error?.message),
-    );
+    const message = formatUploadHttpError(prepareRes.status, prepareJson.error?.message);
+    console.error('[audio-upload] Prepare signed URL failed', {
+      status: prepareRes.status,
+      message,
+    });
+    throw new Error(message);
   }
 
-  if (prepareJson.mode === 'proxy' || !prepareJson.signedUrl) {
-    return uploadMultipartFallback(options);
+  if (prepareJson.mode !== 'direct' || !prepareJson.signedUrl) {
+    const message = 'Direct Supabase Storage signed upload URL is not available.';
+    console.error('[audio-upload] Signed upload URL missing', { prepareJson });
+    throw new Error(message);
   }
 
   const mimeType = prepareJson.mimeType || file.type || 'audio/mpeg';
@@ -274,9 +292,12 @@ export async function uploadAudioWithProgress(
   };
 
   if (!completeRes.ok || !completeJson.mediaId) {
-    throw new Error(
-      formatUploadHttpError(completeRes.status, completeJson.error?.message),
-    );
+    const message = formatUploadHttpError(completeRes.status, completeJson.error?.message);
+    console.error('[audio-upload] Complete registration failed', {
+      status: completeRes.status,
+      message,
+    });
+    throw new Error(message);
   }
 
   return { mediaId: completeJson.mediaId };

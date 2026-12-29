@@ -6,11 +6,13 @@ import { useTranslations } from 'next-intl';
 import { useCreation } from '@/features/creation/CreationProvider';
 import { WizardNavigation } from '@/components/creation/WizardChrome';
 import {
+  ALLOWED_AUDIO_ACCEPT,
   clampMonotonicProgress,
   FOLD_OUT_MS,
   MIN_UPLOAD_ANIMATION_MS,
   SUCCESS_HOLD_MS,
   uploadAudioWithProgress,
+  validateAudioFileBeforeUpload,
   type AudioUploadStatus,
 } from '@/lib/audio/upload-progress';
 import { isSafeHttpsUrl } from '@/lib/validation/creation';
@@ -84,6 +86,16 @@ export default function MusicStepPage() {
       if (!creationId || !config) return;
       abortRef.current?.abort();
       clearScheduledWork();
+
+      const preValidationError = validateAudioFileBeforeUpload(file);
+      if (preValidationError) {
+        setUploadFileName(file.name);
+        setUploadProgress(0);
+        setFoldingOut(false);
+        setUploadStatus('error');
+        setUploadError(preValidationError);
+        return;
+      }
 
       const controller = new AbortController();
       abortRef.current = controller;
@@ -366,7 +378,7 @@ export default function MusicStepPage() {
                 ref={fileInputRef}
                 id="song-upload-input"
                 type="file"
-                accept="audio/mpeg,audio/mp3,audio/mp4,audio/x-m4a,audio/aac,audio/ogg,audio/wav,audio/x-wav,.mp3,.m4a,.aac,.ogg,.wav"
+                accept={ALLOWED_AUDIO_ACCEPT}
                 onChange={handleFileChange}
                 disabled={uploading}
                 className="mt-2 block w-full text-xs text-[#5c4347] file:mr-3 file:min-h-[44px] file:rounded-[var(--radius-pill)] file:border file:border-[#b79a62] file:bg-[#f1e6d6] file:px-4 file:py-2 file:text-xs file:font-medium file:text-[#2d181c] cursor-pointer"
