@@ -67,6 +67,8 @@ export default function OccasionStepPage() {
           const dur = DURATIONS[idx % DURATIONS.length];
           const isZooming = focusedId === occ.id;
 
+          const isNewYear = occ.slug === 'newyear';
+
           return (
             <button
               key={occ.id}
@@ -103,14 +105,36 @@ export default function OccasionStepPage() {
                 ['--sway-dur' as string]: dur,
                 ['--sway-delay' as string]: `${(idx % 5) * 0.45}s`,
               }}
-              className={`sticker-base sticker-drop sticker-sway min-h-[118px] p-5 text-center cursor-pointer ${
+              className={`sticker-base sticker-drop sticker-sway relative overflow-hidden min-h-[118px] p-5 text-center cursor-pointer ${
                 isPetal ? 'sticker-petal' : 'sticker-scallop'
-              } ${selected ? 'sticker-selected' : ''} ${isZooming ? 'sticker-zooming' : ''}`}
+              } ${selected ? 'sticker-selected' : ''} ${isZooming ? 'sticker-zooming' : ''} ${
+                isNewYear ? '!text-[#F5E6DA] !border-[#C9935A]/65' : ''
+              }`}
             >
-              <div className="font-[family-name:var(--font-display)] text-base font-semibold leading-snug sm:text-lg">
+              {isNewYear && (
+                <>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src="/newyear/occasion-bg.webp"
+                    alt=""
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 h-full w-full object-cover object-top"
+                    decoding="async"
+                  />
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0"
+                    style={{
+                      background:
+                        'linear-gradient(180deg, rgba(42,6,9,0.28) 0%, rgba(42,6,9,0.62) 55%, rgba(28,4,6,0.82) 100%)',
+                    }}
+                  />
+                </>
+              )}
+              <div className="relative z-10 font-[family-name:var(--font-display)] text-base font-semibold leading-snug sm:text-lg drop-shadow-[0_1px_4px_rgba(0,0,0,0.65)]">
                 {occ.title[locale] || occ.title.en}
               </div>
-              <div className="mt-1.5 text-xs leading-relaxed opacity-85">
+              <div className="relative z-10 mt-1.5 text-xs leading-relaxed opacity-90 drop-shadow-[0_1px_3px_rgba(0,0,0,0.6)]">
                 {occ.description[locale] || occ.description.en}
               </div>
             </button>
