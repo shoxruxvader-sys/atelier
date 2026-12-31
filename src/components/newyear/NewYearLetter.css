@@ -199,17 +199,17 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Title: y ≈ 326, max-width 578/720 */
+/* Title: lifted slightly for clean spacing above countdown + envelope */
 .ny-lock-title {
   position: absolute;
-  top: 19.5%;
+  top: 17%;
   left: 50%;
   width: 80.28%;
   transform: translateX(-50%);
   text-align: center;
   font-family: var(--ny-font-script);
   font-size: clamp(24px, calc(56 / 720 * 100cqw), 38px);
-  line-height: 1.18;
+  line-height: 1.15;
   font-weight: 400;
   color: var(--ny-gold);
   text-shadow: 0 2px 14px rgba(0, 0, 0, 0.45);
@@ -223,10 +223,10 @@
   transform: translateX(-50%) translateY(-10px);
 }
 
-/* Countdown: y ≈ 410, serif 56px cream tabular-nums */
+/* Countdown: crisp gap above envelope top edge (36.48%) */
 .ny-countdown {
   position: absolute;
-  top: 30.8%;
+  top: 26.8%;
   left: 50%;
   width: 84%;
   transform: translateX(-50%);

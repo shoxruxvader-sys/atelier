@@ -152,13 +152,12 @@ function usePrefersReducedMotion(): boolean {
   return reduced;
 }
 
-function useReveal<T extends HTMLElement>(threshold = 0.2): [React.RefObject<T | null>, boolean] {
-  const ref = useRef<T | null>(null);
+function useReveal<T extends HTMLElement>(threshold = 0.2): [React.RefCallback<T>, boolean] {
+  const [node, setNode] = useState<T | null>(null);
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
-    const el = ref.current;
-    if (!el || visible) return;
+    if (!node || visible) return;
     if (typeof IntersectionObserver === 'undefined') {
       setVisible(true);
       return;
@@ -172,11 +171,11 @@ function useReveal<T extends HTMLElement>(threshold = 0.2): [React.RefObject<T |
       },
       { threshold },
     );
-    observer.observe(el);
+    observer.observe(node);
     return () => observer.disconnect();
-  }, [threshold, visible]);
+  }, [node, threshold, visible]);
 
-  return [ref, visible];
+  return [setNode, visible];
 }
 
 export function NewYearLetter({

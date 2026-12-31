@@ -75,6 +75,11 @@ export async function getOccasions(): Promise<CatalogResult<OccasionItem[]>> {
       mapped.push(weddingFallback);
     }
 
+    const newyearFallback = FALLBACK_OCCASIONS.find((o) => o.slug === 'newyear');
+    if (newyearFallback && !mapped.some((o) => o.slug === 'newyear')) {
+      mapped.push(newyearFallback);
+    }
+
     return {
       data: mapped,
       source: 'supabase',
