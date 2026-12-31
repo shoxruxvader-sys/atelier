@@ -21,6 +21,14 @@ const WeddingInvitationLivePreview = dynamic(
   { ssr: false },
 );
 
+const NewYearLivePreview = dynamic(
+  () =>
+    import('@/components/newyear/NewYearLivePreview').then(
+      (m) => m.NewYearLivePreview,
+    ),
+  { ssr: false },
+);
+
 export default function PreviewStepPage() {
   const t = useTranslations('wizard');
   const tStatus = useTranslations('status');
@@ -31,6 +39,7 @@ export default function PreviewStepPage() {
   }
 
   const isWedding = config.occasion === 'wedding';
+  const isNewYear = config.occasion === 'newyear';
   const missingBody = isWedding
     ? !hasWeddingPublishableContent(config)
     : !config.content.body.trim();
@@ -55,6 +64,8 @@ export default function PreviewStepPage() {
             defaultScene="envelope"
             variant="full"
           />
+        ) : isNewYear ? (
+          <NewYearLivePreview config={config} variant="full" />
         ) : (
           <LetterExperience config={config} isPreview />
         )}

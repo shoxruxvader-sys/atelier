@@ -21,6 +21,14 @@ const WeddingInvitationLivePreview = dynamic(
   { ssr: false },
 );
 
+const NewYearLivePreview = dynamic(
+  () =>
+    import('@/components/newyear/NewYearLivePreview').then(
+      (m) => m.NewYearLivePreview,
+    ),
+  { ssr: false },
+);
+
 function StudioBody({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const t = useTranslations('wizard');
@@ -33,6 +41,7 @@ function StudioBody({ children }: { children: React.ReactNode }) {
     pathname.endsWith('/create/preview');
 
   const isWedding = config?.occasion === 'wedding';
+  const isNewYear = config?.occasion === 'newyear';
   const defaultWeddingScene = pathname.endsWith('/create/content') ? 'collage' : 'envelope';
 
   return (
@@ -63,6 +72,8 @@ function StudioBody({ children }: { children: React.ReactNode }) {
               defaultScene={defaultWeddingScene}
               variant="sidebar"
             />
+          ) : isNewYear ? (
+            <NewYearLivePreview config={config} variant="sidebar" />
           ) : (
             <StationeryPreview
               config={config}
@@ -93,6 +104,8 @@ function StudioBody({ children }: { children: React.ReactNode }) {
                 defaultScene={defaultWeddingScene}
                 variant="sidebar"
               />
+            ) : isNewYear ? (
+              <NewYearLivePreview config={config} variant="sidebar" />
             ) : (
               <StationeryPreview
                 config={config}
