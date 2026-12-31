@@ -107,15 +107,15 @@ export default function OccasionStepPage() {
                 ...(isNewYear
                   ? {
                       backgroundImage:
-                        'linear-gradient(180deg, rgba(28,4,6,0.12) 0%, rgba(28,4,6,0.48) 56%, rgba(28,4,6,0.82) 100%), url(/newyear/occasion-bg.webp)',
+                        'linear-gradient(180deg, rgba(28,4,6,0.0) 0%, rgba(28,4,6,0.04) 48%, rgba(28,4,6,0.68) 78%, rgba(28,4,6,0.88) 100%), url(/newyear/occasion-bg.webp)',
                       backgroundSize: 'cover',
-                      backgroundPosition: 'center 24%',
+                      backgroundPosition: 'center 14%',
                       backgroundRepeat: 'no-repeat',
                     }
                   : {}),
               }}
               className={`sticker-base sticker-drop sticker-sway relative overflow-hidden p-5 text-center cursor-pointer ${
-                isNewYear ? 'sticker-scallop min-h-[156px] flex flex-col justify-end' : `${isPetal ? 'sticker-petal' : 'sticker-scallop'} min-h-[118px]`
+                isNewYear ? 'sticker-scallop min-h-[280px] sm:min-h-[300px] flex flex-col justify-end pb-6' : `${isPetal ? 'sticker-petal' : 'sticker-scallop'} min-h-[118px]`
               } ${selected ? 'sticker-selected' : ''} ${isZooming ? 'sticker-zooming' : ''} ${
                 isNewYear ? '!text-[#F5E6DA] !border-[#C9935A]/80' : ''
               }`}
