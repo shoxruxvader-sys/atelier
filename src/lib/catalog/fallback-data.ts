@@ -139,6 +139,21 @@ export const FALLBACK_OCCASIONS: OccasionItem[] = [
     },
     sortOrder: 9,
   },
+  {
+    id: 'occ-newyear',
+    slug: 'newyear',
+    title: {
+      en: 'New Year Letter',
+      uz: 'Yarim tunda ochiladigan xat',
+      ru: 'Новогоднее письмо',
+    },
+    description: {
+      en: 'A midnight-unlock New Year letter sealed until 00:00.',
+      uz: 'Yangi yil yarim tunida (00:00) ochiladigan maxfiy xat.',
+      ru: 'Новогоднее письмо, которое откроется ровно в полночь.',
+    },
+    sortOrder: 10,
+  },
 ];
 
 export const FALLBACK_COLLECTIONS: CollectionItem[] = [

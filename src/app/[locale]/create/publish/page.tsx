@@ -10,6 +10,10 @@ import { AncientShareSection } from '@/components/creation/AncientShareSection';
 import { StationeryPreview } from '@/components/stationery/StationeryPreview';
 import { WeddingInvitationLivePreview } from '@/components/invitation/WeddingInvitationLivePreview';
 import { hasWeddingPublishableContent } from '@/lib/invitation/wedding-config';
+import {
+  NEW_YEAR_2027_UTC_ISO,
+  tashkentWallTimeToUtcIso,
+} from '@/lib/validation/creation';
 
 const CELEBRATION_PETALS = Array.from({ length: 18 }, (_, i) => ({
   id: i,
@@ -22,17 +26,25 @@ const CELEBRATION_PETALS = Array.from({ length: 18 }, (_, i) => ({
   isPetal: i % 2 === 0,
 }));
 
-function toDatetimeLocalValue(iso: string): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return '';
+type RevealMode = 'now' | 'newyear' | 'custom';
+
+function utcIsoToTashkentWallTime(iso: string): string {
+  const ts = Date.parse(iso);
+  if (!Number.isFinite(ts)) return '';
+  // Asia/Tashkent is UTC+5 with no DST
+  const shifted = new Date(ts + 5 * 60 * 60 * 1000);
   const pad = (n: number) => String(n).padStart(2, '0');
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  return `${shifted.getUTCFullYear()}-${pad(shifted.getUTCMonth() + 1)}-${pad(shifted.getUTCDate())}T${pad(shifted.getUTCHours())}:${pad(shifted.getUTCMinutes())}`;
 }
 
-function defaultFutureDatetimeLocal(): string {
-  const tomorrow = new Date(Date.now() + 24 * 60 * 60 * 1000);
-  tomorrow.setMinutes(0, 0, 0);
-  return toDatetimeLocalValue(tomorrow.toISOString());
+function defaultFutureTashkentLocal(): string {
+  return utcIsoToTashkentWallTime(new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString());
+}
+
+function isNewYear2027Iso(iso: string): boolean {
+  const ts = Date.parse(iso);
+  const nyTs = Date.parse(NEW_YEAR_2027_UTC_ISO);
+  return Number.isFinite(ts) && Math.abs(ts - nyTs) < 1000;
 }
 
 export default function PublishStepPage() {
@@ -44,7 +56,7 @@ export default function PublishStepPage() {
 
   const [usePassword, setUsePassword] = useState(false);
   const [password, setPassword] = useState('');
-  const [useTimeCapsule, setUseTimeCapsule] = useState(false);
+  const [revealMode, setRevealMode] = useState<RevealMode>('now');
   const [revealAtLocal, setRevealAtLocal] = useState('');
   const [savedRevealAt, setSavedRevealAt] = useState<string | null>(null);
   const [publishing, setPublishing] = useState(false);
@@ -60,7 +72,7 @@ export default function PublishStepPage() {
     setHasPassword(false);
     setUsePassword(false);
     setPassword('');
-    setUseTimeCapsule(false);
+    setRevealMode('now');
     setRevealAtLocal('');
     setSavedRevealAt(null);
     setError(null);
@@ -87,9 +99,13 @@ export default function PublishStepPage() {
             setUsePassword(json.shareMeta.hasPassword);
             const rawReveal = json.shareMeta.revealAt ?? null;
             if (rawReveal && new Date(rawReveal).getTime() > Date.now()) {
-              setUseTimeCapsule(true);
-              setRevealAtLocal(toDatetimeLocalValue(rawReveal));
               setSavedRevealAt(rawReveal);
+              if (isNewYear2027Iso(rawReveal)) {
+                setRevealMode('newyear');
+              } else {
+                setRevealMode('custom');
+                setRevealAtLocal(utcIsoToTashkentWallTime(rawReveal));
+              }
             }
           }
         },
@@ -128,18 +144,31 @@ export default function PublishStepPage() {
       return;
     }
 
-    let revealAtIso: string | null = null;
-    if (useTimeCapsule) {
+    const publishPayload: {
+      password: string | null;
+      keepExistingPassword: boolean;
+      revealAt?: string | null;
+    } = {
+      password: usePassword && trimmedPassword.length > 0 ? trimmedPassword : null,
+      keepExistingPassword: keepExisting,
+    };
+
+    if (revealMode === 'newyear') {
+      publishPayload.revealAt = NEW_YEAR_2027_UTC_ISO;
+    } else if (revealMode === 'custom') {
       if (!revealAtLocal) {
         setError(t('publishTimeCapsuleFutureError'));
         return;
       }
-      const parsedReveal = new Date(revealAtLocal);
-      if (Number.isNaN(parsedReveal.getTime()) || parsedReveal.getTime() <= Date.now()) {
+      const converted = tashkentWallTimeToUtcIso(revealAtLocal);
+      if (!converted || Date.parse(converted) <= Date.now()) {
         setError(t('publishTimeCapsuleFutureError'));
         return;
       }
-      revealAtIso = parsedReveal.toISOString();
+      publishPayload.revealAt = converted;
+    } else if (savedRevealAt) {
+      // Clear previously scheduled lock when switching back to "Now"
+      publishPayload.revealAt = null;
     }
 
     setPublishing(true);
@@ -148,11 +177,7 @@ export default function PublishStepPage() {
       const res = await fetch(`/api/v1/creations/${creationId}/publish`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          password: usePassword && trimmedPassword.length > 0 ? trimmedPassword : null,
-          keepExistingPassword: keepExisting,
-          revealAt: revealAtIso,
-        }),
+        body: JSON.stringify(publishPayload),
       });
       const json = (await res.json()) as {
         slug?: string;
@@ -323,44 +348,89 @@ export default function PublishStepPage() {
           )}
         </div>
 
-        {/* Optional Time Capsule (Scheduled Reveal) */}
-        <div className="space-y-3 border-t border-dashed border-[#b79a62]/40 pt-4">
-          <label className="inline-flex min-h-[44px] items-center gap-2.5 text-sm text-[#2d181c] cursor-pointer">
-            <input
-              type="checkbox"
-              checked={useTimeCapsule}
-              onChange={(e) => {
-                const checked = e.target.checked;
-                setUseTimeCapsule(checked);
-                if (checked && !revealAtLocal) {
-                  setRevealAtLocal(defaultFutureDatetimeLocal());
-                }
-              }}
-              className="h-4 w-4 accent-[#6a1628]"
-            />
-            <span>{t('publishTimeCapsuleToggle')}</span>
-          </label>
+        {/* Reveal Timing — 3-option picker ("Qachon ochilsin?") */}
+        <fieldset className="space-y-3 border-t border-dashed border-[#b79a62]/40 pt-4">
+          <legend className="font-label-sans block text-[11px] uppercase tracking-[0.18em] text-[#5c4347]">
+            {t('publishRevealWhenLabel')}
+          </legend>
 
-          {useTimeCapsule && (
-            <div>
+          <div className="grid gap-2.5 sm:grid-cols-3">
+            {(
+              [
+                {
+                  id: 'now' as const,
+                  title: t('publishRevealOptionNow'),
+                  desc: t('publishRevealOptionNowDesc'),
+                },
+                {
+                  id: 'newyear' as const,
+                  title: t('publishRevealOptionNewYear'),
+                  desc: t('publishRevealOptionNewYearDesc'),
+                },
+                {
+                  id: 'custom' as const,
+                  title: t('publishRevealOptionCustom'),
+                  desc: t('publishRevealOptionCustomDesc'),
+                },
+              ]
+            ).map((option) => {
+              const selected = revealMode === option.id;
+              return (
+                <button
+                  key={option.id}
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() => {
+                    setRevealMode(option.id);
+                    setError(null);
+                    if (option.id === 'custom' && !revealAtLocal) {
+                      setRevealAtLocal(defaultFutureTashkentLocal());
+                    }
+                  }}
+                  className={`min-h-[44px] cursor-pointer rounded-[var(--radius-control)] border px-3.5 py-3 text-left transition-colors ${
+                    selected
+                      ? 'border-[#6a1628] bg-[#6a1628]/8 text-[#2d181c] ring-1 ring-[#6a1628]/40'
+                      : 'border-[#b79a62]/45 bg-[#fffdf9] text-[#5c4347] hover:border-[#b79a62]'
+                  }`}
+                >
+                  <span className="block text-sm font-medium text-[#2d181c]">
+                    {option.title}
+                  </span>
+                  <span className="mt-0.5 block text-xs text-[#5c4347]">
+                    {option.desc}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          {revealMode === 'custom' && (
+            <div className="pt-1">
               <label
                 htmlFor="publish-reveal-at"
                 className="font-label-sans block text-[11px] uppercase tracking-[0.18em] text-[#5c4347]"
               >
-                {t('publishTimeCapsuleDateLabel')}
+                {t('publishTimeCapsuleDateLabel')} (Asia/Tashkent, UTC+5)
               </label>
               <input
                 id="publish-reveal-at"
                 type="datetime-local"
                 value={revealAtLocal}
-                min={toDatetimeLocalValue(new Date(Date.now() + 60_000).toISOString())}
-                onChange={(e) => setRevealAtLocal(e.target.value)}
+                min={utcIsoToTashkentWallTime(new Date(Date.now() + 60_000).toISOString())}
+                onChange={(e) => {
+                  setRevealAtLocal(e.target.value);
+                  setError(null);
+                }}
                 className="mt-1 min-h-[44px] w-full max-w-sm rounded-[var(--radius-control)] border border-[#b79a62]/50 bg-[#fffdf9] px-3 py-2 text-sm text-[#2d181c]"
               />
               <p className="mt-1 text-xs text-[#5c4347]">{t('publishTimeCapsuleHint')}</p>
             </div>
           )}
-        </div>
+
+          {revealMode === 'newyear' && (
+            <p className="text-xs text-[#5c4347]">{t('publishTimeCapsuleHint')}</p>
+          )}
+        </fieldset>
 
         {publishedSlug && savedRevealAt && new Date(savedRevealAt).getTime() > Date.now() && (
           <div className="rounded-[var(--radius-control)] border border-[#b79a62]/60 bg-[#f6efe2] px-3.5 py-2.5 text-xs text-[#420b13]">
@@ -368,7 +438,9 @@ export default function PublishStepPage() {
             {new Intl.DateTimeFormat(locale === 'uz' ? 'uz-UZ' : locale === 'ru' ? 'ru-RU' : 'en-US', {
               dateStyle: 'medium',
               timeStyle: 'short',
-            }).format(new Date(savedRevealAt))}
+              timeZone: 'Asia/Tashkent',
+            }).format(new Date(savedRevealAt))}{' '}
+            (UTC+5)
           </div>
         )}
 

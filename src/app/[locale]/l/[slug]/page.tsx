@@ -58,6 +58,56 @@ const BirthdayEnvelope = dynamic(
   { ssr: false },
 );
 
+export interface NewYearLetterProps {
+  locale: 'uz' | 'ru' | 'en';
+  slug: string;
+  mode: 'locked' | 'unlocked';
+  revealAt?: string | null;
+  serverNow?: string | null;
+  onRequestUnlock?: () => Promise<'unlocked' | 'still_locked' | 'error'>;
+  content?: {
+    recipientName: string;
+    senderName: string;
+    heading?: string;
+    message: string;
+    closingLine?: string;
+    photoUrl?: string | null;
+    audioUrl?: string | null;
+    yearLabel?: string;
+  };
+  initialOpened?: boolean;
+  onOpened?: () => void;
+  createHref?: string;
+}
+
+const NewYearLetter = dynamic<NewYearLetterProps>(
+  () =>
+    import('@/components/newyear/NewYearLetter').then(
+      (m) => (m as { NewYearLetter?: React.ComponentType<NewYearLetterProps>; default?: React.ComponentType<NewYearLetterProps> }).NewYearLetter ?? (m as { default: React.ComponentType<NewYearLetterProps> }).default,
+    ),
+  { ssr: false },
+);
+
+const newYearOpenedKey = (slug: string) => `atelier:ny-opened:${slug}`;
+
+function readNewYearOpened(slug: string): boolean {
+  if (typeof window === 'undefined' || !slug) return false;
+  try {
+    return window.sessionStorage.getItem(newYearOpenedKey(slug)) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function writeNewYearOpened(slug: string): void {
+  if (typeof window === 'undefined' || !slug) return;
+  try {
+    window.sessionStorage.setItem(newYearOpenedKey(slug), '1');
+  } catch {
+    // ignore storage quota/privacy mode errors
+  }
+}
+
 type LetterResponse =
   | {
       protected: true;
@@ -68,12 +118,14 @@ type LetterResponse =
       recipientName?: string;
       envelopeColor: string;
       sealId: string;
+      serverNow?: string | null;
     }
   | {
       protected: false;
       scheduled: true;
       kind?: 'birthday' | 'classic';
       revealAt: string;
+      serverNow?: string | null;
       slug: string;
       locale: string;
       occasion: string;
@@ -83,6 +135,7 @@ type LetterResponse =
   | {
       protected: false;
       scheduled?: false;
+      serverNow?: string | null;
       kind: 'birthday';
       slug: string;
       locale: string;
@@ -93,6 +146,7 @@ type LetterResponse =
   | {
       protected: false;
       scheduled?: false;
+      serverNow?: string | null;
       kind?: 'classic';
       slug: string;
       locale: string;
@@ -116,6 +170,24 @@ export default function RecipientLetterPage() {
   const [unlocking, setUnlocking] = useState(false);
   const [unlockError, setUnlockError] = useState<string | null>(null);
   const [reloadNonce, setReloadNonce] = useState(0);
+
+  const handleNewYearRequestUnlock = async (): Promise<'unlocked' | 'still_locked' | 'error'> => {
+    if (!slug) return 'error';
+    try {
+      const res = await fetch(`/api/v1/public/letters/${encodeURIComponent(slug)}`, {
+        cache: 'no-store',
+      });
+      if (!res.ok) return 'error';
+      const json = (await res.json()) as LetterResponse;
+      setData(json);
+      if (!json.protected && json.scheduled) {
+        return 'still_locked';
+      }
+      return 'unlocked';
+    } catch {
+      return 'error';
+    }
+  };
 
   useEffect(() => {
     if (!slug) return;
@@ -231,6 +303,65 @@ export default function RecipientLetterPage() {
           token={data.slug}
         />
       </div>
+    );
+  }
+
+  if (!loading && data && !data.protected && data.scheduled && data.occasion === 'newyear') {
+    const nyLocale: 'uz' | 'ru' | 'en' =
+      locale === 'ru' || locale === 'en' ? locale : 'uz';
+    return (
+      <main data-birthday-fullscreen="true" data-testid="newyear-recipient-page">
+        <NewYearLetter
+          locale={nyLocale}
+          slug={data.slug}
+          mode="locked"
+          revealAt={data.revealAt}
+          serverNow={data.serverNow ?? null}
+          onRequestUnlock={handleNewYearRequestUnlock}
+          createHref={`/${locale}/create/occasion`}
+        />
+      </main>
+    );
+  }
+
+  if (
+    !loading &&
+    data &&
+    !data.protected &&
+    !data.scheduled &&
+    data.kind !== 'birthday' &&
+    data.occasion === 'newyear'
+  ) {
+    const nyLocale: 'uz' | 'ru' | 'en' =
+      locale === 'ru' || locale === 'en' ? locale : 'uz';
+    const audioUrl =
+      data.config.music.type === 'external'
+        ? data.config.music.externalUrl
+        : data.config.music.type === 'uploaded' && data.config.music.mediaId
+          ? `/api/v1/media/${data.config.music.mediaId}`
+          : null;
+    return (
+      <main data-birthday-fullscreen="true" data-testid="newyear-recipient-page">
+        <NewYearLetter
+          locale={nyLocale}
+          slug={data.slug}
+          mode="unlocked"
+          serverNow={data.serverNow ?? null}
+          initialOpened={readNewYearOpened(data.slug)}
+          onOpened={() => writeNewYearOpened(data.slug)}
+          createHref={`/${locale}/create/occasion`}
+          content={{
+            recipientName: data.config.content.recipient || '',
+            senderName: data.config.content.signature || '',
+            heading: data.config.content.title || undefined,
+            message: data.config.content.body || '',
+            closingLine: data.config.newyear?.closingLine || undefined,
+            photoUrl: null,
+            audioUrl,
+            yearLabel: data.config.newyear?.yearLabel || undefined,
+          }}
+        />
+      </main>
     );
   }
 
