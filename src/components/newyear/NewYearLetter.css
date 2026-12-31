@@ -873,7 +873,7 @@
 .ny-screen-body {
   position: relative;
   min-height: 82svh;
-  padding: 20% 13% 16%;
+  padding: 20% 18% 18%;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1001,7 +1001,7 @@
   position: relative;
   min-height: 100svh;
   min-height: 100dvh;
-  padding: 16% 12% 18%;
+  padding: 16% 18% 24%;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1019,12 +1019,12 @@
 
 .ny-closing-line {
   font-family: var(--ny-font-script);
-  font-size: clamp(24px, calc(46 / 720 * 100cqw), 30px);
+  font-size: clamp(22px, calc(42 / 720 * 100cqw), 28px);
   font-weight: 400;
   line-height: 1.28;
   color: var(--ny-cream);
   margin: 0 0 8px;
-  max-width: 300px;
+  max-width: 240px;
 }
 
 .ny-closing-big {
@@ -1080,9 +1080,9 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   width: 100%;
-  max-width: 260px;
+  max-width: 224px;
 }
 
 .ny-btn-primary,
