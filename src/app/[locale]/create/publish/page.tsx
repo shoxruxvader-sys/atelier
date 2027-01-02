@@ -387,9 +387,9 @@ export default function PublishStepPage() {
                       setRevealAtLocal(defaultFutureTashkentLocal());
                     }
                   }}
-                  className={`min-h-[44px] cursor-pointer rounded-[var(--radius-control)] border px-3.5 py-3 text-left transition-colors ${
+                  className={`tactile-press min-h-[44px] cursor-pointer rounded-[var(--radius-control)] border px-3.5 py-3 text-left ${
                     selected
-                      ? 'border-[#6a1628] bg-[#6a1628]/8 text-[#2d181c] ring-1 ring-[#6a1628]/40'
+                      ? 'border-[#6a1628] bg-[#6a1628]/8 text-[#2d181c] ring-1 ring-[#6a1628]/40 shadow-[inset_0_1px_0_rgba(255,250,240,0.75),0_8px_18px_rgba(44,27,16,0.12)]'
                       : 'border-[#b79a62]/45 bg-[#fffdf9] text-[#5c4347] hover:border-[#b79a62]'
                   }`}
                 >

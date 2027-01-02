@@ -86,6 +86,23 @@
   /* Elevation */
   --shadow-soft: 0 10px 26px rgba(44, 27, 16, 0.13);
   --shadow-card: 0 20px 44px rgba(44, 27, 16, 0.19);
+
+  /* Motion — damped spring curves adapted from Mystify (MIT) */
+  --ease-snap: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-press: cubic-bezier(0.34, 1.4, 0.64, 1);
+  --ease-bouncy: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --dur-snap: 200ms;
+  --dur-smooth: 360ms;
+  --dur-press: 260ms;
+  --dur-bouncy: 420ms;
+
+  /* Optical rim-lit floating pill surfaces (small controls only for 60 FPS) */
+  --glass-bg: rgba(244, 231, 206, 0.72);
+  --glass-border: rgba(138, 102, 52, 0.34);
+  --glass-rim: inset 0 1px 0 rgba(255, 250, 240, 0.75);
+  --glass-shadow: 0 8px 22px rgba(44, 27, 16, 0.16), 0 2px 6px rgba(44, 27, 16, 0.08);
+  --glass-blur: blur(12px) saturate(1.25);
 }
 
 /* Cyrillic-capable script font for Russian locale */
@@ -117,6 +134,11 @@ html[lang="ru"] {
   --sticker-shadow-hover: 0 22px 44px rgba(14, 1, 5, 0.62), 0 6px 14px rgba(14, 1, 5, 0.42);
   --shadow-soft: 0 14px 34px rgba(18, 2, 6, 0.45);
   --shadow-card: 0 24px 56px rgba(14, 1, 5, 0.55);
+
+  --glass-bg: rgba(60, 11, 14, 0.68);
+  --glass-border: rgba(224, 176, 96, 0.42);
+  --glass-rim: inset 0 1px 0 rgba(255, 235, 205, 0.28);
+  --glass-shadow: 0 10px 26px rgba(14, 1, 5, 0.45), 0 2px 8px rgba(14, 1, 5, 0.28);
 }
 
 @media (prefers-color-scheme: dark) {

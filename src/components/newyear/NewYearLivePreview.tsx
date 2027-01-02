@@ -35,38 +35,57 @@ export function NewYearLivePreview({
 
   return (
     <div className="flex flex-col items-center gap-3 w-full">
-      {/* Scene switcher */}
-      <div
-        className="inline-flex rounded-full border border-[#B98A55]/40 bg-[#3C0B0E]/80 p-1 text-[10px] uppercase tracking-[0.16em]"
-        role="tablist"
-        aria-label="New Year preview scene"
-      >
-        {(
-          [
-            { id: 'envelope', label: locale === 'ru' ? 'Конверт' : locale === 'en' ? 'Envelope' : 'Konvert' },
-            { id: 'greeting', label: locale === 'ru' ? 'Поздрав.' : locale === 'en' ? 'Greeting' : 'Tabrik' },
-            { id: 'body', label: locale === 'ru' ? 'Письмо' : locale === 'en' ? 'Letter' : 'Matn' },
-          ] as const
-        ).map((tab) => {
-          const active = scene === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              onClick={() => setScene(tab.id)}
-              className={`cursor-pointer rounded-full px-3 py-1.5 font-label-sans transition ${
-                active
-                  ? 'bg-[#D59E4B] text-[#2A080A] font-semibold'
-                  : 'text-[#F5E6DA]/75 hover:text-[#F5E6DA]'
-              }`}
-            >
-              {tab.label}
-            </button>
-          );
-        })}
-      </div>
+      {/* Scene switcher with smooth sliding active-pill indicator */}
+      {(() => {
+        const tabs = [
+          { id: 'envelope' as const, label: locale === 'ru' ? 'Конверт' : locale === 'en' ? 'Envelope' : 'Konvert' },
+          { id: 'greeting' as const, label: locale === 'ru' ? 'Поздрав.' : locale === 'en' ? 'Greeting' : 'Tabrik' },
+          { id: 'body' as const, label: locale === 'ru' ? 'Письмо' : locale === 'en' ? 'Letter' : 'Matn' },
+        ];
+        const activeIdx = Math.max(0, tabs.findIndex((t) => t.id === scene));
+        return (
+          <div
+            className="glass-pill relative grid w-full max-w-[270px] grid-cols-3 rounded-full p-1 text-[10px] uppercase tracking-[0.14em]"
+            role="tablist"
+            aria-label="New Year preview scene"
+            style={{
+              background: 'rgba(60, 11, 14, 0.72)',
+              borderColor: 'rgba(201, 147, 90, 0.44)',
+              boxShadow:
+                'inset 0 1px 0 rgba(255, 235, 205, 0.22), 0 8px 20px rgba(14, 1, 5, 0.32)',
+            }}
+          >
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute bottom-1 left-1 top-1 rounded-full bg-gradient-to-b from-[#EFC06F] to-[#C9935A] shadow-[0_2px_10px_rgba(201,147,90,0.45)]"
+              style={{
+                width: 'calc((100% - 8px) / 3)',
+                transform: `translateX(${activeIdx * 100}%)`,
+                transition: 'transform 360ms cubic-bezier(0.22, 1, 0.36, 1)',
+              }}
+            />
+            {tabs.map((tab) => {
+              const active = scene === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setScene(tab.id)}
+                  className={`tactile-press relative z-10 cursor-pointer rounded-full px-2 py-1.5 font-label-sans transition-colors ${
+                    active
+                      ? 'font-semibold text-[#2A080A]'
+                      : 'text-[#F5E6DA]/80 hover:text-[#F5E6DA]'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
+        );
+      })()}
 
       {/* Contained 9:16 artboard (no position: fixed) */}
       <div
